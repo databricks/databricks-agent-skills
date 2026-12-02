@@ -33,10 +33,9 @@ Parameters:
 - `IGNORE NULL UPDATES` (optional): If specified, NULL values won't overwrite existing non-NULL values. Add `ON (col1, col2)` to ignore NULLs for only a subset of columns (all others apply NULLs), or `ON * EXCEPT (col1, col2)` for the inverse.
 - `APPLY AS DELETE WHEN` (optional): Condition identifying delete operations (e.g., `operation = 'DELETE'`)
 - `APPLY AS TRUNCATE WHEN` (optional): Condition identifying truncate operations (supported only for SCD Type 1)
-- Clause order matters: put `APPLY AS DELETE WHEN` and `APPLY AS TRUNCATE WHEN` **before** `SEQUENCE BY`, or the parser fails.
 - `SEQUENCE BY` (column or struct): Column for ordering events (timestamp, version). **Required.** For multi-column sequencing, use `SEQUENCE BY STRUCT(timestamp_col, id_col)` to order by the first field first, then break ties with subsequent fields.
 - `SYSTEM SEQUENCE BY` (column): System-time sequencing column. **Required when `STORED AS BITEMPORAL`**; not used otherwise
-- `COLUMNS` (optional): Columns to include or exclude (use `column1, column2` or `* EXCEPT (column1, column2)`). Only list columns that exist in the source; for example, omit `_rescued_data` from `* EXCEPT` unless the source actually has it.
+- `COLUMNS` (optional): Columns to include or exclude (use `column1, column2` or `* EXCEPT (column1, column2)`)
 - `COLUMNS TO UPDATE <status_column>` (optional): For partial updates — names a source column of type `ARRAY<STRING>` listing, per change record, exactly which columns to write. Listed columns are written (including explicit NULLs); unlisted columns keep their existing value. Mutually exclusive with `IGNORE NULL UPDATES`; not supported with `STORED AS BITEMPORAL`. See Pattern 12.
 - `STORED AS` (optional): `SCD TYPE 1` for latest values (default), `SCD TYPE 2` for full history with `__START_AT`/`__END_AT` columns, or `BITEMPORAL` for two-axis history (Beta, DBR 17.3+) — see Pattern 11
 - `TRACK HISTORY ON` (optional): For SCD Type 2, columns to track history for (others use Type 1)
@@ -273,7 +272,7 @@ Bitemporal requires two *independent* axes: a late-arriving correction must be a
 
 ### Querying SCD Type 2 Tables
 
-SCD Type 2 tables have multiple rows per key. Use `__START_AT`/`__END_AT` to select the right version. See [scd-2-querying.md](scd-2-querying.md) for more query patterns.
+SCD Type 2 tables have multiple rows per key. Use `__START_AT`/`__END_AT` to select the right version.
 
 **Current state only:**
 

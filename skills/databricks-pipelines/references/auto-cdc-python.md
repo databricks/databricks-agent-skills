@@ -38,7 +38,7 @@ Parameters:
 - `sequence_by` (str | Column): Column for ordering events (timestamp, version). **Required.** Accepts a string column name or a `Column` expression. For multi-column sequencing, use `struct("col1", "col2")` to order by multiple columns.
 - `ignore_null_updates` (bool): If True, NULL values won't overwrite existing non-NULL values
 - `apply_as_deletes` (str or Column): Expression identifying delete operations. Use `expr("op = 'D'")` (Column) or `"op = 'D'"` (string).
-- `apply_as_truncates` (str or Column): Expression identifying truncate operations. Use `expr("op = 'TRUNCATE'")` (Column) or `"op = 'TRUNCATE'"` (string). Supported only for SCD Type 1.
+- `apply_as_truncates` (str or Column): Expression identifying truncate operations. Use `expr("op = 'TRUNCATE'")` (Column) or `"op = 'TRUNCATE'"` (string).
 - `column_list` (list): Columns to include (mutually exclusive with `except_column_list`)
 - `except_column_list` (list): Columns to exclude
 - `stored_as_scd_type` (int or str): `1` for latest values (default), `2` for full history with `__START_AT`/`__END_AT` columns, or `"bitemporal"` for two-axis history (Beta, DBR 17.3+) — see Pattern 8
@@ -309,7 +309,7 @@ Bitemporal requires two *independent* axes: a late-arriving correction must be a
 
 ### Querying SCD Type 2 Tables
 
-SCD Type 2 tables have multiple rows per key. Use `__START_AT`/`__END_AT` to select the right version. See [scd-2-querying.md](scd-2-querying.md) for more query patterns.
+SCD Type 2 tables have multiple rows per key. Use `__START_AT`/`__END_AT` to select the right version.
 
 **Current state only:**
 

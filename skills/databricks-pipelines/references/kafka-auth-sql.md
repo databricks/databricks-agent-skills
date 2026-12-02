@@ -137,6 +137,7 @@ SELECT * FROM STREAM read_kafka(
 
 **3. SASL/PLAIN with connection string (fallback)**
 
+Event Hubs uses the fixed username `$ConnectionString`; the password is the namespace connection string (read here from a secret).
 
 ```sql
 FROM STREAM read_kafka(
@@ -147,8 +148,6 @@ FROM STREAM read_kafka(
   `kafka.sasl.jaas.config` => 'kafkashaded.org.apache.kafka.common.security.plain.PlainLoginModule required username="$ConnectionString" password="' || secret('eventhub', 'connection-string') || '";'
 )
 ```
-
-The username is the literal `$ConnectionString`; the password is the namespace- or entity-level connection string (it contains `SharedAccessKey=...`).
 
 ---
 

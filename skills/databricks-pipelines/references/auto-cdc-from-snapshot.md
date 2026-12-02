@@ -2,7 +2,7 @@
 
 Use `AUTO CDC ... FROM SNAPSHOT` when each source read is a complete snapshot, such as a periodic table export or the next file in a landing zone. The engine compares each snapshot with the previously committed snapshot and derives inserts, updates, and deletes.
 
-SQL snapshot CDC requires DBR 18.3 or later. If it is unavailable in the selected release, use Python `dp.create_auto_cdc_from_snapshot_flow` in a Lakeflow pipeline.
+If SQL snapshot CDC is unavailable in the selected DBR 18 release, use Python `dp.create_auto_cdc_from_snapshot_flow` in a Lakeflow pipeline.
 
 Do not model a complete snapshot as a change-event stream. Snapshot CDC does not support the flow-level `WHERE` or `SEQUENCE BY` clauses; filters can still appear inside `snapshot_query`. Cross-snapshot ordering comes from `WITH VERSION (...)`.
 

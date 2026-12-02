@@ -58,10 +58,10 @@ Primary key: `(stream, shardId, sequenceNumber)`
 | -------------------- | ---------------------------------------------------- | ---------------- |
 | `serviceCredential`  | Unity Catalog service credential name                | —                |
 | `streamName`         | Comma-separated stream names (required)              | —                |
-| `streamARN`          | Stream ARNs (alternative to streamName)              | —                |
+| `streamARN`          | Stream ARNs (alternative to streamName); DBR 16.1+   | —                |
 | `region`             | AWS region                                           | Locally resolved |
 | `initialPosition`    | `latest`, `trim_horizon`, `earliest`, `at_timestamp` | `latest`         |
-| `failOnDataLoss`     | Prevent failure if sequence numbers expire           | —                |
+| `failOnDataLoss`     | Fail on detected data loss; DBR 19+ to set it        | `true`           |
 | `maxRecordsPerFetch` | Records per API request                              | `10000`          |
 | `maxFetchRate`       | Prefetch rate in MB/s (1.0–2.0)                      | `1.0`            |
 | `shardsPerTask`      | Shards to prefetch per Spark task                    | `5`              |

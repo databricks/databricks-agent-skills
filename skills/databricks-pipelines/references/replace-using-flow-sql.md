@@ -106,4 +106,3 @@ A REPLACE USING batch only touches keys present in the incoming data, so pointin
 - The target must be a streaming table created inside this pipeline. You cannot target an externally created table.
 - NULL keys use null-safe equality: a NULL key matches a NULL key and is replaced like any other.
 - A REPLACE USING target cannot also be the target of an AUTO CDC, REPLACE WHERE, or MERGE flow — mixing them is rejected. Multiple flows into one REPLACE USING target are not supported in Beta; use a single REPLACE USING flow per target.
-- REPLACE USING flows require Databricks Runtime 18.2 or above.

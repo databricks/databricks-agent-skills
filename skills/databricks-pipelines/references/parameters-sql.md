@@ -27,12 +27,14 @@ SELECT 1 AS value;
 
 ## Declaring defaults on the pipeline
 
-Parameter defaults live on the pipeline itself, in a top-level `parameters` field — distinct from the `configuration` map. Set them by updating the pipeline settings:
+Parameter defaults live on the pipeline itself, in a top-level `parameters` field — distinct from the `configuration` map. Set them via the pipeline settings tool:
 
 ```yaml
 parameters:
-  start_date: '2024-01-01'
-  country: US
+  - key: start_date
+    value: '2024-01-01'
+  - key: country
+    value: US
 ```
 
 Keys: 1–100 chars, letters/digits/underscores/dashes. Values: arbitrary strings. The full map serialized as JSON must be ≤ 10,000 chars. A pipeline that uses `:name` references in SQL must declare matching keys here (or have them supplied by the calling job task); an undeclared parameter fails analysis. To override per run from a Lakeflow Job, set `parameters` on the `pipeline_task`.

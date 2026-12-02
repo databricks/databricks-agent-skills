@@ -1,7 +1,7 @@
 # Informatica → SDP Conversion Rules
 
 Informatica-specific transpilation rules used by the Generate and Repair
-phases. The generic SDP target syntax lives in `references/migrate-to-sdp/sdp-syntax.md`; this
+phases. The generic SDP target syntax lives in `../../sdp-syntax.md`; this
 file covers the Informatica side of the mapping.
 
 ## Transformation → SDP equivalent
@@ -99,7 +99,7 @@ against formatted dates.
 
 Informatica mapping variables (`$$PARAM_NAME`) become SDP pipeline parameters —
 keep them parameterized, do not hard-code their values. The form depends on
-`output_format` (full rules in `references/migrate-to-sdp/sdp-syntax.md` → Parameters):
+`output_format` (full rules in `../../sdp-syntax.md` → Parameters):
 
 | Output format | Pattern                                                            |
 | ------------- | ------------------------------------------------------------------ |
@@ -117,7 +117,7 @@ Declare every emitted parameter on the pipeline so it resolves (an undeclared
 output → the `configuration` map. Use `<MAPPINGVARIABLE DEFAULT="...">` as the
 declared default (and as the second arg to `spark.conf.get`); when there is no
 default, declare an empty value for the user to fill in. The Generate phase does
-this by editing the pipeline settings.
+this by updating the pipeline settings.
 
 ## NOT NULL constraints → expectations
 

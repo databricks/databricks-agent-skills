@@ -1,6 +1,6 @@
 # Ingest and process files in SDP
 
-Use this reference to build a Lakeflow Spark Declarative Pipeline (SDP) that ingests files
+Use this skill to build a Lakeflow Spark Declarative Pipeline (SDP) that ingests files
 with Auto Loader / `read_files()` — from Unity Catalog volumes, cloud object storage (S3,
 ADLS, GCS), SFTP, Google Drive, SharePoint, or OneDrive — and for **follow-up unstructured AI
 processing** of ingested files (parsing documents with `ai_parse_document`).
@@ -10,8 +10,8 @@ processing** of ingested files (parsing documents with `ai_parse_document`).
 Google Drive and SharePoint have **managed Lakeflow Connect connectors**. For ingesting
 from either, **prefer a managed ingestion pipeline** over hand-writing SDP code:
 
-- **New or existing managed pipeline:** use the `databricks-lakeflow-connect-saas` skill to
-  create or update the managed ingestion pipeline for the source.
+- **New pipeline:** `createAsset` (`assetType: "ingestion-pipeline"`).
+- **Existing managed pipeline:** `openAsset` (`assetType: "pipeline-editor"`).
 
 The managed pipeline handles browse/selection, incremental sync, and schema handling for
 the user. Write the code-first `read_files()` pipeline for these two sources only when the
@@ -42,16 +42,16 @@ Loader patterns below.
 ## Sources
 
 Which paths each source takes, what access it needs (UC volume, external location, or UC
-connection, including how to create a connection), and per-source examples and pitfalls: `references/file-ingestion/sources.md`.
+connection, including how to create a connection), and per-source examples and pitfalls: `file-ingestion-and-processing/sources.md`.
 
 ## Auto Loader
 
 The single guide for building the ingestion datasets: streaming table vs. materialized
 view, SQL and Python templates, the `binaryFile` schema and `_metadata` column, file
-filtering, schema handling, and triggers: `references/file-ingestion/auto-loader.md`.
+filtering, schema handling, and triggers: `file-ingestion-and-processing/auto-loader.md`.
 
 ## Parse unstructured
 
 Parse ingested binary files (PDFs, Office documents, images) with `ai_parse_document`,
 either in one materialized view or incrementally downstream of a streaming table:
-`references/file-ingestion/parse-unstructured.md`.
+`file-ingestion-and-processing/parse-unstructured.md`.

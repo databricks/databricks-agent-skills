@@ -2,6 +2,8 @@
 
 Skills for AI coding assistants (Claude Code, etc.) that provide Databricks-specific guidance.
 
+For a change to skill text, see the section on validating skill changes in [AGENTS.md](./AGENTS.md).
+
 ## Structure
 
 ```
@@ -144,3 +146,5 @@ When documenting examples, obfuscate sensitive info:
 - URLs: use `company-workspace.cloud.databricks.com`
 - Never include real tokens, passwords, credentials
 - Use placeholders for users, teams, resource IDs
+
+@AGENTS.md
