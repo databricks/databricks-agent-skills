@@ -7,7 +7,10 @@ SQL statement to define a temporary view.
 
 ```sql
 CREATE TEMPORARY VIEW view_name
-  [(col_name [COMMENT col_comment] [, ...])]
+  [(
+    [col_name [COMMENT col_comment] [, ...]]
+    [CONSTRAINT expectation_name EXPECT (condition) [ON VIOLATION {DROP ROW | FAIL UPDATE}]] [, ...]
+  )]
   [COMMENT view_comment]
   [TBLPROPERTIES (key = value [, ...])]
 AS query
@@ -18,6 +21,7 @@ Parameters:
 - `view_name` (identifier): Name of the temporary view
 - `col_name` (identifier): Optional column name specifications
 - `col_comment` (string): Optional description for individual columns
+- `CONSTRAINT` clauses: Optional data quality expectations on the view's rows; see [expectations-sql](expectations-sql.md)
 - `view_comment` (string): Optional description for the view
 - `TBLPROPERTIES` (key-value pairs): Optional table properties
 - `query` (SELECT statement): Query that defines the view's data
@@ -69,19 +73,3 @@ Temporary views are the default for intermediate logic. Consider a **private str
 - Views prevent code duplication when multiple downstream tables need the same transformation
 - Temporary views work with both batch and streaming data sources (using `STREAM()` function)
 - Views can share names with catalog objects; within the pipeline, references resolve to the temporary view
-- For views published to Unity Catalog, use `CREATE VIEW` (see [view-sql.md](view-sql.md))
-
-**IMPORTANT - Using Expectations with Temporary Views:**
-
-`CREATE TEMPORARY VIEW` does not support CONSTRAINT clauses for expectations. If you need to include expectations (data quality constraints) with a temporary view, use `CREATE LIVE VIEW` syntax instead:
-
-```sql
-CREATE LIVE VIEW view_name(
-  CONSTRAINT constraint_name EXPECT (condition) [ON VIOLATION DROP ROW | FAIL UPDATE]
-)
-AS query
-```
-
-`CREATE LIVE VIEW` is the older syntax for temporary views, retained specifically for this use case. Use `CREATE TEMPORARY VIEW` for views without expectations, and `CREATE LIVE VIEW` when you need to add CONSTRAINT clauses.
-
-For detailed information on using expectations with temporary views, see the expectations reference ([expectations-sql.md](expectations-sql.md)). When the view itself doesn't need the constraint, prefer attaching it to a downstream streaming table or materialized view.

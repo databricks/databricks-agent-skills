@@ -72,7 +72,7 @@ serviceCredential => '${kafka_credential}'
 | `startingOffsets`                             | Where to start reading (`earliest` recommended; Spark streaming default is `latest`) | `'earliest'`, `'latest'` |
 | `startingOffsetsByTimestamp`                  | Per-partition starting timestamps in ms as JSON                         | `'{"topicA":{"0":1620000000000}}'`    |
 | `endingOffsets`                               | Stopping point for batch reads only (default: `latest`)                 | `'latest'` or JSON offset string      |
-| `failOnDataLoss`                              | Default `true`. `'false'` keeps the stream running when Kafka retention expired unread offsets, skipping that data; keep `true` when gaps are not acceptable | `'false'`                             |
+| `failOnDataLoss`                              | Fail the query when data may be lost, e.g. offsets removed by retention (default: `true`); `'false'` keeps running and skips the lost data | `'false'`                             |
 | `maxOffsetsPerTrigger`                        | Max offsets processed per trigger — primary throughput control knob     | `'100000'`                            |
 | `minOffsetsPerTrigger`                        | Min offsets required before a trigger fires                             | `'1000'`                              |
 | `maxTriggerDelay`                             | Max time to wait before firing a trigger (default: `15m`)               | `'5m'`                                |
@@ -205,19 +205,13 @@ FROM STREAM read_kafka(...)
 | Connection refused         | Verify `bootstrapServers` and network access / VPC peering                                 |
 | Authentication failed      | See `kafka-auth-sql.md`; use shaded class names (e.g., `kafkashaded.`)                     |
 | No data received           | Verify topic exists and has data; check `startingOffsets`                                  |
-| `Unable to find Kafka source` | Check the source is `read_kafka`; the pipeline runtime includes the Kafka client libraries |
-| `from_json` returns NULL | Payload doesn't match the schema; route rows where the parsed struct IS NULL to a quarantine table |
 | Lag increasing             | Set `maxOffsetsPerTrigger` to pace ingestion; check downstream processing bottlenecks      |
-| `failOnDataLoss` error after a pause | Kafka retention expired the checkpointed offsets. Set `failOnDataLoss` to `'false'` to skip the gap, or full refresh the table |
 | DBR version incompatibility | `serviceCredential` requires DBR 16.1+ (AWS/Azure) or 18.0+ (GCP); `from_avro` SQL requires DBR 16.0+ |
 
 ---
 
 ## Further Reading
 
-- [`read_kafka` reference](https://docs.databricks.com/aws/en/sql/language-manual/functions/read_kafka)
-- Kinesis: [kinesis-streaming-sql.md](kinesis-streaming-sql.md). Pub/Sub and Pulsar use the `read_pubsub` / `read_pulsar` functions with the same overall shape.
-- Writing to Kafka: sinks are Python only; see [sink-python.md](sink-python.md).
 - [Connect to Apache Kafka — Databricks docs](https://docs.databricks.com/aws/en/connect/streaming/kafka/)
 - [Kafka authentication — Databricks docs](https://docs.databricks.com/aws/en/connect/streaming/kafka/authentication)
 - [Full stream reader options reference — spark/api-options#stream-reader-kafka](https://docs.databricks.com/aws/en/spark/api-options#stream-reader-kafka)

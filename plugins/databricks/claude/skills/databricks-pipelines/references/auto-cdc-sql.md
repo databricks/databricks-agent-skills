@@ -33,12 +33,11 @@ Parameters:
 - `IGNORE NULL UPDATES` (optional): If specified, NULL values won't overwrite existing non-NULL values. Add `ON (col1, col2)` to ignore NULLs for only a subset of columns (all others apply NULLs), or `ON * EXCEPT (col1, col2)` for the inverse.
 - `APPLY AS DELETE WHEN` (optional): Condition identifying delete operations (e.g., `operation = 'DELETE'`)
 - `APPLY AS TRUNCATE WHEN` (optional): Condition identifying truncate operations (supported only for SCD Type 1)
-- Clause order matters: put `APPLY AS DELETE WHEN` and `APPLY AS TRUNCATE WHEN` **before** `SEQUENCE BY`, or the parser fails.
 - `SEQUENCE BY` (column or struct): Column for ordering events (timestamp, version). **Required.** For multi-column sequencing, use `SEQUENCE BY STRUCT(timestamp_col, id_col)` to order by the first field first, then break ties with subsequent fields.
 - `SYSTEM SEQUENCE BY` (column): System-time sequencing column. **Required when `STORED AS BITEMPORAL`**; not used otherwise
-- `COLUMNS` (optional): Columns to include or exclude (use `column1, column2` or `* EXCEPT (column1, column2)`). Only list columns that exist in the source; for example, omit `_rescued_data` from `* EXCEPT` unless the source actually has it.
+- `COLUMNS` (optional): Columns to include or exclude (use `column1, column2` or `* EXCEPT (column1, column2)`)
 - `COLUMNS TO UPDATE <status_column>` (optional): For partial updates — names a source column of type `ARRAY<STRING>` listing, per change record, exactly which columns to write. Listed columns are written (including explicit NULLs); unlisted columns keep their existing value. Mutually exclusive with `IGNORE NULL UPDATES`; not supported with `STORED AS BITEMPORAL`. See Pattern 12.
-- `STORED AS` (optional): `SCD TYPE 1` for latest values (default), `SCD TYPE 2` for full history with `__START_AT`/`__END_AT` columns, or `BITEMPORAL` for two-axis history (Beta, DBR 17.3+) — see Pattern 11
+- `STORED AS` (optional): `SCD TYPE 1` for latest values (default), `SCD TYPE 2` for full history with `__START_AT`/`__END_AT` columns, or `BITEMPORAL` for two-axis history — see Pattern 11
 - `TRACK HISTORY ON` (optional): For SCD Type 2, columns to track history for (others use Type 1)
 
 **Common Patterns:**
@@ -178,7 +177,7 @@ SEQUENCE BY event_timestamp
 STORED AS SCD TYPE 1;
 ```
 
-**Pattern 11: Bitemporal CDC (Beta — two time axes)**
+**Pattern 11: Bitemporal CDC (two time axes)**
 
 ```sql
 CREATE OR REFRESH STREAMING TABLE account_balances;
@@ -193,6 +192,8 @@ STORED AS BITEMPORAL;
 -- __SYSTEM_START_AT/__SYSTEM_END_AT (system time). Out-of-order changes are
 -- corrected automatically; old beliefs are closed, never deleted.
 ```
+
+Read [bitemporal](bitemporal.md) for the single-statement form with deletes, a worked correction, where `SYSTEM SEQUENCE BY` comes from, and how to send corrections and deletes.
 
 **Pattern 12: Partial updates (only update the changed columns; apply explicit NULLs)**
 
@@ -237,10 +238,10 @@ Read [AUTO CDC FROM SNAPSHOT](auto-cdc-from-snapshot.md) for the shared SQL synt
 | Need to deduplicate incoming data? | **SCD Type 1**           |
 | Need audit trail of changes?       | **SCD Type 2**           |
 | Building star schema dimensions?   | **SCD Type 2** (usually) |
-| Need as-of-system-time queries?    | **Bitemporal** (Beta)    |
-| Source has two timestamps with different semantic meaning? | **Bitemporal** (Beta) |
+| Need as-of-system-time queries?    | **Bitemporal**           |
+| Source has two timestamps with different semantic meaning? | **Bitemporal** |
 
-**Recognizing bitemporal from the source schema.** Users rarely ask for "bitemporal" by name — they describe two timestamps. Whenever the source carries two timestamps with genuinely different semantic meaning, raise bitemporal as an option even if the request never mentions CDC, SCD, or history — including a plain "load this table" ask. Explain the payoff (as-of-system-time queries — "what did we believe at time T?") and let the user choose; do not silently upgrade a plain ingestion request.
+**Recognizing bitemporal from the source schema.** Users rarely name the feature; they describe two timestamps. Lead with bitemporal when the source has two timestamps with different meaning, values for a past business time can be revised later, and the user needs what was known or reported before the revision (frozen reports, a past date's view, late corrections), even if the request never mentions CDC, SCD, or history. Explain the payoff ("what did we believe at time T?"). A business date that also identifies the record (a reporting period, shift date, or plan week) is business time only under the same revision condition; otherwise key SCD Type 1 or 2 on it. If the user only wants a record of how values changed, recommend SCD Type 2; if only the latest value, SCD Type 1. Do not lead with bitemporal in either case.
 
 The engine's two axes are business time (`SEQUENCE BY`) and system time (`SYSTEM SEQUENCE BY`). The pattern is one timestamp for *when the fact holds in the domain* and another for *when the system learned or recorded it*, which surfaces under many domain vocabularies:
 
@@ -255,14 +256,14 @@ Map whichever column means "true in the domain" to `SEQUENCE BY` and whichever m
 Two timestamps alone are **not** sufficient. Do NOT use bitemporal when:
 
 - both columns order the *same* axis and exist only to break ties → multi-column sequencing, `SEQUENCE BY STRUCT(ts, id)`
-- one is a key/id and the other a timestamp → ordinary SCD Type 1/2
+- one is a surrogate key or id (not a date) and the other a timestamp → ordinary SCD Type 1/2
 - they are `created_at` + `updated_at` on the same record → ordinary SCD Type 1/2 (the record's own lifecycle, not two independent axes)
 
 Bitemporal requires two *independent* axes: a late-arriving correction must be able to change what was believed at a past business time without changing that business time.
 
 ### Comparison
 
-| Aspect                  | SCD Type 1                   | SCD Type 2                     | Bitemporal (Beta)                                           |
+| Aspect                  | SCD Type 1                   | SCD Type 2                     | Bitemporal                                                  |
 | ----------------------- | ---------------------------- | ------------------------------ | ----------------------------------------------------------- |
 | History preserved       | No                           | Yes (business time)            | Yes (business + system time)                                |
 | `__START_AT`/`__END_AT` | No                           | Yes                            | Yes, plus `__SYSTEM_START_AT`/`__SYSTEM_END_AT`             |
@@ -273,7 +274,7 @@ Bitemporal requires two *independent* axes: a late-arriving correction must be a
 
 ### Querying SCD Type 2 Tables
 
-SCD Type 2 tables have multiple rows per key. Use `__START_AT`/`__END_AT` to select the right version. See [scd-2-querying.md](scd-2-querying.md) for more query patterns.
+SCD Type 2 tables have multiple rows per key. Use `__START_AT`/`__END_AT` to select the right version.
 
 **Current state only:**
 
@@ -307,21 +308,7 @@ JOIN dim_customers d
 
 ### Querying Bitemporal Tables
 
-Bitemporal tables carry two validity ranges; filter on both axes.
-
-**Current belief about the current state** (the everyday view):
-
-```sql
-SELECT * FROM account_balances WHERE __END_AT IS NULL AND __SYSTEM_END_AT IS NULL;
-```
-
-**As-of query — what we believed as of system time `S` about business time `B`:**
-
-```sql
-SELECT * FROM account_balances
-WHERE __START_AT <= B AND (__END_AT > B OR __END_AT IS NULL)
-  AND __SYSTEM_START_AT <= S AND (__SYSTEM_END_AT > S OR __SYSTEM_END_AT IS NULL);
-```
+Read [bitemporal](bitemporal.md) for the queries: current state, what was believed at system time `S` about business time `B`, business-time history, everything believed at `S`, superseded beliefs, and joins on both axes.
 
 ### SCD Best Practices
 
@@ -345,8 +332,8 @@ WHERE __START_AT <= B AND (__END_AT > B OR __END_AT IS NULL)
 - For snapshot SCD Type 2, `__START_AT` and `__END_AT` use the version output type; without `WITH VERSION`, the implicit type is `TIMESTAMP`.
 - Legacy `APPLY CHANGES INTO` API is equivalent but deprecated - prefer `AUTO CDC INTO`
 - SQL supports Auto CDC from periodic snapshots with `AUTO CDC ... FROM SNAPSHOT (...)`.
-- **Bitemporal (Beta, DBR 17.3+)**: use `STORED AS BITEMPORAL` with a required `SYSTEM SEQUENCE BY` column. It adds `__SYSTEM_START_AT`/`__SYSTEM_END_AT` on top of `__START_AT`/`__END_AT` — do NOT invent names like `valid_from`/`valid_to`/`txn_from`
-- **Offer bitemporal whenever the source has two timestamps with different semantic meaning** — one for when the fact holds in the domain, the other for when the system learned or recorded it — even if the user never says CDC, SCD, history, or bitemporal. Examples include trade vs booking date, observation vs chart-entry time, event time vs recording time. Two timestamps that only break ties on one axis are multi-column sequencing instead; see "Recognizing bitemporal from the source schema" above
+- **Bitemporal**: use `STORED AS BITEMPORAL` with a required `SYSTEM SEQUENCE BY` column. It adds `__SYSTEM_START_AT`/`__SYSTEM_END_AT` on top of `__START_AT`/`__END_AT` — do NOT invent names like `valid_from`/`valid_to`/`txn_from`
+- **Lead with bitemporal** under the conditions in "Recognizing bitemporal from the source schema" above. Two timestamps that only break ties on one axis are multi-column sequencing instead
 - Bitemporal does NOT support `IGNORE NULL UPDATES`, `APPLY AS TRUNCATE`, `TRACK HISTORY ON`, `COLUMNS TO UPDATE`, or multiple flows into the same target
 - **Partial updates** (events carrying only the columns that changed): use `COLUMNS TO UPDATE <status_column>` (a per-row `ARRAY<STRING>`) so unlisted columns are preserved and explicit NULLs are still applied. Do NOT hand-roll a sentinel value plus a cleanup view.
 - `COLUMNS TO UPDATE` and `IGNORE NULL UPDATES` are mutually exclusive; the status column must be a non-null `ARRAY<STRING>` for upsert rows

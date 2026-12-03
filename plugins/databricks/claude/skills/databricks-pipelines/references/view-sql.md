@@ -72,5 +72,5 @@ GROUP BY customer_id;
 - Cannot use `STREAM()` function - views must use batch queries only
 - Cannot define expectations (CONSTRAINT clauses) on views
 - Views require appropriate permissions: SELECT on source tables, CREATE TABLE on target schema
-- For pipeline-private views, use `CREATE TEMPORARY VIEW` instead (see [temporary-view-sql.md](temporary-view-sql.md))
-- For materialized data persistence, use `CREATE MATERIALIZED VIEW` instead (see [materialized-view-sql.md](materialized-view-sql.md))
+- For pipeline-private views, use `CREATE TEMPORARY VIEW` instead
+- For materialized data persistence, use `CREATE MATERIALIZED VIEW` instead

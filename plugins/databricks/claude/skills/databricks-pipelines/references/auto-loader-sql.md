@@ -25,14 +25,12 @@ SELECT * FROM STREAM(read_files(
 
 - **MUST use `STREAM` keyword with `read_files` in streaming contexts** (e.g., `SELECT * FROM STREAM read_files(...)`). Without `STREAM`, `read_files` runs as a one-shot batch read.
 - Options are passed as `key => value` named arguments inside the `read_files(...)` call. The `format` argument is required unless inferable from file extensions.
-  - Supported `format` values: `json`, `csv`, `parquet`, `avro`, `orc`, `xml`, `text`, `binaryFile`.
 - `inferColumnTypes` defaults to `true` for `read_files` — column types are automatically inferred. Set to `false` only if you want all string types.
 - SDP automatically manages the schema location and checkpoint — do NOT pass `schemaLocation` or `checkpointLocation`.
 - Schema (inference, evolution, hints, rescued data column, partitions, type widening): see [auto-loader-schema](auto-loader-schema.md).
-  - Quarantine malformed rows via the rescued-data pattern in [streaming-table-sql.md](streaming-table-sql.md#rescued-data-quarantine).
   - Use `schemaHints => '...'` to pin known column types when inferring.
   - Use `schemaEvolutionMode => '...'` to control how the schema adapts to new columns / type changes.
-- ORC and Text formats do NOT support schema inference — provide an explicit `schema` to the streaming table when using these.
+- ORC does NOT support schema inference — provide an explicit `schema` to the streaming table. Text has a fixed schema (a single `value STRING` column).
 - Unity Catalog pipelines must read files through paths governed by UC. Prefer paths under `/Volumes/<catalog>/<schema>/<volume>/...` (a UC volume — Auto Loader uses an optimized listing path for volumes). Cloud URLs (`s3://`/`abfss://`/`gs://`) work only when the prefix is bound to a **UC external location** — a UC object (`CREATE EXTERNAL LOCATION ...`) that grants the pipeline access to that cloud storage prefix via a storage credential.
 - Trigger interval: for continuous-trigger pipelines, set `pipelines.trigger.interval` to `1 minute` or higher in pipeline settings (see [pipeline-settings](pipeline-settings.md)). For event-driven pipelines, prefer file arrival triggers in Lakeflow Jobs.
 

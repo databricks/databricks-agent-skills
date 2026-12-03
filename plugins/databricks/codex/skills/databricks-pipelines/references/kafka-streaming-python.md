@@ -28,7 +28,7 @@ def bronze_kafka_events() -> DataFrame:
         .option("subscribe", "events-topic")        # Or subscribePattern / assign
         .option("databricks.serviceCredential", kafka_credential)
         .option("startingOffsets", "earliest")      # Use 'latest' to skip historical data
-        .option("failOnDataLoss", "false")         # Prevent failure if Kafka retention expires
+        .option("failOnDataLoss", "false")         # Skips data whose offsets expired instead of failing
         .load()
         .selectExpr(
             "CAST(key AS STRING) AS event_key",
@@ -83,7 +83,7 @@ The `format("kafka")` reader returns these columns:
 | `startingOffsets`                             | Where to start reading (`earliest` recommended; Spark streaming default is `latest`) | `'earliest'`, `'latest'` |
 | `startingOffsetsByTimestamp`                  | Per-partition starting timestamps in ms as JSON                         | `'{"topicA":{"0":1620000000000}}'`    |
 | `endingOffsets`                               | Stopping point for batch reads only (default: `latest`)                 | `'latest'` or JSON offset string      |
-| `failOnDataLoss`                              | Default `true`. `'false'` keeps the stream running when Kafka retention expired unread offsets, skipping that data; keep `true` when gaps are not acceptable | `'false'`                             |
+| `failOnDataLoss`                              | Fail the query when data may be lost, e.g. offsets removed by retention (default: `true`); `'false'` keeps running and skips the lost data | `'false'`                             |
 | `maxOffsetsPerTrigger`                        | Max offsets processed per trigger — primary throughput control knob     | `'100000'`                            |
 | `minOffsetsPerTrigger`                        | Min offsets required before a trigger fires                             | `'1000'`                              |
 | `maxTriggerDelay`                             | Max time to wait before firing a trigger (default: `15m`)               | `'5m'`                                |
@@ -185,11 +185,8 @@ Configure the bytes estimate window (Databricks Runtime 17.1+):
 | Connection refused         | Verify `kafka.bootstrap.servers` and network access / VPC peering                          |
 | Authentication failed      | See `kafka-auth-python.md`; use shaded class names (e.g., `kafkashaded.`)                  |
 | No data received           | Verify topic exists; check `startingOffsets`                                               |
-| `Unable to find Kafka source` | Check the source is `format("kafka")`; the pipeline runtime includes the Kafka client libraries |
-| `from_json` returns NULL | Payload doesn't match the schema; route rows where the parsed struct IS NULL to a quarantine table |
 | Schema mismatch            | See `deserialization-python.md` for JSON/Avro/Protobuf parsing; use `kafka-deserialization-python.md` for Confluent Schema Registry |
 | Lag increasing             | Set `maxOffsetsPerTrigger` to pace ingestion; check downstream processing bottlenecks      |
-| `failOnDataLoss` error after a pause | Kafka retention expired the checkpointed offsets. Set `failOnDataLoss` to `'false'` to skip the gap, or full refresh the table |
 | Idempotent write error     | Set `kafka.enable.idempotence=false` for Kafka ≤ 2.8.0 without `IDEMPOTENT_WRITE` ACL     |
 | DBR version incompatibility | Service credentials: DBR 16.1+ (AWS/Azure) or 18.0+ (GCP); Protobuf: DBR 12.2+; Avro SQL: DBR 16.0+ |
 
@@ -197,8 +194,6 @@ Configure the bytes estimate window (Databricks Runtime 17.1+):
 
 ## Further Reading
 
-- Kinesis: [kinesis-streaming-python.md](kinesis-streaming-python.md). Pub/Sub and Pulsar use `spark.readStream.format("pubsub")` / `format("pulsar")` with the same overall shape.
-- Writing to Kafka: sinks are Python only; see [sink-python.md](sink-python.md).
 - [Connect to Apache Kafka — Databricks docs](https://docs.databricks.com/aws/en/connect/streaming/kafka/)
 - [Kafka authentication — Databricks docs](https://docs.databricks.com/aws/en/connect/streaming/kafka/authentication)
 - [Full stream reader options reference — spark/api-options#stream-reader-kafka](https://docs.databricks.com/aws/en/spark/api-options#stream-reader-kafka)

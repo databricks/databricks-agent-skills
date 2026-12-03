@@ -1,7 +1,7 @@
 # DBT → SDP Conversion Rules
 
 DBT-specific transpilation rules used by the Generate and Repair phases. The generic
-SDP target syntax lives in `references/migrate-to-sdp/sdp-syntax.md`; this file covers the DBT-side
+SDP target syntax lives in [the SDP syntax reference](../../sdp-syntax.md); this file covers the DBT-side
 of the mapping.
 
 ## Reference resolution
@@ -30,7 +30,7 @@ resolves to the fully qualified UC name from the IR's `sources[]` mapping.
 | `snapshot` (check)                          | `dp.create_auto_cdc_from_snapshot_flow(... stored_as_scd_type=2)` | Versioned recurring SQL for immutable complete partitions, or unversioned `AUTO CDC ONCE` for an initial empty target |
 
 `sdp_type` from the IR is your constraint — never override it during generation.
-Decision rules live in `decision-rules.md`; if you think the IR is wrong, that's a
+Decision rules live in [the decision rules reference](decision-rules.md); if you think the IR is wrong, that's a
 Repair-phase concern, not a Generate-phase concern.
 
 For a check-strategy snapshot with `output_format: sql`, `source_meta` must identify an orderable version and confirm that each version is an immutable, complete snapshot. Generate `WITH VERSION` to select the next version and filter `snapshot_query` with `current_snapshot_version()`. If the source is current-state only but complete, determine whether the user needs a one-time initial load or recurring DBT snapshot behavior. A one-time load into an empty target can use SQL `AUTO CDC ONCE` without `WITH VERSION`; recurring behavior requires the Python snapshot API and a `manual_review` entry. If versions can be partial, flag the node for `manual_review` and do not generate snapshot CDC until complete snapshots can be reconstructed. Never emit recurring SQL snapshot CDC without `WITH VERSION`.
@@ -52,8 +52,8 @@ tests like `not_null`.
 | `unique`                  | No — needs an aggregate           | No row-level expectation; emit a `TODO` for a post-pipeline uniqueness check                                       |
 | `relationships`           | No — needs a cross-table subquery | No row-level expectation (EXPECT forbids subqueries); emit a `TODO` for a post-pipeline referential check          |
 
-See `references/expectations-sql.md` /
-`references/expectations-python.md` for violation actions (warn / drop / fail) and the full
+See the expectations reference for [SQL](../../../expectations-sql.md) or
+[Python](../../../expectations-python.md) for violation actions (warn / drop / fail) and the full
 reference.
 
 > **AUTO CDC**: expectations apply on the **source view** feeding into
@@ -67,13 +67,13 @@ reference.
 | ----------------------------------- | ----------------------------------- | ------------------------------- |
 | `{{ config(tblproperties={...}) }}` | `@dp.table(table_properties={...})` | `TBLPROPERTIES (key = 'value')` |
 
-See `references/migrate-to-sdp/sdp-syntax.md` for placement rules in SQL.
+See [the SDP syntax reference](../../sdp-syntax.md) for placement rules in SQL.
 
 ## Jinja → native SDP
 
 | DBT Jinja                          | SDP equivalent                                                                                |
 | ---------------------------------- | --------------------------------------------------------------------------------------------- |
-| `{{ var('x') }}`                   | SQL: `:x` / Python: `spark.conf.get("x")` — see `references/migrate-to-sdp/sdp-syntax.md` → Parameters       |
+| `{{ var('x') }}`                   | SQL: `:x` / Python: `spark.conf.get("x")` — see [SDP parameters](../../sdp-syntax.md)       |
 | `{{ env_var('X') }}`               | Same as `var` — SQL `:x` / Python `spark.conf.get("x")`; surface the env-var name to the user |
 | `{{ config(materialized='...') }}` | Strip — the `sdp_type` decision is in the IR                                                  |
 | `{% if is_incremental() %}`        | Strip — SDP handles incrementality automatically                                              |
@@ -111,7 +111,7 @@ upload the CSV and provide the Volume path.
 
 Pattern-specific worked examples are in `examples/`. Load on demand:
 
-- `examples/incremental_to_streaming.md` — `incremental` (append) → `streaming_table`
-- `examples/snapshot_to_cdc.md` — `snapshot` → `auto_cdc` SCD2 / `auto_cdc_snapshot`
-- `examples/table_and_view.md` — `table` and `view` materializations
-- `examples/macro_expansion.md` — custom macro expansion patterns
+- [Incremental model](examples/incremental_to_streaming.md) — `incremental` (append) → `streaming_table`
+- [Snapshot model](examples/snapshot_to_cdc.md) — `snapshot` → `auto_cdc` SCD2 / `auto_cdc_snapshot`
+- [Tables and views](examples/table_and_view.md) — `table` and `view` materializations
+- [Macro expansion](examples/macro_expansion.md) — custom macro expansion patterns

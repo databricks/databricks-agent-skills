@@ -264,6 +264,12 @@ databricks jobs run-now 12345
 # Run with parameters (must use --json with job_id inside)
 databricks jobs run-now --json '{"job_id": 12345, "job_parameters": {"env": "prod"}}'
 
+# Repair a failed run: re-run some of its tasks inside the same run. A repair picks tasks by run
+# state, not disabled state: naming a disabled task in rerun_tasks forces it to run, and
+# rerun_dependent_tasks also re-runs disabled tasks downstream of the listed ones. Do not enable
+# a task in the job just for one repair.
+databricks jobs repair-run --json '{"run_id": 67890, "rerun_tasks": ["transform"], "rerun_dependent_tasks": true}'
+
 # Cancel run
 databricks jobs cancel-run 67890
 

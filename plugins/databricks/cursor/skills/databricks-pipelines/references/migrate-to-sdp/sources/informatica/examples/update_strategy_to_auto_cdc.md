@@ -70,7 +70,7 @@ and an Expression that compares old vs. new values. → `auto_cdc` SCD Type 2.
 ```
 
 The `SQ_STG_CUSTOMERS` source resolves to `raw_catalog.staging.sq_stg_customers`
-via the top-level `sources:` mapping in the IR (see `ir-schema.yml`).
+via the top-level `sources:` mapping in the [IR schema](../../../ir-schema.yml).
 
 The Informatica SCD Type 2 pattern (Lookup → Expression → Update Strategy)
 is replaced by a single AUTO CDC flow that automatically manages surrogate

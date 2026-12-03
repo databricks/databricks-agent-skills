@@ -1,44 +1,6 @@
 # Performance Tuning
 
-Liquid clustering, cluster key selection, state management, joins, and query optimization for Spark Declarative Pipelines.
-
----
-
-## Liquid Clustering
-
-Use liquid clustering for data layout instead of `PARTITIONED BY` + Z-ordering. It adapts to the data and needs no manual `OPTIMIZE`.
-
-```sql
-CREATE OR REFRESH STREAMING TABLE bronze_events
-CLUSTER BY (event_type, event_date)
-AS SELECT *, current_timestamp() AS _ingested_at
-FROM STREAM read_files('/Volumes/cat/sch/raw/events/', format => 'json');
-```
-
-Python: `@dp.table(cluster_by=["event_type", "event_date"])`.
-
-Use `CLUSTER BY AUTO` (SQL) / `cluster_by_auto=True` (Python) while prototyping or when access patterns are unclear. Pick keys by hand for production once query patterns are stable.
-
-### Cluster key data types
-
-Cluster keys must be numeric, string, date, or timestamp columns. `BOOLEAN`, `ARRAY`, `MAP`, `STRUCT`, and `BINARY` keys fail at the first write with `DELTA_CLUSTERING_COLUMNS_DATATYPE_NOT_SUPPORTED`. Low-cardinality flags don't benefit from clustering, so leave them out.
-
-### Migrating from `PARTITIONED BY` + Z-order
-
-Replace:
-
-```sql
-PARTITIONED BY (date DATE)
-TBLPROPERTIES ('pipelines.autoOptimize.zOrderCols' = 'user_id,event_type')
-```
-
-with:
-
-```sql
-CLUSTER BY (date, user_id, event_type)
-```
-
-Keep `PARTITIONED BY` only for regulatory physical separation, data lifecycle that relies on dropping partitions, DBR below 13.3, or very large existing tables where the migration costs more than it gains.
+Cluster key selection and state management strategies for Spark Declarative Pipelines.
 
 ---
 
@@ -157,19 +119,17 @@ Streaming aggregations maintain state for each unique key combination. High card
 .groupBy("user_id", "product_id", "session_id")
 ```
 
-A window bounds state only together with a watermark (`WATERMARK` in SQL, `withWatermark` in Python); without one, the pipeline runs the aggregation in Complete mode and keeps every group. Group by `window(...)`, not a `DATE(event_time)` bucket, which also runs in Complete mode and keeps every day. With a watermark, each window's row lands once the window closes plus the delay.
-
 ### Strategy 1: Reduce Cardinality
 
-Group by coarser dimensions. This shrinks state, but only the watermarked window bounds it:
+Group by coarser dimensions:
 
 **SQL:**
 
 ```sql
 CREATE OR REFRESH STREAMING TABLE user_category_stats AS
-SELECT user_id, product_category, window(event_time, '1 day').start AS event_date, COUNT(*) AS events
-FROM STREAM(bronze_events) WATERMARK event_time DELAY OF INTERVAL 10 MINUTES
-GROUP BY user_id, product_category, window(event_time, '1 day');
+SELECT user_id, product_category, DATE(event_time) AS event_date, COUNT(*) AS events
+FROM STREAM bronze_events
+GROUP BY user_id, product_category, DATE(event_time);
 -- 100 categories instead of 10K products
 ```
 
@@ -180,10 +140,8 @@ GROUP BY user_id, product_category, window(event_time, '1 day');
 def user_category_stats():
     return (
         spark.readStream.table("bronze_events")
-        .withWatermark("event_time", "10 minutes")
-        .groupBy("user_id", "product_category", F.window("event_time", "1 day"))
+        .groupBy("user_id", "product_category", F.to_date("event_time").alias("event_date"))
         .agg(F.count("*").alias("events"))
-        .select("user_id", "product_category", F.col("window.start").alias("event_date"), "events")
     )
 ```
 
@@ -196,7 +154,7 @@ Bound state with windowed aggregations:
 ```sql
 CREATE OR REFRESH STREAMING TABLE user_hourly_stats AS
 SELECT user_id, window(event_time, '1 hour') AS time_window, COUNT(*) AS events
-FROM STREAM(bronze_events) WATERMARK event_time DELAY OF INTERVAL 10 MINUTES
+FROM STREAM bronze_events
 GROUP BY user_id, window(event_time, '1 hour');
 ```
 
@@ -207,7 +165,6 @@ GROUP BY user_id, window(event_time, '1 hour');
 def user_hourly_stats():
     return (
         spark.readStream.table("bronze_events")
-        .withWatermark("event_time", "10 minutes")
         .groupBy("user_id", F.window("event_time", "1 hour"))
         .agg(F.count("*").alias("events"))
     )
@@ -225,10 +182,8 @@ Split streaming and batch aggregations:
 def user_daily_stats():
     return (
         spark.readStream.table("bronze_events")
-        .withWatermark("event_time", "10 minutes")
-        .groupBy("user_id", F.window("event_time", "1 day"))
+        .groupBy("user_id", F.to_date("event_time").alias("event_date"))
         .agg(F.count("*").alias("event_count"))
-        .select("user_id", F.col("window.start").alias("event_date"), "event_count")
     )
 
 # Batch: Monthly rollup (no streaming state)
@@ -246,9 +201,9 @@ def user_monthly_stats():
 ```sql
 -- Streaming: Daily aggregation
 CREATE OR REFRESH STREAMING TABLE user_daily_stats AS
-SELECT user_id, window(event_time, '1 day').start AS event_date, COUNT(*) AS event_count
-FROM STREAM(bronze_events) WATERMARK event_time DELAY OF INTERVAL 10 MINUTES
-GROUP BY user_id, window(event_time, '1 day');
+SELECT user_id, DATE(event_time) AS event_date, COUNT(*) AS event_count
+FROM STREAM bronze_events
+GROUP BY user_id, DATE(event_time);
 
 -- Batch: Monthly rollup
 CREATE OR REFRESH MATERIALIZED VIEW user_monthly_stats AS
@@ -256,8 +211,6 @@ SELECT user_id, DATE_TRUNC('month', event_date) AS month, SUM(event_count) AS to
 FROM user_daily_stats
 GROUP BY user_id, DATE_TRUNC('month', event_date);
 ```
-
-`event_date` is the start of a UTC day as a `TIMESTAMP`, not a `DATE`; for days in a fixed UTC offset, add a `startTime` offset, which does not adjust for daylight saving ([streaming-table-sql.md](streaming-table-sql.md#late-arriving-data)). `DATE_TRUNC` uses the session time zone, so the monthly rollup above is correct only when the session time zone is UTC, or when the daily window uses the `startTime` offset for the same zone: with `America/Los_Angeles`, the Feb 1 row (Jan 31 16:00 local) falls in January.
 
 ---
 
@@ -279,13 +232,13 @@ def sales_enriched():
 
 ### Stream-to-Stream (Stateful)
 
-Put a watermark on both sides and bound the join by an event-time interval on the same columns. The interval alone does not evict state.
+Use time bounds to limit state retention:
 
 ```python
 @dp.table(name="orders_with_payments")
 def orders_with_payments():
-    orders = spark.readStream.table("bronze_orders").withWatermark("order_time", "10 minutes")
-    payments = spark.readStream.table("bronze_payments").withWatermark("payment_time", "10 minutes")
+    orders = spark.readStream.table("bronze_orders")
+    payments = spark.readStream.table("bronze_payments")
     return orders.join(
         payments,
         (orders.order_id == payments.order_id) &
@@ -295,109 +248,4 @@ def orders_with_payments():
     )
 ```
 
-**SQL:**
-
-```sql
-CREATE OR REFRESH STREAMING TABLE orders_with_payments AS
-SELECT o.order_id, o.amount AS order_amount, p.payment_id, p.amount AS payment_amount
-FROM STREAM(bronze_orders) WATERMARK order_time DELAY OF INTERVAL 10 MINUTES o
-INNER JOIN STREAM(bronze_payments) WATERMARK payment_time DELAY OF INTERVAL 10 MINUTES p
-  ON o.order_id = p.order_id
- AND p.payment_time BETWEEN o.order_time AND o.order_time + INTERVAL 1 HOUR;
-```
-
-**Why watermarks and time bounds matter:** Without them, state grows indefinitely waiting for matches.
-
----
-
-## Table Properties
-
-```sql
-TBLPROPERTIES (
-  'delta.autoOptimize.optimizeWrite' = 'true',             -- right-size new files on write
-  'delta.autoOptimize.autoCompact'   = 'true',             -- compact small files automatically
-  'delta.enableChangeDataFeed'       = 'true',             -- only if downstream readers need CDF
-  'delta.logRetentionDuration'        = 'interval 7 days', -- high-volume tables only
-  'delta.deletedFileRetentionDuration' = 'interval 7 days' -- shortens the time-travel window
-)
-```
-
-Python: `table_properties={"delta.autoOptimize.optimizeWrite": "true", ...}`.
-
-Short retention windows break time travel beyond the window. Set them only on high-volume tables where storage cost dominates.
-
----
-
-## Materialized View Refresh
-
-A materialized view in a pipeline has no schedule clause of its own: it refreshes when the pipeline updates, so schedule the pipeline (or a job that runs it). On serverless pipelines, materialized views refresh incrementally when the query and sources allow it, and fall back to a full recompute otherwise. For the supported operators and the row tracking requirement on sources, see [materialized-view-sql.md](materialized-view-sql.md) / [materialized-view-python.md](materialized-view-python.md).
-
----
-
-## Query Optimization
-
-**Filter early.** Push filters into the streaming read so downstream inputs stay small. A wide-open silver table that gold materialized views filter later processes every row twice.
-
-```sql
-CREATE OR REFRESH STREAMING TABLE silver_recent AS
-SELECT * FROM STREAM(bronze_events)
-WHERE event_date >= CURRENT_DATE() - INTERVAL 7 DAYS;
-```
-
-**Skip `SELECT *`** once the schema is stable. Narrow projections enable column pruning and shrink state for stateful operations.
-
----
-
-## Pre-Aggregation
-
-When the same coarse aggregation is queried often, materialize it:
-
-```sql
-CREATE OR REFRESH MATERIALIZED VIEW orders_monthly AS
-SELECT customer_id, YEAR(order_date) AS year, MONTH(order_date) AS month,
-       SUM(amount) AS total
-FROM large_orders_table
-GROUP BY customer_id, YEAR(order_date), MONTH(order_date);
-```
-
-Querying `orders_monthly` is far cheaper than re-aggregating the underlying table.
-
----
-
-## Compute Configuration
-
-| Aspect   | Serverless                        | Classic                                                  |
-| -------- | --------------------------------- | -------------------------------------------------------- |
-| Startup  | Seconds                           | Minutes                                                  |
-| Scaling  | Automatic                         | Fixed size or autoscale                                  |
-| Cost     | Pay per use                       | Pay for cluster time                                     |
-| Best for | Most dev, test, and production    | Steady long-running workloads with special requirements  |
-
-Default to serverless. Use classic only when the pipeline needs R, Spark RDD APIs, JAR/Maven libraries, or another feature serverless doesn't support (see [pipeline-settings.md](pipeline-settings.md#serverless-limitations-force-classic-clusters)).
-
----
-
-## Monitoring Freshness
-
-Measure a table's lag from its own event-time column:
-
-```sql
-SELECT MAX(event_timestamp) AS latest_event,
-       TIMESTAMPDIFF(MINUTE, MAX(event_timestamp), CURRENT_TIMESTAMP()) AS lag_minutes
-FROM silver_events;
-```
-
-Watch for slow streaming tables (high processing lag), large state (memory), expensive joins (long batch durations), and small-file accumulation (enable auto-optimize).
-
----
-
-## Common Issues
-
-| Issue | Cause / Fix |
-| ----- | ----------- |
-| Pipeline running slowly | Check clustering keys, state size, and join patterns. |
-| High memory usage | Unbounded state: add watermarked time windows, reduce cardinality. |
-| Many small files | Enable `delta.autoOptimize.optimizeWrite` and `autoCompact`. |
-| Expensive queries on large tables | Cluster on filter columns; build pre-aggregated materialized views. |
-| Materialized view refresh slow or not incremental | Enable row tracking on the sources; check the pipeline is serverless. |
-| `DELTA_CLUSTERING_COLUMNS_DATATYPE_NOT_SUPPORTED` | A cluster key is BOOLEAN / ARRAY / MAP / STRUCT / BINARY. Use a numeric, string, date, or timestamp column. |
+**Why time bounds matter:** Without bounds, state grows indefinitely waiting for matches.

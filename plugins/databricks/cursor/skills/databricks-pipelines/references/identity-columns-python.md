@@ -26,7 +26,7 @@ from pyspark import pipelines as dp
 from pyspark.sql.functions import col, expr
 
 
-@dp.view
+@dp.temporary_view
 def users_cdc():
     return spark.readStream.table("my_catalog.bronze.users_cdc")
 

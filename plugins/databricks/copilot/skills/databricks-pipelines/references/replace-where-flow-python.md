@@ -1,5 +1,7 @@
 REPLACE WHERE flows in Spark Declarative Pipelines surgically recompute and overwrite a subset of a streaming table via a batch operation. Each refresh logically deletes rows in the target that match the predicate, re-evaluates the source DataFrame for that range, and inserts the new results. The rest of the table is untouched. They are useful for late-arriving data, upstream reprocessing, schema evolution, and rolling-window or partition-style refreshes — without streaming semantics like watermarks. Reach for a REPLACE WHERE flow only when each run overwrites a bounded recent window (e.g. the last N days, including to absorb late-arriving data); when the full result must stay consistent with the source rather than just a recent window, use a materialized view instead.
 
+Outside a pipeline, for a standalone streaming table in a notebook, pass `CREATE OR REFRESH STREAMING TABLE <name> FLOW REPLACE WHERE <predicate> BY NAME SELECT …` to `spark.sql()`, and use `@dp.table(replace_where=…)` only when the user asks for the decorators or the code already uses them.
+
 **API Reference:**
 
 **@dp.table(replace_where=...) / @dlt.table(replace_where=...)** Defines a streaming table whose refresh is a REPLACE WHERE flow. The flow inherits the table's name.
@@ -213,7 +215,7 @@ This is a good conversion because `order_date` appears in the `groupBy`, a 7-day
 
 ## Backfills
 
-For a one-time backfill or correction, do NOT change the table definition — a single pipeline update can override the REPLACE WHERE predicate just for that run, without persisting the change or affecting future runs. Start the update with `"replace_where_overrides": [{"flow_name": "<flow name>", "predicate_override": "<predicate>"}]` in the request body.
+For a one-time backfill or correction, do NOT change the table definition — a single pipeline update can override the REPLACE WHERE predicate just for that run, without persisting the change or affecting future runs.
 
 ---
 
@@ -257,10 +259,10 @@ The predicate must satisfy all four conditions:
 @dp.table(replace_where="date >= date_add(current_date(), -7) AND date <= current_date()")
 ```
 
-**Include the predicate column in the groupBy.** For aggregations, including the predicate column in `groupBy` lets incremental refresh push the predicate below the aggregation — only the rows in the changed window are scanned:
+**Include the predicate column in the groupBy.** For aggregations, including the predicate column in `groupBy` lets the engine push the predicate below the aggregation — only the rows in the changed window are scanned:
 
 ```python
-# Incremental refresh can push predicate below aggregation: check_in in groupBy
+# Predicate pushed below the aggregation: check_in is in groupBy
 @dp.table(replace_where="check_in >= date_add(current_date(), -7)")
 def property_revenue():
     return (
@@ -270,7 +272,7 @@ def property_revenue():
         .agg(F.sum("total_amount").alias("revenue"))
     )
 
-# Incremental refresh must aggregate over full source: check_in not in groupBy
+# Full-source aggregation: check_in is not in groupBy
 @dp.table(replace_where="check_in >= date_add(current_date(), -7)")
 def property_revenue():
     return (
@@ -281,10 +283,10 @@ def property_revenue():
     )
 ```
 
-**For joins, expose the predicate column to all sources.** Incremental refresh pushes the predicate to whichever sources expose it. Joining on the predicate column lets incremental refresh prune both sides of the join:
+**For joins, expose the predicate column to all sources.** The engine pushes the predicate to whichever sources expose it. Joining on the predicate column lets the engine prune both sides of the join:
 
 ```python
-# Incremental refresh prunes both sides: date is in the join key
+# Both join sides pruned: date is in the join key
 @dp.table(replace_where="date >= date_add(current_date(), -7)")
 def enriched_facts():
     facts = spark.read.table("fact_table")
@@ -298,7 +300,7 @@ def enriched_facts():
 from pyspark.sql.window import Window
 
 
-# Incremental refresh can push the predicate: transaction_date is in the window partition
+# Pushdown possible: transaction_date is in the window partition
 @dp.table(replace_where="transaction_date >= date_add(current_date(), -7)")
 def latest_transactions_by_date():
     window_spec = Window.partitionBy("transaction_id", "transaction_date").orderBy(
@@ -312,7 +314,7 @@ def latest_transactions_by_date():
     )
 
 
-# Incremental refresh cannot push the predicate: transaction_date is only an ordering column
+# No pushdown: transaction_date is only an ordering column
 @dp.table(replace_where="transaction_date >= date_add(current_date(), -7)")
 def latest_transactions():
     window_spec = Window.partitionBy("transaction_id").orderBy(F.col("transaction_date").desc())

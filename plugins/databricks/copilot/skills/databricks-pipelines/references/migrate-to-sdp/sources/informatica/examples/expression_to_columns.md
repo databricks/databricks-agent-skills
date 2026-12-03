@@ -47,7 +47,7 @@ for a default value.
 ```
 
 The `SQ_CUSTOMERS` source resolves to `raw_catalog.raw_schema.sq_customers`
-via the top-level `sources:` mapping in the IR (see `ir-schema.yml`).
+via the top-level `sources:` mapping in the [IR schema](../../../ir-schema.yml).
 
 ## SDP Output (Python)
 

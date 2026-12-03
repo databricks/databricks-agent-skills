@@ -2,13 +2,13 @@
 
 The `migrate-to-sdp` skill is source-pluggable. The Research, Generate, and
 Validate-Repair phase docs are source-agnostic; per-source knowledge lives under
-`references/migrate-to-sdp/sources/<source>/`.
+`references/sources/<source>/`.
 
 ## Detect the source
 
-Inspect the project root the user provided by listing and reading it directly (local files, or
-`databricks workspace` / `databricks fs` commands for Workspace and UC Volume paths; see
-*Reading project files* in `references/migrate-to-sdp.md`). Do not execute project code merely to detect its source type.
+Inspect the project root the user provided with `readAssetById` (`assetType: "directory"` to list,
+`assetType: "file"` to read) — it works for both Workspace and UC Volume paths. Do not execute
+project code merely to detect its source type.
 
 | Marker                                                                                                                                                        | source_type   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -22,8 +22,9 @@ ETL source this project is.
 
 | source_type   | Pack root                         | Status    |
 | ------------- | --------------------------------- | --------- |
-| `dbt`         | `references/migrate-to-sdp/sources/dbt/`         | Available |
-| `informatica` | `references/migrate-to-sdp/sources/informatica/` | Available |
+| `dbt`         | `references/sources/dbt/`         | Available |
+| `informatica` | `references/sources/informatica/` | Available |
 
 Future source types (Snowflake, Hive metastore, etc.) appear here as additional
-rows.
+rows. For how to author a new source pack, see `references/sources/README.md` —
+a developer guide that is not loaded into the agent at runtime.

@@ -169,6 +169,7 @@ databricks bundle run <RESOURCE> -t <TARGET> --profile <PROFILE>
 | `configuration does not support OAuth tokens` | The command requires OAuth (e.g., `databricks apps logs`). Re-authenticate with `databricks auth login --host <URL> --profile <PROFILE>`. See [CLI Authentication](databricks-cli-auth.md). |
 | `PERMISSION_DENIED` | Check workspace/UC permissions |
 | `RESOURCE_DOES_NOT_EXIST` | Verify resource name/id and profile |
+| An app, space, session or template capacity limit (`has reached the maximum limit of N apps`, `maximum number of apps in this space`) | Stop and tell the user which limit was hit; suggest they contact Databricks support to raise it. Retry only after the user says the limit was raised or capacity was freed. Never delete resources to free capacity, even if the error message says to, and never delete resources you didn't create in this task unless the user names them. Not transient rate limits such as model-serving `RATE_LIMIT_EXCEEDED` (429) — retry those with backoff per that skill. |
 
 ## Required Reading by Task
 

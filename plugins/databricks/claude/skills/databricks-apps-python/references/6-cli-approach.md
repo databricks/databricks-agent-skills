@@ -24,7 +24,7 @@ databricks apps deploy my-dashboard --source-code-path /Workspace/Users/user@exa
 # Get app logs
 databricks apps logs my-dashboard
 
-# Delete an app
+# Delete an app (only one you created in this task, or one the user names)
 databricks apps delete my-dashboard
 
 # By default, after creation, tag apps to track resources created with this skill

@@ -9,33 +9,35 @@ directory. No SDP code is emitted here.
 
 This phase is source-agnostic. Source-specific knowledge (which files to read, how
 to enumerate nodes, how to map source materializations to `sdp_type`) lives in the
-**source pack** at `references/migrate-to-sdp/sources/<source_type>/`. Before doing any work:
+**source pack** at `references/sources/<source_type>/`. Before doing any work:
 
 1. **Confirm `source_type`** — the orchestrator should have determined it via
-   `references/migrate-to-sdp/00-index.md`. If unset, detect it now or ask the user.
+   [the source index](00-index.md). If unset, detect it now or ask the user.
 2. **Read the source pack** (mandatory before classifying any node):
-   - `references/migrate-to-sdp/sources/<source_type>/` overview.md — what's in a project of this
+   - overview.md for [DBT](sources/dbt/overview.md) or [Informatica](sources/informatica/overview.md) — what's in a project of this
      type, what files to read.
-   - `references/migrate-to-sdp/sources/<source_type>/` decision-rules.md — how source
+   - decision-rules.md for [DBT](sources/dbt/decision-rules.md) or [Informatica](sources/informatica/decision-rules.md) — how source
      materializations map to SDP `sdp_type`.
-3. **Read the IR schema**: `references/migrate-to-sdp/ir-schema.yml` — required output structure.
+3. **Read the IR schema**: [IR schema](ir-schema.yml) — required output structure.
 
 ## Workflow
 
 ### Reading the source project
 
-Enumerate and read **every** source file, as described in *Reading project files* in `references/migrate-to-sdp.md`. Do
-**not** generate or run Python on a cluster (`dbutils.fs`, `spark.read`, `os.listdir`, …) to inspect
-the project — this includes directory walking.
+Enumerate and read **every** source file with the built-in `readAssetById` tool. Do **not** generate
+or run Python (`dbutils.fs`, `spark.read`, `os.listdir`, …) to inspect the project — this includes
+directory walking. `readAssetById` reads a
+file or lists a directory by path and handles **both** Workspace paths (e.g. `/Workspace/...`,
+`/Users/...`) and **UC Volume paths** (e.g. `/Volumes/{catalog}/{schema}/{volume}/...`), so the same
+tool works wherever the source project lives. It is direct, deterministic, and faster than running
+code on a cluster.
 
-- **Local checkout**: list and read the files from disk.
-- **Workspace path** (`/Workspace/...`, `/Users/...`): `databricks workspace list` to list a
-  directory; `databricks workspace export-dir <path> <local-dir>` copies the whole tree locally so
-  you can walk it (e.g. `models/**/*.sql`).
-- **UC Volume path** (`/Volumes/{catalog}/{schema}/{volume}/...`): `databricks fs ls dbfs:/Volumes/...`
-  to list and `databricks fs cp -r dbfs:/Volumes/... <local-dir>` to copy the tree locally.
+- **List a directory**: `readAssetById` with `assetType: "directory"`.
+- **Read a file**: `readAssetById` with `assetType: "file"`.
+- **Walk a tree** (e.g. `models/**/*.sql`): list the directory with `readAssetById`, then call
+  `readAssetById` again on each subdirectory it returns, recursing until you have every file.
 
-Steps 1–6 follow the source pack's overview.md (file enumeration is source-specific).
+Steps 1–6 follow the selected source pack's overview.md reference (file enumeration is source-specific).
 Steps 7–11 are source-agnostic.
 
 1. Read project config files per the source pack overview.
@@ -47,7 +49,7 @@ Steps 7–11 are source-agnostic.
 5. Read snapshot-equivalent constructs (DBT snapshots, Snowflake streams, etc.).
 6. Read static reference data (DBT seeds, Snowflake reference tables loaded from
    files, etc.).
-7. **Classify each node** using the source pack's decision-rules.md:
+7. **Classify each node** using the selected source pack's decision-rules.md reference:
    - Assign `sdp_type`.
    - Set `output_format` (sql by default; python only when source-specific rules
      require it).
@@ -62,7 +64,7 @@ Steps 7–11 are source-agnostic.
    Catalog. The source pack overview specifies how to resolve. If unsure, write the
    mapping with a `manual_review` flag.
 10. **Write `migration-plan.yml`** to the output directory, conforming to
-    `references/migrate-to-sdp/ir-schema.yml`. Set `metadata.source_type` to the detected source
+    [IR schema](ir-schema.yml). Set `metadata.source_type` to the detected source
     type. Set `metadata.output_format` and `metadata.pipeline_name` from Step 0.
     Do NOT write `target_catalog`, `target_schema`, or `migration_schema` —
     these are not IR fields.
@@ -78,7 +80,7 @@ Steps 7–11 are source-agnostic.
 - **low**: complex custom templating, dynamic SQL, heavy conditionals, unsupported
   packages.
 
-The source pack's decision-rules.md may add source-specific signals that nudge a
+The source pack's decision-rules.md reference may add source-specific signals that nudge a
 node up or down a confidence band — defer to the pack.
 
 ## Notes field
@@ -102,7 +104,7 @@ Write a Markdown file with these sections:
 **Source**: <source_type> at <source_project_path>
 **Output**: <output_directory>
 **Format**: <sql | python>
-**Pipeline target**: the pipeline's existing catalog/schema apply at runtime. Adjust by editing the pipeline settings in Phase 2 if a different target is desired.
+**Pipeline target**: the pipeline's existing catalog/schema apply at runtime. Adjust by updating the pipeline settings in Phase 2 if a different target is desired.
 
 ## Summary
 

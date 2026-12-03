@@ -15,7 +15,7 @@ def my_table():
 **Critical Spark Declarative Pipelines + Auto Loader Rules:**
 
 - Databricks automatically manages `cloudFiles.schemaLocation` and checkpoint - do NOT specify these
-- Auto Loader returns a streaming DataFrame - the streaming table rules apply (MANDATORY: read [streaming-table-python.md](streaming-table-python.md))
+- Auto Loader returns a streaming DataFrame - general API guidelines for `streamingTable` apply (MANDATORY to look up `streamingTable` guide)
   - Can be used in either a streaming `@dp.table()` / `@dlt.table()` or via `@dp.append_flow()` / `@dlt.append_flow()`
   - Use `spark.readStream` not `spark.read` for streaming ingestion
 - Schema (inference, evolution, hints, rescued data column, partitions, type widening): see [auto-loader-schema](auto-loader-schema.md). Key starting points:
@@ -23,13 +23,12 @@ def my_table():
   - When Auto Loader infers the schema, `_rescued_data` is auto-added. With a manual schema, opt in via `rescuedDataColumn`.
   - Use `cloudFiles.schemaHints` to pin known column types when inferring.
   - Use `cloudFiles.partitionColumns` only when Hive-style partitions (`key=value`) are inconsistent or new partition keys appear.
-  - Quarantine malformed rows via the rescued-data pattern in [streaming-table-sql.md](streaming-table-sql.md#rescued-data-quarantine).
 - File detection (Lakeflow SDP): SDP picks an appropriate detection mode automatically. Outside SDP, prefer file notification mode with **file events** (UC external location with file events enabled) — this scales to billions of files and avoids `LIST` calls.
 - Path performance: prefer **volume paths** (`/Volumes/<catalog>/<schema>/<volume>/...`) over cloud URLs (`s3://...`, `abfss://...`, `gs://...`) — Auto Loader uses an optimized listing path for volumes.
 - File events operational notes (when `cloudFiles.useManagedFileEvents=true`):
   - Run the stream at least once every 7 days; otherwise the next run falls back to a full directory listing (still correct, just slower).
   - Migrating an existing stream to file events performs a one-time full directory listing on first start (exactly-once is preserved across the migration).
-  - Do NOT set `cloudFiles.backfillInterval` together with `useManagedFileEvents=true` — the file events service does its own 24-hour reconciliation listings.
+  - Do NOT combine `useManagedFileEvents=true` with `cloudFiles.backfillInterval` (the file events service does its own 24-hour reconciliation listings), `useNotifications`, `useIncremental`, `fetchParallelism`, `pathRewrites`, or `resourceTags`.
 - Trigger interval: for continuous-trigger SDP pipelines, set `pipelines.trigger.interval` to `1 minute` or higher (see [pipeline-settings](pipeline-settings.md)). Lower intervals mostly waste polling cost. For event-driven pipelines, prefer file arrival triggers in Lakeflow Jobs over a continuous trigger.
 - Cloud auth: in SDP with UC external locations or `databricks.serviceCredential`, you generally don't need to set the cloud-specific options below. Set `cloudFiles.region`/`cloudFiles.queueUrl`/etc. only for classic file notification mode without UC.
 - File identity: Auto Loader tracks each file by path (exactly-once). Setting `cloudFiles.allowOverwrites=true` makes it also use the file's last-modified timestamp, so updated/overwritten files are reprocessed (you must dedupe downstream — consider using Auto CDC, see [auto-cdc-python](auto-cdc-python.md)).
@@ -46,18 +45,18 @@ Common Auto Loader Options
 | cloudFiles.cleanSource                   | String          |                                                                             |
 | cloudFiles.cleanSource.retentionDuration | Interval String |                                                                             |
 | cloudFiles.cleanSource.moveDestination   | String          |                                                                             |
-| cloudFiles.format                        | String          | json / csv / parquet / avro / orc / xml / text / binaryFile                 |
-| cloudFiles.includeExistingFiles          | Boolean         | Backfill existing files on first run                                        |
+| cloudFiles.format                        | String          |                                                                             |
+| cloudFiles.includeExistingFiles          | Boolean         |                                                                             |
 | cloudFiles.inferColumnTypes              | Boolean         |                                                                             |
 | cloudFiles.maxBytesPerTrigger            | Byte String     |                                                                             |
 | cloudFiles.maxFileAge                    | Interval String |                                                                             |
 | cloudFiles.maxFilesPerTrigger            | Integer         |                                                                             |
-| cloudFiles.partitionColumns              | String          | Hive-style partition discovery                                              |
+| cloudFiles.partitionColumns              | String          |                                                                             |
 | cloudFiles.schemaEvolutionMode           | String          | See [auto-loader-schema](auto-loader-schema.md)                             |
 | cloudFiles.schemaHints                   | String          | See [auto-loader-schema](auto-loader-schema.md)                             |
 | cloudFiles.schemaLocation                | String          | DO NOT SET - managed automatically                                          |
 | cloudFiles.useStrictGlobber              | Boolean         | Match default Spark globbing                                                |
-| cloudFiles.validateOptions               | Boolean         | Validate options at stream start                                            |
+| cloudFiles.validateOptions               | Boolean         |                                                                             |
 
 **Throughput / cost knobs (most users don't need to tune):**
 

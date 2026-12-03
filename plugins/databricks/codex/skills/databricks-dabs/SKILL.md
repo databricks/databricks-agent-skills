@@ -1,6 +1,6 @@
 ---
 name: databricks-dabs
-description: 'Create, configure, validate, deploy, run, and manage Declarative Automation Bundles (DABs, formerly Databricks Asset Bundles). Use when working with Databricks resources via DABs including dashboards, jobs, pipelines, alerts, volumes, and apps. Use whenever you read or edit a databricks.yml, or fix bundle validate or deploy errors (for example resource name conflicts between users in a shared workspace).'
+description: 'Create, configure, validate, deploy, run, and manage Declarative Automation Bundles (DABs, formerly Databricks Asset Bundles). Use when working with Databricks resources via DABs including dashboards, jobs, pipelines, alerts, volumes, and apps. Use whenever you read or edit a databricks.yml or a job, pipeline, or app it defines (job parameters and dynamic value references such as `{{job.start_time}}`, run_as, libraries and private wheels, lifecycle settings), or fix bundle validate or deploy errors (for example resource name conflicts between users in a shared workspace).'
 metadata:
   cli_command_groups: "bundle"
 ---
@@ -18,6 +18,7 @@ The following reference files provide detailed guidance for specific bundle task
 - **[SQL Alerts](references/alerts.md)** - SQL Alert schemas and configuration (critical - API differs from other resources)
 - **[Deploy and Run](references/deploy-and-run.md)** - Validation, deployment, running resources, monitoring logs, and troubleshooting common issues
 - **[Resource Permissions](references/resource-permissions.md)** - Permission levels and access control for bundle resources, per-resource-type levels, grants vs permissions
+- **[Private Wheels](references/private-wheels.md)** - Download a package from a private index, keep its token off the command line, and reference its wheel from the job
 
 ## When to Use This Skill
 
@@ -40,6 +41,14 @@ Load this skill for any request involving:
 5. **Preserve existing structure** - Keep user comments and structure when editing YAML files
 6. **Use variables** - Parameterize catalog, schema, and warehouse for multi-environment support
 7. **Namespace App names** - App names are workspace-global and limited to 30 characters. With Databricks CLI 0.270.0 or later, shared-development defaults should be a short app prefix plus the whole `${workspace.current_user.domain_friendly_name}`; override production with a stable name. When the name is too long, shorten the prefix, never the developer's name. On older CLI versions, require an explicit `app_name` value instead
+8. **Jobs and pipelines: load `databricks-serverless` first** - Before you write a job or pipeline resource, load the `databricks-serverless` skill: it decides each task's compute and the job's `performance_target`, which this skill does not cover. For task types, triggers and schedules, also load `databricks-jobs`
+
+## Settings That Are Easy to Get Wrong
+
+- **Run one job as a group.** Set `run_as: {group_name: <group>}` in that job's own definition (`resources.jobs.<key>.run_as`). Since CLI 1.20.0, the top-level and target `run_as` also accept `group_name`, for jobs and pipelines. Tell the user what `bundle validate` can't check: the group must be an account group assigned to the workspace (not a workspace-local group, `admins`, `users`, or `account users`), the deploying user must be a member of it or, for a group used for exclusive access, have the Assume permission on it. A bundle deploys to the deploying user's home folder by default, which the group cannot read, so set `workspace.root_path` to a shared folder that the group can view. Changing `workspace.root_path` on a target that is already deployed can make the next deploy miss the existing state and create new resources, so set it before the first deploy. The group also needs access to everything the job uses, such as its files.
+- **Shift a date in a job or task parameter.** Dynamic value references support date arithmetic: `{{(job.start_time - 1.day).iso_date}}` is the day before the run started. Use any time reference (`job.start_time`, `job.trigger.time`) and `minutes`, `hours`, `days`, `weeks`, `months`, or `years`. Put the expression in the parameter value; no extra task or notebook code is needed. It is an admin-managed beta ("Math in Parameters"), so say that an admin may need to turn it on.
+- **Protect or start a resource on deploy.** `lifecycle.prevent_destroy: true` makes `bundle destroy`, and any deploy that would delete or recreate the resource, fail. It does not stop deletion in the UI or API. `lifecycle.started: true` deploys an app, cluster, or SQL warehouse running. Tell the user the deletion limit.
+- **Use a package from a private index.** Follow [Private Wheels](references/private-wheels.md): download the wheel with the token in `PIP_INDEX_URL`, then reference it from the job.
 
 ## Required App Completion Contract
 

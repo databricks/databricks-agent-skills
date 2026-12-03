@@ -2,10 +2,11 @@
 
 Generic SDP syntax for both the Generate and Repair phases. This file is source-agnostic
 — it describes the SDP target, not how any particular ETL source maps onto it. Source
-packs (`references/migrate-to-sdp/sources/<source>/`) own the source-specific mappings.
+packs (`references/sources/<source>/`) own the source-specific mappings.
 
 For deeper SDP feature docs (Auto Loader, Auto CDC, expectations, sinks, etc.), the
-other `references/` files of this skill are the source of truth — read them when you need feature-specific details.
+sibling skill `spark-declarative-pipelines` is the source of truth — read its
+reference files when you need feature-specific details.
 
 ## SDP Python (`pyspark.pipelines`)
 
@@ -194,8 +195,8 @@ def raw_events():
 The exception is a one-time batch read of small static reference data (e.g. a DBT
 seed CSV): that stays a `materialized_view` reading `read_files(...)` / `spark.read`
 _without_ `STREAM` / `readStream`. For the full option set, read
-`references/auto-loader-sql.md` or
-`references/auto-loader-python.md`.
+`../auto-loader-sql.md` or
+`../auto-loader-python.md`.
 
 ## Parameters
 
@@ -233,11 +234,11 @@ return spark.readStream.table(f"{src_catalog}.{src_schema}.orders")
 ```
 
 **Declaring defaults.** A SQL pipeline that references `:name` must have a matching
-key declared or analysis fails. The Generate phase declares them by editing the
-pipeline settings: SQL → the top-level `parameters` map (`{"name": "value"}`,
+key declared or analysis fails. The Generate phase declares them by updating the
+pipeline settings: SQL → the top-level `parameters` field (`[{key, value}]`,
 distinct from `configuration`); Python → the `configuration` map. Keys: 1–100
 chars, letters / digits / underscores / dashes. The
-parameter references of this skill cover deeper parameter behavior.
+`spark-declarative-pipelines` skill covers deeper parameter behavior.
 
 ## Expectations
 

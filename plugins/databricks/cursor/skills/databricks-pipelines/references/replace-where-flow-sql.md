@@ -180,7 +180,7 @@ This is a good conversion because `order_date` appears in the `GROUP BY`, a 7-da
 
 ## Backfills
 
-For a one-time backfill or correction, do NOT change the table definition — a single pipeline update can override the REPLACE WHERE predicate just for that run, without persisting the change or affecting future runs. Start the update with `"replace_where_overrides": [{"flow_name": "<flow name>", "predicate_override": "<predicate>"}]` in the request body.
+For a one-time backfill or correction, do NOT change the table definition — a single pipeline update can override the REPLACE WHERE predicate just for that run, without persisting the change or affecting future runs.
 
 ---
 
@@ -224,26 +224,26 @@ FLOW REPLACE WHERE date >= date_add(current_date(), -7) BY NAME
 FLOW REPLACE WHERE date BETWEEN date_add(current_date(), -7) AND current_date() BY NAME
 ```
 
-**Include the predicate column in GROUP BY.** For aggregations, including the predicate column in `GROUP BY` lets incremental refresh push the predicate below the aggregation — only the rows in the changed window are scanned:
+**Include the predicate column in GROUP BY.** For aggregations, including the predicate column in `GROUP BY` lets the engine push the predicate below the aggregation — only the rows in the changed window are scanned:
 
 ```sql
--- Incremental refresh can push predicate below aggregation: date in GROUP BY
+-- Predicate pushed below the aggregation: date is in GROUP BY
 FLOW REPLACE WHERE date >= date_add(current_date(), -7) BY NAME
 SELECT date, region, SUM(amount) AS total
 FROM sales
 GROUP BY date, region;
 
--- Incremental refresh must aggregate over the full source: date not in GROUP BY
+-- Full-source aggregation: date is not in GROUP BY
 FLOW REPLACE WHERE date >= date_add(current_date(), -7) BY NAME
 SELECT region, SUM(amount) AS total
 FROM sales
 GROUP BY region;
 ```
 
-**For joins, expose the predicate column to all sources.** Incremental refresh pushes the predicate to whichever sources expose it. Joining on the predicate column lets incremental refresh prune both sides of the join:
+**For joins, expose the predicate column to all sources.** The engine pushes the predicate to whichever sources expose it. Joining on the predicate column lets the engine prune both sides of the join:
 
 ```sql
--- Incremental refresh prunes both sides: date is in the join key
+-- Both join sides pruned: date is in the join key
 FLOW REPLACE WHERE date >= date_add(current_date(), -7) BY NAME
 SELECT f.date, f.user_id, d.region, f.revenue
 FROM fact f
@@ -253,7 +253,7 @@ JOIN dim d ON f.date = d.date AND f.user_id = d.user_id;
 **For window functions, include the predicate column in `PARTITION BY`.** A predicate can be pushed below a window only when its column is part of the window partition. A column used only in `ORDER BY` is not sufficient: filtering it first can change the rows in a partition and therefore change the window result.
 
 ```sql
--- Incremental refresh can push the predicate: transaction_date is in the window partition
+-- Pushdown possible: transaction_date is in the window partition
 CREATE STREAMING TABLE latest_transactions_by_date
 FLOW REPLACE WHERE transaction_date >= date_add(current_date(), -7) BY NAME
 SELECT transaction_id, transaction_date, customer_id, amount, event_ts, source_version
@@ -263,7 +263,7 @@ QUALIFY ROW_NUMBER() OVER (
   ORDER BY event_ts DESC
 ) = 1;
 
--- Incremental refresh cannot push the predicate: transaction_date is only an ordering column
+-- No pushdown: transaction_date is only an ordering column
 CREATE STREAMING TABLE latest_transactions
 FLOW REPLACE WHERE transaction_date >= date_add(current_date(), -7) BY NAME
 SELECT transaction_id, transaction_date, customer_id, amount, event_ts, source_version

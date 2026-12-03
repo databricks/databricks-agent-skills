@@ -1,4 +1,4 @@
-ForEachBatch sinks (Public Preview) in Spark Declarative Pipelines process a stream as micro-batches with custom Python logic.
+ForEachBatch sinks in Spark Declarative Pipelines process a stream as micro-batches with custom Python logic.
 
 **Python only — no SQL equivalent.** ForEachBatch sinks are not available in SQL pipelines. If a SQL user needs custom merge/upsert sink logic, there is no SQL equivalent — they must implement the sink handler in Python, even if the rest of their pipeline is written in SQL.
 
@@ -68,12 +68,12 @@ def upsert_flow():
     return spark.readStream.table("source_events")
 ```
 
-**Pattern 2: Write to multiple destinations with idempotent writes**
+**Pattern 2: Write to multiple destinations with idempotent Delta writes**
 
-Use `txnVersion`/`txnAppId` for idempotent Delta writes — if a batch partially fails and retries, already-completed writes are safely skipped.
+Use `txnVersion`/`txnAppId` for idempotent Delta writes — if a batch partially fails and retries, already-completed writes are safely skipped. Other destinations, such as the JSON files here, get no such protection: a retried batch writes them again.
 
 ```python
-app_id = "my-app-name"  # must be unique per application writing to the same table
+app_id = "my-app-name"  # must be unique per application writing to the same table; change it after a full refresh
 
 @dp.foreach_batch_sink(name="multi_target_sink")
 def multi_target_sink(df, batch_id):
@@ -81,7 +81,6 @@ def multi_target_sink(df, batch_id):
         .option("txnVersion", batch_id).option("txnAppId", app_id) \
         .saveAsTable("my_catalog.my_schema.table_a")
     df.write.format("json").mode("append") \
-        .option("txnVersion", batch_id).option("txnAppId", app_id) \
         .save("/tmp/json_target")
     return
 
@@ -114,7 +113,7 @@ def enriched_flow():
 - ForEachBatch sinks are **Python only**
 - Designed for streaming queries (`append_flow`) only — not for batch-only pipelines or Auto CDC semantics
 - The pipeline does NOT track data written from a ForEachBatch sink — you manage downstream data and retention
-- On full refresh, checkpoints reset and `batch_id` restarts from 0. Data in your target is NOT automatically cleaned up — you must manually drop or truncate target tables/locations if a clean slate is needed
+- On full refresh, checkpoints reset and `batch_id` restarts from 0. Data in your target is NOT automatically cleaned up — you must manually drop or truncate target tables/locations if a clean slate is needed. If the handler uses `batch_id` as `txnVersion`, also change `txnAppId` (for example, bump a version suffix); otherwise Delta skips the new batches as already written
 - Multiple `@dp.append_flow()` decorators can target the same sink — each flow maintains its own checkpoint
 - To access SparkSession inside the handler, use `df.sparkSession` (not `spark`)
 - ForEachBatch supports all Unity Catalog features — you can write to UC managed or external tables and volumes

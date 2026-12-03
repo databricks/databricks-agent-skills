@@ -52,9 +52,8 @@ view_clauses
   - `column_properties`: Column attributes:
     - `NOT NULL`: Column cannot contain null values
     - `COMMENT column_comment`: Description for the column
-    - `column_constraint`: Data quality constraints, consult the expectations reference ([expectations-sql.md](expectations-sql.md)) for details.
-      - Syntax: `CONSTRAINT name EXPECT (cond) [ON VIOLATION DROP ROW | FAIL UPDATE]` (see [expectations-sql.md](expectations-sql.md))
-    - `MASK clause`: Column masking syntax `MASK catalog.schema.mask_fn USING COLUMNS (other_column)`
+    - `column_constraint`: Data quality constraints, consult the `expectations` API guide for details.
+    - `MASK clause`: Column masking syntax `MASK catalog.schema.mask_fn USING COLUMNS (other_column)` (Public Preview)
   - `table_constraint`: Informational table-level constraints (Unity Catalog only, **not enforced** by Databricks):
     - Look up exact documentation when using
     - Note: Constraints are informational metadata for documentation and query optimization hints; data validation must be performed independently
@@ -67,7 +66,7 @@ view_clauses
   - `COMMENT view_comment`: Description for the view
   - `TBLPROPERTIES clause`: Custom table properties `(key = value [, ...])`
   - `WITH ROW FILTER clause`: Row-level security filtering
-    - Syntax: `ROW FILTER func_name ON (column_name [, ...])`
+    - Syntax: `ROW FILTER func_name ON (column_name [, ...])` (Public Preview)
       - `func_name` must be a SQL UDF returning BOOLEAN (can be defined in Unity Catalog)
       - Rows are filtered out when function returns FALSE or NULL
       - Accepts table columns or constant literals (STRING, numeric, BOOLEAN, INTERVAL, NULL)
@@ -148,7 +147,7 @@ GROUP BY DATE(order_timestamp), region;
 A refresh re-runs the view's query so its stored result stays equivalent to that query. Any refresh either recomputes the whole result (full recompute) or processes only changed data (incremental refresh).
 
 
-For a **pipeline-defined** MV that **isn't** refreshing incrementally (unexpected full recompute) and you need to find out why, read [pipeline-debugging](pipeline-debugging.md): read the update's `planning_information` events, which show the incrementalization technique and the causes of a full recompute. Don't guess the cause from this reference.
+For a **pipeline-defined** MV that **isn't** refreshing incrementally (unexpected full recompute) and you need to find out why, follow `pipeline-debugging/incrementalization-insights.md` to read its dry-run insights first — don't guess the cause from this reference.
 
 
 **Automatic incremental refresh (serverless pipelines):**
@@ -190,7 +189,6 @@ Materialized views on serverless pipelines support automatic incremental refresh
 **Best practices:**
 
 - Enable deletion vectors, row tracking, and change data feed on source tables for optimal incremental refresh
-  - Source table properties: `delta.enableDeletionVectors = true`, `delta.enableRowTracking = true`, `delta.enableChangeDataFeed = true`
 - Design queries with supported operations to leverage incremental refresh
 - For exactly-once processing semantics (Kafka, Auto Loader), use streaming tables instead
 
@@ -223,13 +221,13 @@ If the user asks for a refresh interval shorter than 1 hour (e.g., "every 30 min
 
 ### Optimizing an existing standalone materialized view
 
-When helping optimize an existing standalone MV using a specific execution, the following approach can be useful. Adapt it to the user's request.
+When helping optimize an existing standalone MV using a specific execution, the following approach can be useful. Adapt it to the user's request, the active agent's instructions, and the available tools.
 
-- Inspect the existing definition and metadata, for example with `databricks tables get <catalog>.<schema>.<table>` or `DESCRIBE TABLE EXTENDED`.
-- Base recommendations on the original execution's Query Profile and Query Insights. When the user gives a statement ID, read that query's profile and insights.
+- Inspect the existing definition and metadata, for example by reading the table with its full table properties. If the output was compacted, fetch the omitted content to recover the details when available.
+- Base recommendations on the original execution's Query Profile and Query Insights. When supplied, use the profile lookup key for the profile and the original statement ID and query start time for insights.
 - Consider preparing a complete `CREATE OR REPLACE MATERIALIZED VIEW` draft for review. Preserve the existing name, columns, comments, properties, schedule, clustering, and other clauses unless a change is part of the requested work.
 
-For an optimization recommendation, a draft is usually sufficient; apply it only when the user asks.
+For an optimization recommendation, a draft is usually sufficient. Follow the active workflow's execution and validation instructions and the user's authorization for any subsequent actions.
 
 If metadata is incomplete, explain what is missing rather than inventing DDL.
 
@@ -238,10 +236,9 @@ If metadata is incomplete, explain what is missing rather than inventing DDL.
 Applies to materialized views declared in pipeline source. They are refreshed through pipeline updates — full refresh or incremental computation per the **Shared refresh semantics** section — not through standalone `SCHEDULE`/`TRIGGER ON UPDATE` clauses.
 
 - Materialized views perform batch processing of data
-- Streaming tables perform incremental streaming processing — for streaming reads, use the streaming table reference ([streaming-table-sql.md](streaming-table-sql.md)) instead
-- The `query` must NOT use `STREAM(...)`; streaming reads belong in a streaming table (see [streaming-table-sql.md](streaming-table-sql.md))
+- Streaming tables perform incremental streaming processing — for streaming reads, use the `streamingTable` API guide instead
 
-- **`ai_*` calls in the query (`ai_classify`, `ai_extract`, ...):** before writing one, read its syntax in the `databricks-ai-functions` skill and use that. A spec's sample call is often legacy v1 (`ARRAY(...)` labels, no options `MAP`); don't copy it.
+- **`ai_*` calls in the query (`ai_classify`, `ai_extract`, ...):** before writing one, read `skills/sql-functions/ai_<name>.md` (web) or use the `databricks-ai-functions` skill (CLI) for syntax. A spec's sample call may be legacy v1 (`ARRAY(...)` labels, no options `MAP`); don't copy it.
 
 
 ## Constraints common to both contexts

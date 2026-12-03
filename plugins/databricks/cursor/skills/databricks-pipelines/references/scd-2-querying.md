@@ -4,6 +4,8 @@ How to read SCD Type 2 history tables produced by Auto CDC: current-state views,
 
 For the CDC flow that *writes* these tables, see [auto-cdc-python.md](auto-cdc-python.md) / [auto-cdc-sql.md](auto-cdc-sql.md).
 
+Use `databricks-core` for CLI profile selection and SQL execution.
+
 ## Temporal Columns
 
 SCD Type 2 tables (from `stored_as_scd_type=2` / `STORED AS SCD TYPE 2`) include two system columns:

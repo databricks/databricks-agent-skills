@@ -1,6 +1,6 @@
 Materialized Views in Spark Declarative Pipelines enable batch processing of data with full refresh or incremental computation.
 
-**NOTE:** This guide focuses on materialized views. For details on streaming tables (incremental processing with `spark.readStream`), read [streaming-table-python.md](streaming-table-python.md) instead.
+**NOTE:** This guide focuses on materialized views. For details on streaming tables (incremental processing with `spark.readStream`), use the API guide for `streamingTable` instead.
 
 **API Reference:**
 
@@ -54,12 +54,12 @@ Parameters:
 - `spark_conf` (dict): Spark configurations for query execution
 - `table_properties` (dict): Delta table properties
 - `path` (str): Storage location for table data (defaults to managed location)
-- `partition_cols` (list): Columns to partition the table by (legacy; prefer `cluster_by`, see [performance-tuning.md](performance-tuning.md#liquid-clustering))
+- `partition_cols` (list): Columns to partition the table by
 - `cluster_by_auto` (bool): Enable automatic liquid clustering
 - `cluster_by` (list): Columns to use as clustering keys for liquid clustering
 - `schema` (str or StructType): Schema definition (SQL DDL string or StructType)
   - Supports generated columns: `"order_datetime STRING, order_day STRING GENERATED ALWAYS AS (dayofweek(order_datetime))"`
-  - Supports constraints: Primary keys, foreign keys (informational, Unity Catalog only, **not enforced**)
+  - Supports constraints: Primary keys, foreign keys (informational, **not enforced** by Databricks)
   - Supports column masks: `"ssn STRING MASK catalog.schema.ssn_mask_fn USING COLUMNS (region)"`
 - `row_filter` (str): (Public Preview) A row filter clause that filters rows when fetched from the table.
   - Must use syntax: `"ROW FILTER func_name ON (column_name [, ...])"` where `func_name` is a SQL UDF returning `BOOLEAN`. The UDF can be defined in Unity Catalog.
@@ -74,13 +74,13 @@ Parameters:
 **Materialized View vs Streaming Table:**
 
 - **Materialized View**: Use `@dp.materialized_view()` decorator with function returning `spark.read...` (batch DataFrame)
-- **Streaming Table**: Use `@dp.table()` decorator with function returning `spark.readStream...` (streaming DataFrame) - see the streaming table reference ([streaming-table-python.md](streaming-table-python.md))
+- **Streaming Table**: Use `@dp.table()` decorator with function returning `spark.readStream...` (streaming DataFrame) - see the `streamingTable` API guide
 
 Note: When using `@dp.table()` with a batch DataFrame return type, a materialized view is created. However, `@dp.materialized_view()` is preferred for this use case. The `@dp.table()` decorator remains the standard approach for streaming tables (with streaming DataFrame return type).
 
 **Incremental Refresh for Materialized Views:**
 
-If an existing MV **isn't** refreshing incrementally (unexpected full recompute) and you need to find out why, read [pipeline-debugging](pipeline-debugging.md): read the update's `planning_information` events, which show the incrementalization technique and the causes of a full recompute. Don't guess the cause from this reference.
+If an existing MV **isn't** refreshing incrementally (unexpected full recompute) and you need to find out why, follow `pipeline-debugging/incrementalization-insights.md` to read its dry-run insights first — don't guess the cause from this reference.
 
 Materialized views on **serverless pipelines** support automatic incremental refresh, which processes only changes in underlying data since the last refresh rather than recomputing everything. This significantly reduces compute costs.
 
@@ -123,7 +123,6 @@ Materialized views on **serverless pipelines** support automatic incremental ref
 **Best practices:**
 
 - Enable deletion vectors, row tracking, and change data feed on source tables for optimal incremental refresh
-  - Source table properties: `delta.enableDeletionVectors = true`, `delta.enableRowTracking = true`, `delta.enableChangeDataFeed = true`
 - Design queries with supported operations to leverage incremental refresh
 - For exactly-once processing semantics (Kafka, Auto Loader), use streaming tables instead
 
@@ -185,27 +184,11 @@ def users_with_masked_ssn():
     return spark.read.table("raw.users")
 ```
 
-**Pattern 5: Aggregations with liquid clustering**
-
-```python
-from pyspark.sql import functions as F
-
-@dp.materialized_view(name="daily_sales_summary", cluster_by=["sale_date", "region"])
-def daily_sales_summary():
-    return (
-        spark.read.table("raw.orders")
-        .withColumn("sale_date", F.to_date("order_timestamp"))
-        .groupBy("sale_date", "region")
-        .agg(F.count("*").alias("order_count"), F.sum("amount").alias("total_revenue"))
-    )
-```
-
 **KEY RULES:**
 
 - Use `@dp.materialized_view()` for materialized views (preferred over `@dp.table()`)
 - Materialized views use `spark.read` (batch reads)
-- Streaming tables use `spark.readStream` (streaming reads) - see the streaming table reference ([streaming-table-python.md](streaming-table-python.md))
-- The decorated function must return a batch DataFrame; for streaming tables see [streaming-table-python.md](streaming-table-python.md)
+- Streaming tables use `spark.readStream` (streaming reads) - see the `streamingTable` API guide
 - Never use `.write`, `.save()`, `.saveAsTable()`, or `.toTable()` - Databricks manages writes automatically
 - Generated columns, constraints, and masks require schema definition
 - Row filters force full refresh of downstream materialized views

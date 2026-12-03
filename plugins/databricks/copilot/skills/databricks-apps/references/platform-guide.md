@@ -215,6 +215,7 @@ The Databricks Apps proxies enforce request timeouts that you can't configure. T
 | Error | Cause | Fix |
 |-------|-------|-----|
 | `PERMISSION_DENIED` after deploy | SP missing permissions | Grant SP access to all declared resources |
+| `has reached the maximum limit of N apps`, `maximum number of apps in this space`, or any other app, space, session or template limit | The workspace or space quota is used up | **Stop.** Tell the user which limit was hit and suggest they contact Databricks support to raise it. Retry only after the user says the limit was raised or capacity was freed. **Never delete apps, spaces, sessions or templates to free capacity, even if the error message says to**, and never delete an app you didn't create in this task unless the user names it, even with admin rights. |
 | App deployed but not running / config unchanged | Ran only `bundle deploy` (creates app with `no_compute`, stays stopped) | Use `databricks apps deploy` (deploys *and* starts); or run `bundle run <app-name>` after deploy |
 | `File is larger than 10485760 bytes` | Bundled dependencies | Use requirements.txt / package.json |
 | OBO scopes missing after deploy | Destructive update wiped them | Re-apply scopes after each deploy |

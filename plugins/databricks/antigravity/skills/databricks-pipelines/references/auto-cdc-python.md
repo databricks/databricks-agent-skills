@@ -38,10 +38,10 @@ Parameters:
 - `sequence_by` (str | Column): Column for ordering events (timestamp, version). **Required.** Accepts a string column name or a `Column` expression. For multi-column sequencing, use `struct("col1", "col2")` to order by multiple columns.
 - `ignore_null_updates` (bool): If True, NULL values won't overwrite existing non-NULL values
 - `apply_as_deletes` (str or Column): Expression identifying delete operations. Use `expr("op = 'D'")` (Column) or `"op = 'D'"` (string).
-- `apply_as_truncates` (str or Column): Expression identifying truncate operations. Use `expr("op = 'TRUNCATE'")` (Column) or `"op = 'TRUNCATE'"` (string). Supported only for SCD Type 1.
+- `apply_as_truncates` (str or Column): Expression identifying truncate operations. Use `expr("op = 'TRUNCATE'")` (Column) or `"op = 'TRUNCATE'"` (string).
 - `column_list` (list): Columns to include (mutually exclusive with `except_column_list`)
 - `except_column_list` (list): Columns to exclude
-- `stored_as_scd_type` (int or str): `1` for latest values (default), `2` for full history with `__START_AT`/`__END_AT` columns, or `"bitemporal"` for two-axis history (Beta, DBR 17.3+) — see Pattern 8
+- `stored_as_scd_type` (int or str): `1` for latest values (default), `2` for full history with `__START_AT`/`__END_AT` columns, or `"bitemporal"` for two-axis history — see Pattern 8
 - `system_sequence_by` (str): System-time sequencing column. **Required when `stored_as_scd_type="bitemporal"`**; ignored for SCD Type 1/2
 - `track_history_column_list` (list): For SCD Type 2, columns to track history for (others use Type 1)
 - `track_history_except_column_list` (list): For SCD Type 2, columns to exclude from history tracking
@@ -214,10 +214,10 @@ dp.create_auto_cdc_flow(
 )
 ```
 
-**Pattern 8: Bitemporal CDC (Beta — two time axes)**
+**Pattern 8: Bitemporal CDC (two time axes)**
 
 ```python
-# Beta (DBR 17.3+): tracks BOTH business time (when the fact was true) and
+# Tracks BOTH business time (when the fact was true) and
 # system time (when we recorded it), correcting out-of-order changes.
 dp.create_streaming_table(name="account_balances")
 
@@ -233,6 +233,8 @@ dp.create_auto_cdc_flow(
 # __SYSTEM_START_AT/__SYSTEM_END_AT (system time). Old beliefs are closed by
 # setting __SYSTEM_END_AT, never physically deleted.
 ```
+
+See [bitemporal](bitemporal.md) for a worked correction, where the system time comes from, and corrections and deletes (SQL names: `SYSTEM SEQUENCE BY` = `system_sequence_by`).
 
 **Pattern 9: Partial updates (only update the changed columns; apply explicit NULLs)**
 
@@ -273,10 +275,10 @@ keeps its existing value on NULL).
 | Need to deduplicate incoming data? | **SCD Type 1**           |
 | Need audit trail of changes?       | **SCD Type 2**           |
 | Building star schema dimensions?   | **SCD Type 2** (usually) |
-| Need as-of-system-time queries?    | **Bitemporal** (Beta)    |
-| Source has two timestamps with different semantic meaning? | **Bitemporal** (Beta) |
+| Need as-of-system-time queries?    | **Bitemporal**           |
+| Source has two timestamps with different semantic meaning? | **Bitemporal** |
 
-**Recognizing bitemporal from the source schema.** Users rarely ask for "bitemporal" by name — they describe two timestamps. Whenever the source carries two timestamps with genuinely different semantic meaning, raise bitemporal as an option even if the request never mentions CDC, SCD, or history — including a plain "load this table" ask. Explain the payoff (as-of-system-time queries — "what did we believe at time T?") and let the user choose; do not silently upgrade a plain ingestion request.
+**Recognizing bitemporal from the source schema.** Users rarely name the feature; they describe two timestamps. Lead with bitemporal when the source has two timestamps with different meaning, values for a past business time can be revised later, and the user needs what was known or reported before the revision (frozen reports, a past date's view, late corrections), even if the request never mentions CDC, SCD, or history. Explain the payoff ("what did we believe at time T?"). A business date that also identifies the record (a reporting period, shift date, or plan week) is business time only under the same revision condition; otherwise key SCD Type 1 or 2 on it. If the user only wants a record of how values changed, recommend SCD Type 2; if only the latest value, SCD Type 1. Do not lead with bitemporal in either case.
 
 The engine's two axes are business time (`sequence_by`) and system time (`system_sequence_by`). The pattern is one timestamp for *when the fact holds in the domain* and another for *when the system learned or recorded it*, which surfaces under many domain vocabularies:
 
@@ -291,14 +293,14 @@ Map whichever column means "true in the domain" to `sequence_by` and whichever m
 Two timestamps alone are **not** sufficient. Do NOT use bitemporal when:
 
 - both columns order the *same* axis and exist only to break ties → multi-column sequencing, `sequence_by=struct("ts", "id")`
-- one is a key/id and the other a timestamp → ordinary SCD Type 1/2
+- one is a surrogate key or id (not a date) and the other a timestamp → ordinary SCD Type 1/2
 - they are `created_at` + `updated_at` on the same record → ordinary SCD Type 1/2 (the record's own lifecycle, not two independent axes)
 
 Bitemporal requires two *independent* axes: a late-arriving correction must be able to change what was believed at a past business time without changing that business time.
 
 ### Comparison
 
-| Aspect                  | SCD Type 1                   | SCD Type 2                     | Bitemporal (Beta)                                           |
+| Aspect                  | SCD Type 1                   | SCD Type 2                     | Bitemporal                                                  |
 | ----------------------- | ---------------------------- | ------------------------------ | ----------------------------------------------------------- |
 | History preserved       | No                           | Yes (business time)            | Yes (business + system time)                                |
 | `__START_AT`/`__END_AT` | No                           | Yes                            | Yes, plus `__SYSTEM_START_AT`/`__SYSTEM_END_AT`             |
@@ -309,7 +311,7 @@ Bitemporal requires two *independent* axes: a late-arriving correction must be a
 
 ### Querying SCD Type 2 Tables
 
-SCD Type 2 tables have multiple rows per key. Use `__START_AT`/`__END_AT` to select the right version. See [scd-2-querying.md](scd-2-querying.md) for more query patterns.
+SCD Type 2 tables have multiple rows per key. Use `__START_AT`/`__END_AT` to select the right version.
 
 **Current state only:**
 
@@ -349,24 +351,7 @@ result = fact_sales.join(
 
 ### Querying Bitemporal Tables
 
-Bitemporal tables carry two validity ranges; filter on both axes.
-
-**Current belief about the current state** (the everyday view):
-
-```python
-df = spark.table("account_balances").filter("__END_AT IS NULL AND __SYSTEM_END_AT IS NULL")
-```
-
-**As-of query — what we believed at system time `S` about business time `B`:**
-
-```python
-from pyspark.sql.functions import col, lit
-
-as_of = spark.table("account_balances").filter(
-    (col("__START_AT") <= lit(B)) & ((col("__END_AT") > lit(B)) | col("__END_AT").isNull()) &
-    (col("__SYSTEM_START_AT") <= lit(S)) & ((col("__SYSTEM_END_AT") > lit(S)) | col("__SYSTEM_END_AT").isNull())
-)
-```
+Read [bitemporal](bitemporal.md) for the queries (past beliefs, history, joins on both axes); pass the same predicates to `.filter()`. Current state: `__START_AT <= current_timestamp() AND (__END_AT > current_timestamp() OR __END_AT IS NULL) AND __SYSTEM_END_AT IS NULL` (`current_date()` for date business time), not `__END_AT IS NULL`, which returns a future-effective row.
 
 ### SCD Best Practices
 
@@ -385,8 +370,8 @@ as_of = spark.table("account_balances").filter(
 - `source` must be a table name (string) - use `@dp.temporary_view()` to preprocess/filter/transform data before CDC processing. A temporary view is the **preferred** approach for source preprocessing (not a streaming table)
 - SCD Type 2 adds `__START_AT` and `__END_AT` columns for validity tracking
 - When specifying the schema of the target table for SCD Type 2, you must also include the `__START_AT` and `__END_AT` columns with the same data type as the `sequence_by` field
-- **Bitemporal (Beta, DBR 17.3+)**: set `stored_as_scd_type="bitemporal"` and provide `system_sequence_by`. It adds `__SYSTEM_START_AT`/`__SYSTEM_END_AT` on top of `__START_AT`/`__END_AT` — do NOT invent names like `valid_from`/`valid_to`/`txn_from`
-- **Offer bitemporal whenever the source has two timestamps with different semantic meaning** — one for when the fact holds in the domain, the other for when the system learned or recorded it — even if the user never says CDC, SCD, history, or bitemporal. Examples include trade vs booking date, observation vs chart-entry time, event time vs recording time. Two timestamps that only break ties on one axis are multi-column sequencing instead; see "Recognizing bitemporal from the source schema" above
+- **Bitemporal**: set `stored_as_scd_type="bitemporal"` and provide `system_sequence_by`. It adds `__SYSTEM_START_AT`/`__SYSTEM_END_AT` on top of `__START_AT`/`__END_AT` — do NOT invent names like `valid_from`/`valid_to`/`txn_from`
+- **Lead with bitemporal** under the conditions in "Recognizing bitemporal from the source schema" above. Two timestamps that only break ties on one axis are multi-column sequencing instead
 - Bitemporal does NOT support `ignore_null_updates`, `apply_as_truncates`, `track_history_column_list`/`track_history_except_column_list`, `columns_to_update`, or multiple flows into the same target
 - **Partial updates** (events carrying only the columns that changed): use `columns_to_update` (a per-row `ARRAY<STRING>` status column) so unlisted columns are preserved and explicit NULLs are still applied. Do NOT hand-roll a sentinel value plus a cleanup view.
 - `columns_to_update` and `ignore_null_updates*` are mutually exclusive; the status column must be a non-null `ARRAY<STRING>` for upsert rows.

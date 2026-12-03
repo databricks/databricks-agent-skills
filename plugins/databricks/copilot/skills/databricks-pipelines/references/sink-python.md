@@ -1,9 +1,5 @@
 Sinks enable writing pipeline data to alternative targets like event streaming services (Apache Kafka, Azure Event Hubs), external Delta tables, or custom data sources using Python code. Sinks are Python-only and work exclusively with streaming append flows.
 
-For per-batch custom Python logic (merge/upsert, multiple destinations), see [foreach-batch-sink-python.md](foreach-batch-sink-python.md).
-
-**Real-Time Mode:** in an RTM pipeline a sink is targeted by `@dp.update_flow` (not `@dp.append_flow`), and only `format="kafka"` is usable; Delta is not an RTM sink. See [real-time-mode-sdp.md](real-time-mode-sdp.md).
-
 ## Creating Sinks
 
 **dp.create_sink() / dlt.create_sink()**
@@ -28,7 +24,7 @@ Parameters:
 
 After creating a sink, use `@dp.append_flow()` (or `@dlt.append_flow()`) decorator to write streaming data to it. The `target` parameter specifies which sink to write to (must match a sink name created with `dp.create_sink()`).
 
-For complete documentation on append flows, see [streaming-table-python.md](streaming-table-python.md).
+For complete documentation on append flows, see [the Python streaming-table reference](streaming-table-python.md).
 
 ## Supported Sink Formats
 
@@ -85,7 +81,7 @@ Write to Apache Kafka or Azure Event Hubs topics for real-time event streaming.
 }
 ```
 
-**Authentication**: Use `databricks.serviceCredential` to reference a Unity Catalog service credential for connecting to external cloud services. Don't hard-code keys or use raw `kafka.sasl.*` options for sinks.
+**Authentication**: Use `databricks.serviceCredential` to reference a Unity Catalog service credential for connecting to external cloud services.
 
 **Data format requirements**:
 
@@ -127,7 +123,7 @@ def kafka_flow():
 - Only compatible with `@dp.append_flow()` decorator
 - Full refresh updates don't clean existing sink data
   - Reprocessed data will be appended to the sink
-  - Consider idempotency: Design for duplicate writes since full refresh appends data, or pre-truncate the target manually before a full refresh
+  - Consider idempotency: Design for duplicate writes since full refresh appends data
 - Delta sink table names must be fully qualified (catalog.schema.table), use three-part names for Unity Catalog tables
 - Volume file paths are supported as an alternative
 - Pipeline expectations cannot be applied to sinks

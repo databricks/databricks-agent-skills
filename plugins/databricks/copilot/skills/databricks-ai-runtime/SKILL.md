@@ -236,7 +236,7 @@ An AIR workload has no `spark` global, so code that calls `spark.table()` fails.
 Lead with this checklist before writing the script:
 
 1. Use `environment.version: databricks_ai_v6` and add
-   `databricks-uc-dataset==0.0.1b1` to `environment.dependencies`. If the
+   `databricks-uc-dataset>=0.0.2b1` to `environment.dependencies`. If the
    script also imports `databricks.air.data`, for example its `DataLoader`,
    add `"databricks-sdk-air[data]"` as well, as the AIR docs ask of CLI
    workloads; some `databricks_ai_v6` builds don't include it. With
@@ -561,9 +561,8 @@ nodes with `--node N` when node 0 looks healthy.
 error, so search the logs for `Traceback` or `Error` rather than reading them in
 order. When creating a `UCDataset` fails, the traceback ends with the UC error,
 such as `TABLE_DOES_NOT_EXIST` or `PERMISSION_DENIED`. Under DDP it's a single
-long `rank 0 failed to build the Delta plan` line. In `databricks-uc-dataset`
-0.0.1b1, `UC returned no storage location` usually means the name is a view,
-and `set both RANK and WORLD_SIZE or neither` means the script wasn't launched
+long `rank 0 failed to build the Delta plan` line.
+A `set both RANK and WORLD_SIZE or neither` error means the script wasn't launched
 with `torchrun`. See the [UC data checklist](#training-data-in-unity-catalog).
 A `TypeError` comparing `'float'` and `'str'` at optimizer or scheduler setup
 means a hyperparameter was read without `float()`; see

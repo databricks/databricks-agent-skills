@@ -30,7 +30,7 @@ Break the complex query into smaller views, each with at most 2-3 joins.
 ## Example: Before Decomposition
 
 ```python
-from pyspark import pipelines as dp
+import pyspark.pipelines as dp
 
 # PROBLEMATIC: 5 joins in a single materialized view
 @dp.materialized_view()
@@ -73,7 +73,7 @@ def sales_analytics_report():
 ### Layer 1: Domain-specific intermediate views (1-2 joins each)
 
 ```python
-from pyspark import pipelines as dp
+import pyspark.pipelines as dp
 from pyspark.sql import functions as F
 
 # Intermediate MV 1: Customer with region enrichment (1 join)

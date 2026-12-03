@@ -1,6 +1,6 @@
 TEXT-Specific Options
 
-**Important:** TEXT has a fixed schema (single column named `value` of type `STRING`). Schema inference and `cloudFiles.inferColumnTypes` do not apply, but partition column inference still works. Set `cloudFiles.schemaLocation` to avoid re-inferring partitions on each start.
+**Important:** TEXT has a fixed schema (single column named `value` of type `STRING`). Schema inference and `cloudFiles.inferColumnTypes` do not apply, but partition column inference still works. Set `cloudFiles.schemaLocation` (outside SDP only) to avoid re-inferring partitions on each start.
 
 | Option    | Type    | Notes                                                               |
 | --------- | ------- | ------------------------------------------------------------------- |

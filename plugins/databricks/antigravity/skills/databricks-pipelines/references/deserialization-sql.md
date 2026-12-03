@@ -1,8 +1,8 @@
 # Deserialization - SQL
 
-General-purpose deserialization of JSON and Avro payloads in Spark Declarative Pipelines (SQL). These functions work on any string or binary column regardless of the streaming source.
+General-purpose deserialization of JSON, Avro, and Protobuf payloads in Spark Declarative Pipelines (SQL). These functions work on any string or binary column regardless of the streaming source.
 
-For Avro with Confluent Schema Registry see **[Kafka Deserialization - Python](kafka-deserialization-python.md)** (SQL `from_avro` has no Schema Registry form). Protobuf works in SQL on DBR 16.1+: `from_protobuf(data, messageName, options)`, with Schema Registry passed as options (`schema.registry.subject`, `schema.registry.address`).
+For Confluent Schema Registry Avro (no SQL API) see **[Kafka Deserialization - Python](kafka-deserialization-python.md)**.
 
 ---
 
@@ -96,3 +96,47 @@ FROM STREAM bronze_events;
 | `mode`                    | `FAILFAST`, `PERMISSIVE`                     | Error handling (default: `FAILFAST`) |
 | `avroSchemaEvolutionMode` | `none`, `restart`                            | Schema evolution (default: `none`)   |
 | `compression`             | `uncompressed`, `snappy`, `deflate`, `bzip2` | Compression codec                    |
+
+---
+
+## Protobuf
+
+Available in Databricks Runtime 16.1 and above. Operates on a binary column — do not cast to STRING first.
+
+### With a Descriptor File
+
+Pass the message name and a descriptor set generated with `protoc --descriptor_set_out --include_imports`:
+
+```sql
+CREATE OR REFRESH STREAMING TABLE silver_proto_events AS
+SELECT
+  from_protobuf(
+    value,
+    'com.example.EventMessage',
+    '/Volumes/catalog/schema/volume/event.desc'
+  ) AS data
+FROM STREAM bronze_events;
+```
+
+### With Confluent Schema Registry
+
+Pass an options map in place of the descriptor file. Read the registry credentials with `secret()`:
+
+```sql
+CREATE OR REFRESH STREAMING TABLE silver_proto_events AS
+SELECT
+  from_protobuf(
+    value,
+    'com.example.EventMessage',
+    map(
+      'schema.registry.subject', 'events-topic-value',
+      'schema.registry.address', 'https://schema-registry.example.com',
+      'confluent.schema.registry.basic.auth.credentials.source', 'USER_INFO',
+      'confluent.schema.registry.basic.auth.user.info',
+        secret('schema-registry', 'api-key') || ':' || secret('schema-registry', 'api-secret')
+    )
+  ) AS data
+FROM STREAM bronze_events;
+```
+
+For the other `from_protobuf` options (`mode`, `recursive.fields.max.depth`, `emit.default.values`, `enums.as.ints`), see **[Deserialization - Python](deserialization-python.md)**.

@@ -2,7 +2,7 @@
 
 Use `AUTO CDC ... FROM SNAPSHOT` when each source read is a complete snapshot, such as a periodic table export or the next file in a landing zone. The engine compares each snapshot with the previously committed snapshot and derives inserts, updates, and deletes.
 
-SQL snapshot CDC requires DBR 18.3 or later. If it is unavailable in the selected release, use Python `dp.create_auto_cdc_from_snapshot_flow` in a Lakeflow pipeline.
+If SQL snapshot CDC is unavailable in the selected DBR 18 release, use Python `dp.create_auto_cdc_from_snapshot_flow` in a Lakeflow pipeline.
 
 Do not model a complete snapshot as a change-event stream. Snapshot CDC does not support the flow-level `WHERE` or `SEQUENCE BY` clauses; filters can still appear inside `snapshot_query`. Cross-snapshot ordering comes from `WITH VERSION (...)`.
 
@@ -130,6 +130,17 @@ FROM SNAPSHOT (
 KEYS (user_id)
 STORED AS SCD TYPE 1;
 ```
+
+## Bitemporal history from snapshots
+
+Use this only when the source delivers complete snapshots. If each row is an individual update with its own business and recorded times, apply those rows directly with streaming bitemporal Auto CDC, even when the user currently reads past table versions with time travel.
+
+Snapshot CDC keeps one time axis, the snapshot version. When the user also needs when each value was recorded (what was believed at a past time), derive a change feed from the snapshots and apply it with streaming Auto CDC `STORED AS BITEMPORAL`. Always offer this route when the user needs both times, even if you also recommend snapshot SCD Type 2:
+
+1. **Merge snapshots into a change-data-feed table** (when you control how snapshots land). In a job, `MERGE` each new snapshot into a Delta table with `delta.enableChangeDataFeed = true`, oldest first and one commit per snapshot: update changed rows and rows that return after being marked deleted (setting `isDeleted = false`), insert new keys, and set `isDeleted = true` on keys missing from the snapshot instead of deleting them; without the reset, a returning key stays deleted. Read that table's change feed from the first version (`readChangeFeed` with `startingVersion` 0), excluding `update_preimage` rows, and apply it with `SEQUENCE BY` the snapshot's business date, `SYSTEM SEQUENCE BY _commit_timestamp` (reading from version 0 gives each merge its own commit time), `APPLY AS DELETE WHEN isDeleted`, and `COLUMNS * EXCEPT (isDeleted, _change_type, _commit_version)`.
+2. **Diff consecutive snapshots in a job** (when snapshots accumulate in one table with a snapshot column). A job task before the pipeline compares each new snapshot with the previous one and appends inserts, updates, and deletes to a change table, with the snapshot date as business time and the run time as system time. Apply that table with bitemporal Auto CDC.
+
+Take business time from the data or the snapshot (an as-of column or the snapshot date), not an assumed value. Full examples: https://docs.databricks.com/aws/en/ldp/cdc-bitemporal#bitemporal-snapshots
 
 ## Constraints and errors
 

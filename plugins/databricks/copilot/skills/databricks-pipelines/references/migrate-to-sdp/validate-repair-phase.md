@@ -6,8 +6,8 @@ unsuccessful repair iterations.
 
 ## Validate
 
-1. Start a dry run on the migration pipeline.
-2. Poll the update status until the update terminates.
+1. Call `startPipelineDryRun` on the migration pipeline.
+2. Poll `readPipelineUpdateStatus` until the update terminates.
 3. List pipeline events and then read the event details to fetch errors and diagnostics.
 
 Classify each error:
@@ -38,7 +38,8 @@ Diagnosis order — **always follow this sequence**:
 2. Read the IR node for the failing model in `migration-plan.yml`.
 3. Read the generated SDP file for that node.
 4. Read the original source file (the node's `source_path`) for that node. The
-   source pack at `references/migrate-to-sdp/sources/<source_type>/` conversion-rules.md explains
+   conversion-rules.md reference for [DBT](sources/dbt/conversion-rules.md) or
+   [Informatica](sources/informatica/conversion-rules.md) explains
    that source's templating, references, and tests.
 5. **Triangulate**: compare all four to locate the fault class.
 
@@ -47,7 +48,8 @@ Diagnosis order — **always follow this sequence**:
 The IR is not sacred. If the evidence warrants it, propose IR amendments rather than
 patching code. Specific signals:
 
-The source pack's decision-rules.md describes how that source's materialization
+The decision-rules.md reference for [DBT](sources/dbt/decision-rules.md) or
+[Informatica](sources/informatica/decision-rules.md) describes how that source's materialization
 concepts map to `sdp_type`. Use it to judge whether the IR's classification
 matches the source definition.
 
@@ -90,9 +92,9 @@ matches the source definition.
 ### Code fault (IR is correct)
 
 - Edit the generated `.sql` or `.py` file with the minimum change needed.
-- Verify SDP syntax against `references/migrate-to-sdp/sdp-syntax.md` and the source pack's
-  `references/migrate-to-sdp/sources/<source_type>/` conversion-rules.md (plus the relevant
-  example under `references/migrate-to-sdp/sources/<source_type>/examples/`).
+- Verify SDP syntax against [the SDP syntax reference](sdp-syntax.md) and conversion-rules.md
+  for [DBT](sources/dbt/conversion-rules.md) or [Informatica](sources/informatica/conversion-rules.md) (plus the relevant
+  example under `references/sources/<source_type>/examples/`).
 
 ### IR fault (research was wrong)
 
@@ -111,7 +113,7 @@ ir_amendments:
 ```
 
 Then **regenerate the affected node files only** (re-run the relevant slice of
-Phase 2 — see `references/migrate-to-sdp/generate-phase.md`). Do not regenerate the whole project.
+Phase 2 — see [the generation phase](generate-phase.md)). Do not regenerate the whole project.
 
 ### Infrastructure fault
 
@@ -133,7 +135,7 @@ counts only iterations where you actually applied a repair. If you exhaust the b
 When a dry-run is clean (no real errors; source-not-found errors reported as expected),
 report success to the user with:
 
-- The pipeline ID and its URL (`<workspace-url>/pipelines/<pipeline-id>`).
+- The pipeline ID and a link to the pipeline UI.
 - The full list of generated files.
 - The catalog/schema the pipeline is writing to (read from the current pipeline
   settings, not the IR).
