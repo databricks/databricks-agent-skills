@@ -1,7 +1,7 @@
 # Build file ingestion with Auto Loader
 
 The examples use a volume path. For another source, swap the path and add the source's
-access options from `references/file-ingestion/sources.md` (for example `databricks.connection` for SFTP,
+access options from [the source reference](sources.md) (for example `databricks.connection` for SFTP,
 Google Drive, SharePoint, and OneDrive).
 
 ## Choose the dataset shape
@@ -67,10 +67,10 @@ def budget():
 ```
 
 For the full syntax rules and every `read_files` / `cloudFiles` option, read
-`references/auto-loader-sql.md` or
-`references/auto-loader-python.md`, and the target
-streaming-table reference (`references/streaming-table-sql.md` /
-`references/streaming-table-python.md`).
+the Auto Loader reference for [SQL](../auto-loader-sql.md) or
+[Python](../auto-loader-python.md), and the target
+streaming-table reference for [SQL](../streaming-table-sql.md) or
+[Python](../streaming-table-python.md).
 
 ## File selection
 
@@ -87,14 +87,14 @@ row:
 - `modificationTime` (timestamp): last modified time.
 - `length` (long): size in bytes.
 - `content` (binary): the raw file bytes — the input to `ai_parse_document`
-  (`references/file-ingestion/parse-unstructured.md`).
+  (see [document parsing](parse-unstructured.md)).
 
 ## The `_metadata` column
 
 The hidden `_metadata` column (`file_name`, `file_path`, `file_size`,
 `file_modification_time`, …) is available for every format but must be selected
 explicitly (`SELECT *, _metadata` / `.select("*", "_metadata")`). Some sources add their own
-hidden metadata column — see `references/file-ingestion/sources.md`.
+hidden metadata column — see [the source reference](sources.md).
 
 ## Schema
 
@@ -106,9 +106,9 @@ hidden metadata column — see `references/file-ingestion/sources.md`.
 - ORC and text have no schema inference — provide an explicit schema.
 
 For inference defaults per format, evolution modes, rescued data, partition columns, and
-type widening, read `references/auto-loader-schema.md`.
+type widening, read [the Auto Loader schema reference](../auto-loader-schema.md).
 For per-format parsing options, read the matching
-`references/auto-loader-options-{csv,json,xml,parquet,avro,text,orc}.md`.
+`skills/spark-declarative-pipelines/references/auto-loader-options-{csv,json,xml,parquet,avro,text,orc}.md`.
 
 ## Structured-file pitfalls
 
@@ -130,4 +130,4 @@ For per-format parsing options, read the matching
   pipelines instead.
 - A **continuous** pipeline keeps the stream running; set `pipelines.trigger.interval` to
   `1 minute` or more in the pipeline settings
-  (`references/pipeline-settings.md`).
+  (see [pipeline settings](../pipeline-settings.md)).

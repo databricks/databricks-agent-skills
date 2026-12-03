@@ -14,11 +14,11 @@ the SDP target syntax reference.
 
 Before generating any code, **read both**:
 
-1. `references/migrate-to-sdp/sdp-syntax.md` — the SDP target reference (Python + SQL forms,
+1. [SDP syntax](sdp-syntax.md) — the SDP target reference (Python + SQL forms,
    dataset types, expectations, table properties, reads).
-2. `references/migrate-to-sdp/sources/<source_type>/` conversion-rules.md — how this source's
+2. Conversion rules for [DBT](sources/dbt/conversion-rules.md) or [Informatica](sources/informatica/conversion-rules.md) — how this source's
    constructs (templating, references, tests, packages) map onto SDP. Worked
-   examples per pattern live in `references/migrate-to-sdp/sources/<source_type>/examples/`;
+   examples per pattern live in `references/sources/<source_type>/examples/`;
    load on demand.
 
 `source_type` is set on `metadata.source_type` in the IR.
@@ -30,18 +30,19 @@ For each node in the IR (skip nodes with `skip: true`):
 1. **Read the IR node** — get `sdp_type`, `output_format`, `sdp_cdc_hint`, `notes`,
    plus any `source_meta` populated by the source pack.
 2. **Read the source file** at the node's `source_path`.
-3. **Read attached schema/test definitions** (per the source pack's overview.md —
+3. **Read attached schema/test definitions** (per the source pack's overview.md for
+   [DBT](sources/dbt/overview.md) or [Informatica](sources/informatica/overview.md) —
    e.g. DBT `schema.yml`).
 4. **Read templating dependencies** the source file references (per the source
    pack — e.g. DBT macros).
-5. **Transpile** using `references/migrate-to-sdp/sources/<source_type>/` conversion-rules.md and
-   `references/migrate-to-sdp/sdp-syntax.md`:
+5. **Transpile** using conversion-rules.md for [DBT](sources/dbt/conversion-rules.md) or
+   [Informatica](sources/informatica/conversion-rules.md), and [SDP syntax](sdp-syntax.md):
    - `sdp_type` from the IR is your constraint — never override it.
    - Resolve intra-project references to bare dataset names; resolve external
      references via the IR's `sources[]` mapping.
    - Strip source-specific templating per the source pack's rules.
    - Preserve source parameters/variables as SDP parameters per
-     `references/migrate-to-sdp/sdp-syntax.md` → Parameters: SQL → `:name` (with `IDENTIFIER()`
+     [SDP syntax](sdp-syntax.md) → Parameters: SQL → `:name` (with `IDENTIFIER()`
      for identifier positions), Python → `spark.conf.get("name")`. Never hard-code
      a value that was parameterized in the source.
    - Convert source-side data tests to SDP expectations
@@ -61,19 +62,20 @@ For each node in the IR (skip nodes with `skip: true`):
 
 Once all node files are written, configure the pipeline:
 
-1. Edit the pipeline settings with:
+1. Update the pipeline settings with:
    - `serverless: true` (all migration pipelines use serverless).
    - `libraries`: glob pointing at the output directory.
    - **Parameters.** Declare every parameter the generated code references, so
      `:name` resolves (an undeclared SQL parameter fails analysis). From the union
-     across all files: SQL output → the top-level `parameters` map
-     (`{"name": "value"}` with the source-declared default, or an empty string for the user to
+     across all files: SQL output → the top-level `parameters` field
+     (`[{key, value}]`, source-declared default, or empty string for the user to
      fill in); Python output → the `configuration` map (what `spark.conf.get`
      reads).
    - Do NOT explicitly set `catalog` or `schema`. The pipeline's existing
      catalog/schema apply at runtime. If the user wants a different target,
-     they adjust it when you show them the proposed settings for confirmation.
-2. If the pipeline settings do not accept `parameters` / `configuration` in this
+     they review and adjust via the editPipelineSettings approval card before
+     confirming.
+2. If the settings update rejects `parameters` / `configuration` in this
    environment, leave the parameters in the code and surface the list (with
    defaults) for the user to declare manually — never hard-code them.
 3. The pipeline is now ready for Phase 3 (validate).

@@ -1,7 +1,7 @@
 # Parse unstructured files with `ai_parse_document`
 
-`ai_parse_document` turns binary documents (PDFs, Word, PowerPoint, Google Docs / Slides
-exports, images) into structured, queryable output — extracted text, tables, layout, and
+`ai_parse_document` turns binary documents (PDFs, Word and PowerPoint
+files, and images) into structured, queryable output — extracted text, tables, layout, and
 metadata — for RAG, search, classification, or document understanding.
 
 It runs on a `FILE` column, the preferred way to land files (Beta; see **`FILE` references
@@ -11,11 +11,11 @@ It runs on a `FILE` column, the preferred way to land files (Beta; see **`FILE` 
   `file_ingestion_options.format` to `FILE` for a `file` column, or to `BINARYFILE` for a
   `content` column. Parse it in a new SDP pipeline that reads that table.
 - **Code-first ingestion**: read the files with `format => "file"`, or with
-  `format => "binaryFile"` (`references/file-ingestion/auto-loader.md`), from a volume, cloud storage,
+  `format => "binaryFile"` (`auto-loader.md`), from a volume, cloud storage,
   SFTP, Google Drive, SharePoint, or OneDrive.
 
 The examples use a volume path. For another source, swap the path and add the source's
-access options from `references/file-ingestion/sources.md` (for example
+access options from `sources.md` (for example
 `` `databricks.connection` => "my_sharepoint_conn" ``).
 
 ## Incremental: `STREAM read_files` streaming table, then a parsing materialized view
@@ -89,7 +89,7 @@ FROM documents;
 
 ## When to recommend this
 
-- The user has PDFs, Office documents, Google Docs / Slides, or images and needs their
+- The user has PDFs, Word or PowerPoint files, or images and needs their
   text, tables, or layout for RAG, search, or document understanding.
 - An SDP pipeline exists or is being built, so parsing fits as a materialized view downstream of
   the ingestion streaming table, or, for small document sets, as one that reads and parses in
@@ -99,8 +99,9 @@ Scope the ingestion table to the file types the user wants parsed with `pathGlob
 
 ## Related skills
 
-- Function syntax, options, output shape, and compute requirements for `ai_parse_document`,
-  and multi-stage document workflows — classifying (`ai_classify`), extracting fields
-  (`ai_extract`) — belong to the `databricks-ai-functions` skill. Run each AI function as its
-  own step; do not chain `ai_parse_document`, `ai_classify`, and `ai_extract` in one step.
-
+- Function syntax, options, output shape, and compute requirements for `ai_parse_document`
+  belong to the `sql-functions` skill, when available (`skills/sql-functions/ai_parse_document.md`).
+- Multi-stage document workflows — splitting packets, classifying (`ai_classify`),
+  extracting fields (`ai_extract`), human review — belong to the `unstructured-file-ingestion`
+  skill, or the `intelligent-document-processing` skill, whichever is available. There, each AI function runs in its
+  own task; do not chain `ai_parse_document`, `ai_classify`, and `ai_extract` in one step.

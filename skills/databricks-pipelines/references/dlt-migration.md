@@ -1,5 +1,7 @@
 # Migration Guide: DLT → SDP
 
+Use the [DAB workflow](project-initialization.md) or [rapid CLI workflow](rapid-iteration.md) to deploy or upload changes and validate the migrated pipeline.
+
 Two migration paths:
 
 1. **DLT Python → SDP Python** (`dlt` → `dp`): same language, new API.
@@ -116,7 +118,7 @@ CREATE OR REFRESH STREAMING TABLE silver_sales (
 ... WHERE amount > 0
 
 -- 3. Quarantine pattern (full audit trail; route bad rows to a side table) —
--- see streaming-table-sql.md#rescued-data-quarantine
+-- route malformed rows to a separate table and valid rows to the clean target
 ```
 
 ### UDFs
@@ -163,4 +165,4 @@ Run old and new in parallel during cutover and diff outputs before retiring the 
 
 - [python-basics.md](python-basics.md) — modern `dp` API reference
 - [auto-cdc-python.md](auto-cdc-python.md) / [auto-cdc-sql.md](auto-cdc-sql.md) — full CDC API
-- [SKILL.md](../SKILL.md#migrating-legacy-dlt-syntax) — Legacy DLT Syntax mapping table
+- [Project setup](project-initialization.md) / [rapid CLI iteration](rapid-iteration.md) — deploy and validate migrated files

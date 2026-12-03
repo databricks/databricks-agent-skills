@@ -3,7 +3,7 @@ Temporary Views in Spark Declarative Pipelines create temporary logical datasets
 **API Reference:**
 
 **@dp.temporary_view() (preferred) / @dp.view() (alias) / @dlt.view() (deprecated)**
-Decorator to define a temporary view. Keep existing `@dlt.view()` code unless the user asks to migrate; when they do, use `@dp.temporary_view()` — see [dlt-migration.md](dlt-migration.md).
+Decorator to define a temporary view.
 
 ```python
 @dp.temporary_view(
@@ -68,5 +68,3 @@ Temporary views are the default for intermediate logic. Consider a **private str
 - Views are not materialized - they're computed on demand when referenced
 - Reference views using `spark.read.table("view_name")` or `spark.readStream.table("view_name")`
 - Views prevent code duplication when multiple downstream tables need the same transformation
-- Views are pipeline-scoped - not published to Unity Catalog or visible outside the pipeline
-- Views cannot use column masks, row filters, or `cluster_by` (they are not tables)

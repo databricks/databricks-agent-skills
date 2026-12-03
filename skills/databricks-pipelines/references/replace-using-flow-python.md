@@ -136,4 +136,3 @@ A REPLACE USING batch only touches keys present in the incoming data, so pointin
 - `replace_using` and `replace_where` are mutually exclusive on the same table.
 - A REPLACE USING target cannot also be the target of an Auto CDC, REPLACE WHERE, or MERGE flow — mixing them is rejected. Multiple flows into one REPLACE USING target are not supported in Beta; use a single REPLACE USING flow per target.
 - Prefer `from pyspark import pipelines as dp`; the `dlt` module (`@dlt.table`, `dlt.replace_flow`) is the deprecated alias and still works. Do NOT change existing `dlt` imports.
-- REPLACE USING flows require Databricks Runtime 18.2 or above.

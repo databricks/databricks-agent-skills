@@ -54,10 +54,12 @@ concurrency:
 
 jobs:
   self-heal:
-    # Skip the run triggered by our own regen commit. Generation is idempotent,
-    # so a second pass would produce no diff and exit anyway (the fixpoint guard
-    # below), but short-circuiting here avoids the wasted run entirely.
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.author.email != 'DECO-SDK-Tagging[bot]@users.noreply.github.com'
+    # Run only from main: manual dispatch can pick any ref, and only main's
+    # reviewed workflow may use the release-is credentials. Also skip the run
+    # triggered by our own regen commit. Generation is idempotent, so a second
+    # pass would produce no diff and exit anyway (the fixpoint guard below), but
+    # short-circuiting here avoids the wasted run entirely.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.head_commit.author.email != 'DECO-SDK-Tagging[bot]@users.noreply.github.com')
     runs-on:
       group: databricks-protected-runner-group
       labels: linux-ubuntu-latest

@@ -1,7 +1,7 @@
 # <Workflow title>: agent notes
 
-<!-- Keep useful locations, dated changes, and verification evidence here.
-SPEC.md describes the current design. Preserve existing history when editing. -->
+*Keep useful locations, dated changes, and verification evidence here.
+SPEC.md describes the current design. Preserve existing history when editing.*
 
 ## Locations
 

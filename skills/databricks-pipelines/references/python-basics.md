@@ -5,20 +5,20 @@
 
 #### Core Decorators
 
-- `@dp.materialized_view()` - Materialized views (batch processing, recommended for materialized views). See [materialized-view-python.md](materialized-view-python.md).
-- `@dp.table()` - Streaming tables (when returning streaming DataFrame) or materialized views (legacy, when returning batch DataFrame). See [streaming-table-python.md](streaming-table-python.md).
-- `@dp.temporary_view()` - Temporary views (non-materialized, private to pipeline). See [temporary-view-python.md](temporary-view-python.md).
-- `@dp.expect*()` - Data quality constraints (expect, expect_or_drop, expect_or_fail, expect_all, expect_all_or_drop, expect_all_or_fail). See [expectations-python.md](expectations-python.md).
+- `@dp.materialized_view()` - Materialized views (batch processing, recommended for materialized views)
+- `@dp.table()` - Streaming tables (when returning streaming DataFrame) or materialized views (legacy, when returning batch DataFrame)
+- `@dp.temporary_view()` - Temporary views (non-materialized, private to pipeline)
+- `@dp.expect*()` - Data quality constraints (expect, expect_or_drop, expect_or_fail, expect_all, expect_all_or_drop, expect_all_or_fail)
 
 #### Core Functions
 
-- `dp.create_streaming_table()` - Continuous processing; also creates the empty target for `dp.append_flow()` / `dp.create_auto_cdc_flow()`. See [streaming-table-python.md](streaming-table-python.md).
-- `dp.create_auto_cdc_flow()` - Change data capture. See [auto-cdc-python.md](auto-cdc-python.md).
-- `dp.create_auto_cdc_from_snapshot_flow()` - Change data capture from database snapshots. See [auto-cdc-from-snapshot.md](auto-cdc-from-snapshot.md).
-- `dp.create_sink()` - Write to alternative targets (Kafka, Event Hubs, external Delta tables). See [sink-python.md](sink-python.md).
-- `@dp.foreach_batch_sink()` - Custom streaming sink with per-batch Python logic (Public Preview). See [foreach-batch-sink-python.md](foreach-batch-sink-python.md).
-- `dp.append_flow()` - Append-only patterns; fan multiple sources into one target (`target=`), or run a one-time backfill (`once=True`). See [streaming-table-python.md](streaming-table-python.md).
-- `dp.read()`/`dp.read_stream()` - Read from other pipeline datasets (legacy, still supported - prefer `spark.read.table()` or `spark.readStream.table()`)
+- `dp.create_streaming_table()` - Continuous processing
+- `dp.create_auto_cdc_flow()` - Change data capture
+- `dp.create_auto_cdc_from_snapshot_flow()` - Change data capture from database snapshots
+- `dp.create_sink()` - Write to alternative targets (Kafka, Event Hubs, external Delta tables)
+- `@dp.foreach_batch_sink()` - Custom streaming sink with per-batch Python logic
+- `dp.append_flow()` - Append-only patterns
+- `dp.read()`/`dp.read_stream()` - Read from other pipeline datasets (legacy - always use `spark.read.table()` or `spark.readStream.table()` instead)
 
 #### Critical Rules
 
@@ -28,7 +28,6 @@
 - ✅ Look up documentation for decorator/function parameters when unsure
 - ❌ Do not use star imports
 - ❌ NEVER use .collect(), .count(), .toPandas(), .save(), .saveAsTable(), .start(), .toTable()
-  - The pipeline owns the write side; dataset functions only define the DataFrame.
 - ❌ AVOID custom monitoring in dataset definitions
 - ❌ Keep functions pure (evaluated multiple times)
 - ❌ NEVER use the "LIVE." prefix when reading other datasets (deprecated)
@@ -54,15 +53,15 @@ The `LIVE.` prefix is deprecated and should never be used. The pipeline automati
 
 **Streaming vs. Batch Semantics:**
 
-- Use `spark.read.table()` (or deprecated `dp.read()`/`dlt.read()`) for batch processing (materialized views with full refresh or incremental computation)
-- Use `spark.readStream.table()` (or deprecated `dp.read_stream()`/`dlt.read_stream()`) for streaming tables to enable continuous incremental processing
+- Use `spark.read.table()` for batch processing (materialized views with full refresh or incremental computation)
+- Use `spark.readStream.table()` for streaming tables to enable continuous incremental processing
 - **Materialized views**: Use `@dp.materialized_view()` decorator (recommended) with batch DataFrame (`spark.read`)
 - **Streaming tables**: Use `@dp.table()` decorator with streaming DataFrame (`spark.readStream`)
 - Note: The `@dp.table()` decorator can create both batch and streaming tables based on return type, but `@dp.materialized_view()` is preferred for materialized views
 
 #### skipChangeCommits
 
-When a downstream streaming table reads from an upstream streaming table that has updates or deletes (e.g., GDPR compliance, Auto CDC targets), use `skipChangeCommits` to ignore those change commits. Without it, the change commits cause the downstream stream to fail:
+When a downstream streaming table reads from an upstream streaming table that has updates or deletes (e.g., GDPR compliance, Auto CDC targets), use `skipChangeCommits` to ignore those change commits:
 
 ```python
 @dp.table()

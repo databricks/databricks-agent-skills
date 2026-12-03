@@ -5,7 +5,6 @@ Expectations apply data quality constraints to Lakeflow Spark Declarative Pipeli
 - Apply to `@dp.materialized_view()`/`@dp.table()`/`@dlt.table()`/`@dp.temporary_view()`/`@dp.view()`/`@dlt.view()` decorated functions
 - Use on streaming tables, materialized views, or temporary views
 - Stack multiple expectation decorators above the dataset function
-- Prefer `@dp.expect*` in new code; the `@dlt.expect*` forms have the same names and semantics. Keep existing `@dlt.expect*` code unless the user asks to migrate (see [dlt-migration.md](dlt-migration.md))
 
 ## Decorator Types
 
@@ -25,7 +24,6 @@ Expectations apply data quality constraints to Lakeflow Spark Declarative Pipeli
 
 - Stops pipeline execution immediately on violation
 - Requires manual intervention to resolve
-- Transaction rolls back atomically
 
 ### Multiple Expectations Decorators
 
@@ -56,7 +54,7 @@ Expectations apply data quality constraints to Lakeflow Spark Declarative Pipeli
 
 - SQL Boolean expression evaluated per record
 - Must return true or false
-- Cannot contain Python functions or UDFs, external calls, or subqueries; SQL built-in functions are fine
+- Cannot contain Python functions or UDFs, external calls, or subqueries
 - Cannot include subqueries in constraint logic
 
 ## Usage Examples
@@ -121,12 +119,10 @@ def customers_clean():
     return spark.read.table("raw_customers")
 ```
 
-### With Views
+### With Temporary Views
 
 ```python
-from pyspark.sql import functions as F
-
-@dp.view(
+@dp.temporary_view(
     name="high_value_customers",
     comment="Customers with total purchases over $1000"
 )
@@ -134,7 +130,7 @@ from pyspark.sql import functions as F
 def high_value_view():
     return spark.read.table("orders") \
         .groupBy("customer_id") \
-        .agg(F.sum("amount").alias("total_purchases")) \
+        .agg(sum("amount").alias("total_purchases")) \
         .filter("total_purchases > 1000")
 ```
 
@@ -200,16 +196,15 @@ def orders_customer_fk_check():
 
 ## Monitoring
 
-- Per-expectation metrics are in the `flow_progress` events of the event log (`details.flow_progress.data_quality`); users also see them in the pipeline's data quality view
+- View metrics in pipeline UI
 - Query the event log for detailed analytics
-- Metrics available for `expect` (warn) and `expect_or_drop` actions
 - Metrics unavailable if pipeline fails or no updates occur
 
 ## Best Practices
 
-- Use unique, descriptive names for each expectation; the names appear in the pipeline's data-quality metrics
+- Use unique, descriptive names for each expectation
 - Apply `expect_or_fail` for critical business constraints
-- Use `expect_or_drop` for data cleansing operations where losing some rows is acceptable
+- Use `expect_or_drop` for data cleansing operations
 - Use `expect` for monitoring optional quality metrics
 - Keep constraint logic simple and SQL-based only
 - Group related expectations using `expect_all` variants
