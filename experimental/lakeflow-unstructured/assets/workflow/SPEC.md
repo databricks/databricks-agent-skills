@@ -1,8 +1,8 @@
 # <Workflow title>
 
-<!-- Replace placeholders with confirmed requirements or observations. Keep open
+*Replace placeholders with confirmed requirements or observations. Keep open
 decisions explicit, and remove sections that do not apply. Keep the current
-design here and record its history in AGENTS.md. -->
+design here and record its history in AGENTS.md.*
 
 ## Use case
 

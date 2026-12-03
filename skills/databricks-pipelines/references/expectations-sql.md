@@ -2,11 +2,9 @@ Expectations apply data quality constraints to Lakeflow Spark Declarative Pipeli
 
 ## When to Use Expectations
 
-- Apply within `CREATE OR REFRESH STREAMING TABLE`, `CREATE OR REFRESH MATERIALIZED VIEW`, or `CREATE LIVE VIEW` statements
+- Apply within `CREATE OR REFRESH STREAMING TABLE`, `CREATE OR REFRESH MATERIALIZED VIEW`, or `CREATE TEMPORARY VIEW` statements
 - Use as optional clauses in table/view creation statements
 - Stack multiple CONSTRAINT clauses (comma-separated) in a single statement
-
-**Note on Temporary Views**: Use `CREATE LIVE VIEW` syntax when you need to include expectations with temporary views. The newer `CREATE TEMPORARY VIEW` syntax does not support CONSTRAINT clauses. `CREATE LIVE VIEW` is retained specifically for this use case, even though `CREATE TEMPORARY VIEW` is otherwise preferred for temporary views without expectations. See [temporary-view-sql.md](temporary-view-sql.md) for temporary views.
 
 ## Constraint Syntax
 
@@ -143,7 +141,7 @@ SELECT * FROM subscriptions WHERE status = 'active';
 ### With Temporary Views
 
 ```sql
-CREATE LIVE VIEW high_value_customers(
+CREATE TEMPORARY VIEW high_value_customers(
   CONSTRAINT valid_total EXPECT (total_purchases > 0)
 )
 COMMENT "Customers with total purchases over $1000" AS
@@ -214,15 +212,15 @@ WHERE o.customer_id IS NOT NULL;
 
 ## Monitoring
 
-- Per-expectation metrics are in the `flow_progress` events of the event log (`details.flow_progress.data_quality`); users also see them in the pipeline's data quality view
+- View metrics in pipeline UI under the **Data quality** tab
 - Query the event log for detailed analytics
 - Metrics available for `warn` and `drop` actions
 - Metrics unavailable if pipeline fails or no updates occur
 
 ## Best Practices
 
-- Use unique, descriptive names for each constraint; the names appear in the pipeline's data-quality metrics
+- Use unique, descriptive names for each constraint
 - Apply `ON VIOLATION FAIL UPDATE` for critical business constraints
-- Use `ON VIOLATION DROP ROW` for data cleansing operations where losing some rows is acceptable
+- Use `ON VIOLATION DROP ROW` for data cleansing operations
 - Use default (warn) behavior for monitoring optional quality metrics
 - Keep constraint logic simple

@@ -1,11 +1,11 @@
 Streaming Tables in Spark Declarative Pipelines enable incremental processing of continuously arriving data.
 
-**NOTE:** This guide focuses on streaming tables. For details on materialized views (batch processing with `spark.read`), read [materialized-view-python.md](materialized-view-python.md) instead.
+**NOTE:** This guide focuses on streaming tables. For details on materialized views (batch processing with `spark.read`), use the API guide for `materializedView` instead.
 
 **API Reference:**
 
 **@dp.table() / @dlt.table()**
-Decorator to define a streaming table or materialized view. Returns streaming table when function returns `spark.readStream`. For materialized views using `spark.read`, see the materialized view reference ([materialized-view-python.md](materialized-view-python.md)).
+Decorator to define a streaming table or materialized view. Returns streaming table when function returns `spark.readStream`. For materialized views using `spark.read`, see the `materializedView` API guide.
 
 ```python
 @dp.table(
@@ -30,16 +30,16 @@ Parameters:
 - `name` (str): Table name (defaults to function name)
 - `comment` (str): Description for the table
 - `spark_conf` (dict): Spark configurations for query execution
+  - To change the partition count of an existing stateful flow (aggregation, deduplication, stream-stream join), set `spark.sql.streaming.stateStore.partitions`, not `spark.sql.shuffle.partitions`. The checkpoint fixes the shuffle partition count, so a new `spark.sql.shuffle.partitions` value is ignored. On the next update the flow repartitions its existing state into the new count, so do not full refresh or reset the checkpoint for this. Requires the RocksDB state store and Databricks Runtime 18 LTS or above.
 - `table_properties` (dict): Delta table properties
 - `path` (str): Storage location for table data (defaults to managed location)
 - `partition_cols` (list): Columns to partition the table by
-  - Legacy; prefer `cluster_by` for new tables — see [performance-tuning.md](performance-tuning.md#liquid-clustering)
 - `cluster_by_auto` (bool): Enable automatic liquid clustering
 - `cluster_by` (list): Columns to use as clustering keys for liquid clustering
 - `schema` (str or StructType): Schema definition (SQL DDL string or StructType)
   - Supports generated columns: `"<col_name> <type> GENERATED ALWAYS AS (<expression>)"` — see [Delta generated columns](https://docs.databricks.com/aws/en/tables/features/generated-columns) for syntax.
   - Supports default columns: `"<col_name> <type> DEFAULT <default_expression>"` (applied on INSERT/UPDATE/MERGE when the column is not supplied) — see the [CREATE TABLE reference](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-using) for DEFAULT syntax.
-  - Supports constraints: Primary keys, foreign keys (informational, Unity Catalog only, **not enforced**)
+  - Supports constraints: Primary keys, foreign keys (informational, **not enforced** by Databricks)
   - Supports column masks: `"ssn STRING MASK catalog.schema.ssn_mask_fn USING COLUMNS (region)"`
 - `row_filter` (str): (Public Preview) A row filter clause that filters rows when fetched from the table.
   - Must use syntax: `"ROW FILTER func_name ON (column_name [, ...])"` where `func_name` is a SQL UDF returning `BOOLEAN`. The UDF can be defined in Unity Catalog.
@@ -81,6 +81,8 @@ Parameters: Same as @dp.table() except `private`, plus:
 **@dp.append_flow() / @dlt.append_flow()**
 Decorator to define a flow that appends data from a source to an existing target table. Multiple append flows can write to the same target table.
 
+Append flows and `dp.create_streaming_table()` work only in a Lakeflow pipeline. A standalone streaming table, such as one defined in a serverless notebook, has a single flow, and both raise an error there.
+
 ```python
 @dp.append_flow(
   target="<target-table-name>",
@@ -103,7 +105,7 @@ Parameters:
 - `once` (bool): Controls whether the flow runs continuously or once:
   - **False (default)**: Flow continuously processes new data as it arrives in streaming mode. **Must return a streaming DataFrame using `spark.readStream`**, CAN use `cloudFiles` (Auto Loader).
   - **True**: Flow processes data only once during pipeline execution and then stops. **Must return a batch DataFrame using `spark.read`**. Do NOT use `cloudFiles` (Auto Loader) with `once=True` - use regular batch reads like `spark.read.format("<format>")` instead.
-- `spark_conf` (dict): A dictionary of Spark configuration key-value pairs to apply specifically to this flow's query execution (e.g., `{"spark.sql.shuffle.partitions": "10"}`).
+- `spark_conf` (dict): A dictionary of Spark configuration key-value pairs to apply specifically to this flow's query execution (e.g., `{"spark.sql.shuffle.partitions": "10"}`). For an existing stateful flow, see the partition-count note under `@dp.table()`.
 - `comment` (str): A description of the flow that appears in the pipeline metadata and documentation.
 
 **Two Ways to Define Streaming Tables:**
@@ -143,10 +145,6 @@ Use **dp.create_streaming_table()** when:
 - Creating a target table for `dp.create_auto_cdc_flow()`
 - Creating a target table for `@dp.append_flow` from multiple sources
 - Need to explicitly define table schema before data flows in
-
-**NEVER:**
-
-- Define a table with `@dp.table` AND add a separate `@dp.append_flow` targeting it - the decorator already provides continuous processing; the flow is redundant
 
 **Common Patterns:**
 
@@ -256,9 +254,7 @@ def silver_events_dedup():
     )
 ```
 
-**Why `dropDuplicatesWithinWatermark`:** It drops duplicates of a key that arrive within the watermark delay, even when their event times differ, then forgets the key so state stays bounded. Plain `.dropDuplicates(["event_id"])` keeps every key in state forever and wrongly drops a key that is legitimately reused later. Use this for high-volume streams where exact global dedup is not required. Deduplicate at the bronze → silver transition.
-
-Do not use a `row_number()` window over a stream: streaming rejects non-time window functions with `NON_TIME_WINDOW_NOT_SUPPORTED_IN_STREAMING`. For dedup with sequenced updates (most recent wins, deletes, late corrections), use Auto CDC with SCD Type 1 (see [auto-cdc-python.md](auto-cdc-python.md)).
+**Why `dropDuplicatesWithinWatermark`:** Unlike `dropDuplicates`, this limits state to the watermark window instead of tracking all keys indefinitely. Use this for high-volume streams where exact global dedup is not required.
 
 ### Windowed Aggregations
 
@@ -304,11 +300,9 @@ def silver_user_sessions():
     )
 ```
 
-Each window is written once, after the watermark passes its end. A streaming aggregation without `withWatermark` runs in Complete mode: it rewrites the table on every update and keeps all state. Group by `F.window(...)`, not a `to_date(...)` bucket, which also keeps every day in state. `F.window(..., "1 day")` buckets are UTC days (`.start` is a `TIMESTAMP` at 00:00 UTC); for days in a fixed UTC offset, use the four-argument `window` with a `startTime` (see [streaming-table-sql.md](streaming-table-sql.md#late-arriving-data)). For late-arriving data, aggregate on the event time and pick a delay that covers how late rows arrive; rows later than the delay are dropped. The SQL reference has more patterns (running totals, rescued-data quarantine, anomaly statistics, lag monitoring) that translate directly; see [streaming-table-sql.md](streaming-table-sql.md#advanced-streaming-patterns).
-
 ### Stream-to-Stream Joins
 
-Join two streaming sources with a watermark on both inputs and time bounds:
+Join two streaming sources with time bounds:
 
 ```python
 @dp.table(name="silver_orders_with_payments")
@@ -335,80 +329,7 @@ def silver_orders_with_payments():
     )
 ```
 
-**Why watermarks and time bounds matter:** Without both, state grows indefinitely as the system waits for potential matches. Always include a time bound in stream-to-stream join conditions.
-
-### Custom Stateful Logic (`transformWithState`)
-
-Use this when dedup, windows, joins, and Auto CDC can't express the logic: a per-key state machine, sessions with a max duration, or "no event for this key for N minutes". Call `transformWithState` (row-based) or `transformWithStateInPandas` inside a Python flow ([TWS in pipelines](https://docs.databricks.com/aws/en/stateful-applications/#use-transformwithstate-in-lakeflow-pipelines)). It is Python only, with no SQL form. Prefer it over `applyInPandasWithState` for new pipelines when your runtime supports it.
-
-> **Triggered pipelines: use `timeMode="EventTime"` (or `"None"`), never `"ProcessingTime"`.** A triggered update whose flow uses `timeMode="ProcessingTime"` never finishes, even when the processor registers no timer: it keeps running empty micro-batches. The docs' [heartbeat example](https://docs.databricks.com/aws/en/ldp/flow-examples) uses `ProcessingTime`, which suits only **continuous** pipelines.
-
-Event-time silence alert. A triggered update gives `handleInputRows` all of a sensor's new rows at once, so the processor sorts them and alerts for each silence inside the batch. A timer alerts for the silence after the last event, when the watermark passes it. Other keys' events move the watermark, so if the *whole* stream stops, nothing fires; for wall-clock silence, run a continuous pipeline with `timeMode="ProcessingTime"`. Late rows inside the watermark delay can arrive after the alert for their gap has been emitted; when that matters and you only need the gaps, use `session_window`.
-
-```python
-import datetime as dt
-from typing import Iterator
-
-from pyspark import pipelines as dp
-from pyspark.sql import Row
-from pyspark.sql.streaming import StatefulProcessor, StatefulProcessorHandle
-
-SILENCE_MS = 5 * 60 * 1000
-
-
-def to_ms(t):  # store epoch-ms longs in state, not timestamps
-    return int((t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)).timestamp() * 1000)
-
-
-class SilenceAlert(StatefulProcessor):
-    def init(self, handle: StatefulProcessorHandle) -> None:
-        self.handle = handle
-        self.last = handle.getValueState("last", "last_event_ms long")
-
-    def handleInputRows(self, key, rows: Iterator[Row], timerValues) -> Iterator[Row]:
-        prev = self.last.get()
-        last_ms = prev[0] if prev else None
-        out = []
-        for t in sorted(to_ms(r.event_timestamp) for r in rows):
-            if last_ms is not None and t - last_ms >= SILENCE_MS:  # silence inside the batch, or since the last one
-                out.append(Row(sensor_id=key[0], silent_since_ms=last_ms))
-            last_ms = t if last_ms is None else max(last_ms, t)
-        for old in self.handle.listTimers():
-            self.handle.deleteTimer(old)
-        self.handle.registerTimer(last_ms + SILENCE_MS)  # event-time ms
-        self.last.update((last_ms,))
-        return iter(out)
-
-    def handleExpiredTimer(self, key, timerValues, expiredTimerInfo) -> Iterator[Row]:
-        prev = self.last.get()
-        self.last.clear()
-        if prev:
-            yield Row(sensor_id=key[0], silent_since_ms=prev[0])
-
-    def close(self) -> None:
-        pass
-
-
-dp.create_streaming_table("sensor_alerts")
-
-
-@dp.append_flow(target="sensor_alerts")
-def sensor_alerts_flow():
-    return (
-        spark.readStream.table("bronze_sensor_events")
-        .withWatermark("event_timestamp", "2 minutes")
-        .groupBy("sensor_id")
-        .transformWithState(
-            statefulProcessor=SilenceAlert(),
-            outputStructType="sensor_id long, silent_since_ms long",  # sensor_id: same type as the source column
-            outputMode="Append",
-            timeMode="EventTime",
-        )
-    )
-```
-
-Serverless pipelines manage the state store for you. On classic compute below DBR 17.3, set `spark.sql.streaming.stateStore.providerClass` to `com.databricks.sql.streaming.state.RocksDBStateStoreProvider` in the pipeline `configuration` and full-refresh ([heartbeat example](https://docs.databricks.com/aws/en/ldp/flow-examples)). For state types, initial state, and schema evolution, see the `databricks-spark-structured-streaming` skill's [transform-with-state.md](../../databricks-spark-structured-streaming/references/transform-with-state.md).
-
+**Why time bounds matter:** Without time constraints, state grows indefinitely as the system waits for potential matches. Always include a time bound in stream-to-stream join conditions.
 
 ### Streaming Best Practices
 
@@ -421,8 +342,7 @@ Serverless pipelines manage the state store for you. On classic compute below DB
 **KEY RULES:**
 
 - Streaming tables use `spark.readStream` (streaming reads)
-- Materialized views use `spark.read` (batch reads) - see the materialized view reference ([materialized-view-python.md](materialized-view-python.md))
-- `@dp.table` returning a batch DataFrame creates a materialized view; prefer `@dp.materialized_view()` for batch datasets
+- Materialized views use `spark.read` (batch reads) - see the `materializedView` API guide
 - Never use `.writeStream`, `.start()`, or checkpoint options - Databricks manages these automatically
 - For streaming flows (`once=False`): Use `spark.readStream` to return a streaming DataFrame
 - For one-time flows (`once=True`): Use `spark.read` to return a batch DataFrame

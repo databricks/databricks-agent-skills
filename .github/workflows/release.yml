@@ -28,9 +28,11 @@ jobs:
   # Gate for the release job below. Manual dispatch always releases; a scheduled
   # run releases only when main has new commits after the latest tag, so an
   # unchanged main cuts no release. The `if` skips forks, which lack the
-  # DECO-SDK-Tagging App credentials the release job needs.
+  # DECO-SDK-Tagging App credentials the release job needs. It also skips runs
+  # from any ref but main: manual dispatch can pick any ref, and only main's
+  # reviewed workflow may use the release-is credentials.
   gate:
-    if: github.repository == 'databricks/databricks-agent-skills'
+    if: github.repository == 'databricks/databricks-agent-skills' && github.ref == 'refs/heads/main'
     runs-on:
       group: databricks-protected-runner-group
       labels: linux-ubuntu-latest
@@ -67,7 +69,8 @@ jobs:
 
   release:
     needs: gate
-    if: needs.gate.outputs.should_release == 'true'
+    # The ref check repeats the gate's so the job holding the credentials enforces it itself.
+    if: github.ref == 'refs/heads/main' && needs.gate.outputs.should_release == 'true'
     runs-on:
       group: databricks-protected-runner-group
       labels: linux-ubuntu-latest

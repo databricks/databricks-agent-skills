@@ -1,17 +1,17 @@
 # Sources
 
 Every source below is read with the same Auto Loader / `read_files()` code — see
-`references/file-ingestion/auto-loader.md` for the dataset shapes. Only the path and the access
+`auto-loader.md` for the dataset shapes. Only the path and the access
 mechanism change per source.
 
 | Source | Path | Access | Managed connector? |
 | --- | --- | --- | --- |
-| Unity Catalog volume | `/Volumes/<catalog>/<schema>/<volume>/...` | `READ VOLUME` on the volume | No — use this reference |
-| Cloud object storage | `s3://...`, `abfss://...`, `gs://...` | A UC **external location** covering the prefix | No — use this reference |
-| SFTP | `sftp://<host>:<port>/<absolute_path>` | A UC **connection** (SFTP) | No — use this reference |
+| Unity Catalog volume | `/Volumes/<catalog>/<schema>/<volume>/...` | `READ VOLUME` on the volume | No — use this skill |
+| Cloud object storage | `s3://...`, `abfss://...`, `gs://...` | A UC **external location** covering the prefix | No — use this skill |
+| SFTP | `sftp://<host>:<port>/<absolute_path>` | A UC **connection** (SFTP) | No — use this skill |
 | Google Drive | Google Drive URL | A UC **connection** (Google Drive) | **Yes — prefer managed** |
 | SharePoint | SharePoint URL | A UC **connection** (SharePoint) | **Yes — prefer managed** |
-| OneDrive (Beta) | OneDrive for Business URL | A UC **connection** (OneDrive) | No — use this reference |
+| OneDrive (Beta) | OneDrive for Business URL | A UC **connection** (OneDrive) | No — use this skill |
 
 ## Creating the UC connection
 
@@ -49,7 +49,7 @@ Cloud URLs work only when the prefix is covered by a **UC external location** (a
 object that grants access to the prefix through a storage credential). If the read fails
 with a permission or "no external location" error, the user needs an external location
 on the prefix — or a volume over it. Cloud-specific Auto Loader options (file events,
-notification setup) are in `references/auto-loader-python.md`.
+notification setup) are in `../auto-loader-python.md`.
 
 ```python
 from pyspark import pipelines as dp
@@ -88,8 +88,8 @@ AS SELECT * FROM STREAM read_files(
 
 ## Google Drive (prefer managed — code-first only on request)
 
-Redirect to a managed Google Drive pipeline first (see [file-ingestion.md](../file-ingestion.md)).
-For a code-first pipeline:
+Redirect to a managed Google Drive pipeline first (see SKILL.md). For a code-first
+pipeline:
 
 - Path: a Google Drive URL for a file, folder, or drive — for example
   `https://drive.google.com/drive/folders/<id>`,
@@ -120,8 +120,7 @@ def gdrive_pdfs():
 
 ## SharePoint (prefer managed — code-first only on request)
 
-Redirect to a managed SharePoint pipeline first (see [file-ingestion.md](../file-ingestion.md)).
-For a code-first pipeline:
+Redirect to a managed SharePoint pipeline first (see SKILL.md). For a code-first pipeline:
 
 - Path: the URL of a site, subsite, document library, folder, or file — for example
   `https://mytenant.sharepoint.com/sites/Marketing/Shared%20Documents` (DBR 17.3 LTS+).

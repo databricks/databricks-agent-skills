@@ -183,8 +183,6 @@ kafka_options = {
 }
 ```
 
-The username is the literal `$ConnectionString`; the password is the namespace- or entity-level connection string (it contains `SharedAccessKey=...`).
-
 ---
 
 ## GCP Managed Service for Apache Kafka
