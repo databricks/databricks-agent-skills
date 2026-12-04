@@ -63,7 +63,7 @@ For custom charts, confirm the required marks and transforms are supported by **
 | Test query | `databricks experimental aitools tools query --warehouse WH "SELECT..."` |
 | Create dashboard | `databricks lakeview create --display-name "X" --warehouse-id "WH" --dataset-catalog CATALOG --dataset-schema SCHEMA --serialized-dashboard "$(cat file.json)" --json '{"parent_path": "/Workspace/Users/<you>/path"}'` (flag-only vs JSON-only fields: [Step 5](#step-5-deploy)) |
 | Update dashboard | `databricks lakeview update DASHBOARD_ID --dataset-catalog CATALOG --dataset-schema SCHEMA --serialized-dashboard "$(cat file.json)"`: **re-pass both dataset flags** (update replaces the dashboard; omitting them nulls the defaults and breaks every bare-table query) |
-| Publish / unpublish | `databricks lakeview publish DASHBOARD_ID --warehouse-id WH --embed-credentials` / `databricks lakeview unpublish DASHBOARD_ID`: `--embed-credentials` runs viewers' queries as the publisher so `/published` works without table access; resets on every publish. New dashboard: pass it unless queries must run as each viewer (RLS / individual permissions). Republish: keep the current mode ([Updating](#updating-an-existing-dashboard)). |
+| Publish / unpublish | `databricks lakeview publish DASHBOARD_ID --warehouse-id WH --embed-credentials` / `databricks lakeview unpublish DASHBOARD_ID`: `--embed-credentials` runs viewers' queries as the publisher so `/published` works without table access; resets on every publish. New dashboard: ask the user before passing it, because viewers then read data they have no table access to. Omit it when queries must run as each viewer (RLS / individual permissions). Republish: keep the current mode ([Updating](#updating-an-existing-dashboard)). |
 | List / get / delete | `databricks lakeview list` / `databricks lakeview get DASHBOARD_ID` / `databricks lakeview trash DASHBOARD_ID` |
 | Tag after creation (default; tracks this skill's resources) | `databricks workspace-entity-tag-assignments create-tag-assignment dashboards DASHBOARD_ID aidevkit_project --tag-value ai-dev-kit` |
 
@@ -138,8 +138,8 @@ DASHBOARD_ID=$(databricks lakeview create \
   --serialized-dashboard "$(cat dashboard.json)" \
   --json '{"parent_path": "/Workspace/Users/me@co.com/dashboards"}' \
   -o json | jq -r '.dashboard_id')
-# Publish (--embed-credentials: see the CLI table above)
-databricks lakeview publish "$DASHBOARD_ID" --warehouse-id "abc123def456" --embed-credentials
+# Add --embed-credentials only after the user approves it (see the CLI table above)
+databricks lakeview publish "$DASHBOARD_ID" --warehouse-id "abc123def456"
 ```
 
 ---

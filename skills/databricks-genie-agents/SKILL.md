@@ -28,6 +28,8 @@ Typical flow: **create → query/validate → improve** (diagnose / benchmark / 
 
 ## Commands
 
+Get the user's approval before `create-space` or `update-space`. Show the `serialized_space`, the warehouse, and the target path. One approval can cover a listed batch, such as the spaces in a migration.
+
 An Agent is defined by a **`serialized_space`** JSON object (sources, sample questions, per-column context, instructions), kept in a local `genie_agent.json` and passed to the CLI. Core commands below; the lifecycle table points to the full workflow, payload schema, and flags.
 
 ```bash
