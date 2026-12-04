@@ -38,12 +38,17 @@ wrapper around it.
      `databricks auth login --host <account-url> --account-id <uuid> --profile <name>`.
      Ask for the account ID if it isn't in the URL (it's the UUID shown in the
      account console address bar).
+   - **Device code** (no browser can open here: SSH, devbox, container, or
+     sandbox): follow "Machines Without a Browser" in the databricks-core
+     skill (`databricks-cli-auth.md`), including its rules on the host and
+     on relaying the code. If device code login is unavailable (older CLI,
+     or the preview is off) and the user's own terminal can open a browser,
+     ask the user to run the `--host` login command there, then continue
+     once it's done.
    - **PAT**: `databricks configure --token --profile <name>`; the user pastes
      a personal access token. This command prompts on stdin, so don't run it
      yourself (it hangs without a TTY): ask the user to run it in their own
-     terminal, then continue once it's done. The same applies to
-     `databricks auth login` when no browser can open (headless or sandboxed
-     sessions).
+     terminal, then continue once it's done.
    - **Service principal (M2M)**: client id/secret via profile or env. Use for
      CI/automation; never a personal PAT in CI.
    - **In-platform** (notebook/cluster): `DATABRICKS_HOST`/`DATABRICKS_TOKEN`

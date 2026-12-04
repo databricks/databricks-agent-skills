@@ -16,11 +16,11 @@ This flow is a **wizard**: at any moment there is **only one question** from you
 ## When to use
 
 - User asks to rewind a pipeline, restore to a checkpoint, or replay from an earlier point.
-- User is in the Lakeflow pipeline editor with the target pipeline open.
+- The target pipeline is known: the one the user has open, or one they name.
 
 ## Prerequisites (do not skip)
 
-1. **Pipeline open** in the editor. If not, ask the user to open it and stop.
+1. **Pipeline identified**: the pipeline the user has open, or the one they name. If it is unclear which pipeline, ask the user and stop.
 2. **Rewind enabled on the pipeline** (check via `readPipelineDetails`):
    - `spec.channel` is **`PREVIEW`**.
    - `spec.configuration` includes `pipelines.rewind.betaEnabled` = `"true"`.
@@ -40,7 +40,7 @@ Do **not** proactively suggest changing settings. Only update the pipeline setti
 | `readPipelineRewindPoints` | Saved rewind points (newest first); pass `pageToken` from the response to load older points.                      |
 | `readPipelineDatasets`     | Datasets from the latest update with graph (scope candidates).                                                    |
 | `editPipelineSettings`     | Enable rewind prerequisites only when the user explicitly asks to proceed.                                        |
-| `getSqlSample`             | Optional preview of a table at `VERSION AS OF restoreVersion` (external tables only; not pipeline-defined views). |
+| SQL execution              | Optional preview of a table at `VERSION AS OF restoreVersion` (external tables only; not pipeline-defined views). |
 | `startPipelineUpdate`      | Start the rewind update once the user confirms (must pass `rewindSpec`; see Execute below).                       |
 
 ## Step-by-step flow (internal order — not copy for the user)
@@ -81,7 +81,7 @@ Ask:
 
 Only for a chosen rewind point dataset line with `backingTableRestore.restoreVersion` and a three-part table name (`catalog.schema.table`).
 
-Run via `getSqlSample` (or equivalent SQL execution):
+Run as SQL (with `executeCode`, language `sql`, where that tool is available):
 
 ```sql
 SELECT * FROM catalog.schema.table VERSION AS OF {restoreVersion}
@@ -89,7 +89,7 @@ SELECT * FROM catalog.schema.table VERSION AS OF {restoreVersion}
 
 Limit ~1000 rows. Summarize row count and a small sample for the user. Pipeline cluster must be running; if not, say preview requires compute and offer to start a dry run / compute first.
 
-Do not use `getSqlSample` on pipeline-defined views; use `readPipelineDatasetDetails` for those.
+Do not preview pipeline-defined views this way; use `readPipelineDatasetDetails` for those.
 
 ### E. Confirm and execute
 
@@ -101,6 +101,7 @@ Call **`startPipelineUpdate`** with a `rewindSpec` payload (same shape as the pi
 rewindSpec: {
   rewindTimestamp: "<formatted date string>",   // from rewindTimestampMs, e.g. "2024-12-19 00:00:00"
   rewindPointId: "<id>",                         // the chosen rewind point's id
+  dryRun: false,                                 // true only emits the rewind summary
   datasets: [
     {
       identifier: "<dataset name>",
