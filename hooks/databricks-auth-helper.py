@@ -111,8 +111,9 @@ AUTH_HINT_TEMPLATE = (
     "an authentication error. Before retrying, fix auth: run "
     "`{doctor_cmd}` for a read-only diagnosis, or re-authenticate with "
     "`databricks auth login --host <workspace-url> --profile <name>` "
-    "(`{setup_cmd}` walks through it). Never auto-select a profile for "
-    "the user."
+    "(on CLI v1.29.0+, add `--use-device-code` if no browser can open here, "
+    "with a host the user confirmed; `{setup_cmd}` walks through it). "
+    "Never auto-select a profile for the user."
 )
 
 
