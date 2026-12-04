@@ -193,7 +193,7 @@ project) vs legacy `database` (provisioned instance) resource key, and the exact
 
 - No GPU access. Use model serving endpoints for inference.
 - Apps must start within **10 minutes** (including dependency installation).
-- Max apps per workspace: **100**.
+- Apps per workspace: the limit is set per workspace and varies, so don't assume a number. On `has reached the maximum limit of N apps`, follow [Common Errors](#common-errors).
 
 ## HTTP Proxy & Streaming
 

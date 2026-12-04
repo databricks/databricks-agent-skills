@@ -30,7 +30,7 @@ User request → What kind of output?
 │   │   ├── Message bus (Kafka, Kinesis, Pub/Sub, Pulsar, Event Hubs) → streaming source read
 │   │   ├── Existing streaming/Delta table → streaming read from table
 │   │   ├── CDC / upserts / track changes / keep latest per key / SCD → AUTO CDC for owned targets; external upserts → ForEachBatch Sink.
-│   │   ├── Source rows carry two timestamps with different semantic meaning — one for when the fact holds in the domain, the other for when the system learned or recorded it (e.g. effective_at + ingested_at, trade date + booking date, observation time + chart-entry time) → Auto CDC STORED AS BITEMPORAL; read the auto-cdc skill before recommending.
+│   │   ├── Source rows carry two timestamps with different semantic meaning — one for when the fact holds in the domain, the other for when the system learned or recorded it (e.g. effective_at + ingested_at, trade date + booking date, observation time + chart-entry time) → Auto CDC STORED AS BITEMPORAL; read references/auto-cdc-python.md or references/auto-cdc-sql.md first.
 │   │   ├── Multiple sources into one table → Append Flows (NOT union)
 │   │   ├── Historical backfill + live stream → one-time Append Flow + regular flow
 │   │   ├── Recompute/overwrite a bounded window or partition each run (late-arriving within a known lookback, rolling last-N-days aggregate, partition overwrite, scheduled re-runs) → REPLACE WHERE flow (NOT a Materialized View, plain streaming table, or full recompute)
@@ -53,7 +53,7 @@ User request → What kind of output?
 ## Common Traps
 
 - **Changing dataset type (ST↔MV):** Read [changing-dataset-type](references/changing-dataset-type.md) BEFORE edits or commands. Create a NEW dataset name and repoint ALL downstream references; never convert in place. Full refresh cannot fix this. The platform's "drop first" message is a manual workaround; offer dropping only as a follow-up. A green dry run does not prove rewiring.
-- **SCD Type 2 queries:** Use validity columns `__START_AT` / `__END_AT`, not invented names. Point-in-time predicate: `__START_AT <= t AND (__END_AT > t OR __END_AT IS NULL)`; temporal joins also match the key and use the event date as `t`. Read the Auto CDC skill.
+- **SCD Type 2 queries:** Use validity columns `__START_AT` / `__END_AT`, not invented names. Point-in-time predicate: `__START_AT <= t AND (__END_AT > t OR __END_AT IS NULL)`; temporal joins also match the key and use the event date as `t`. See references/auto-cdc-sql.md.
 - **UNRESOLVED_COLUMN / UNRESOLVED_COLUMN.WITH_SUGGESTION:** Verify upstream columns. For Auto Loader, verify its schema includes them (e.g., via `cloudFiles.schemaHints` / `schemaHints`); read [auto-loader-schema](references/auto-loader-schema.md).
 - **Existing ST column add/drop/rename/widen, DELTA_MERGE_INCOMPATIBLE_DATATYPE or DELTA_FAILED_TO_MERGE_FIELDS:** Read [streaming-table-schema-evolution](references/streaming-table-schema-evolution.md) before answering; `ALTER TABLE` is Beta with prerequisites.
 - **Resizing an existing stateful flow:** Set `spark.sql.streaming.stateStore.partitions` (not `spark.sql.shuffle.partitions`); no full refresh. See [streaming-table-python](references/streaming-table-python.md).

@@ -28,16 +28,16 @@ RTM is a specialized continuous trigger, so the pipeline must run in **continuou
    in pipeline settings. Read [continuous-pipeline](continuous-pipeline.md) for how to create one. An
    existing pipeline already on the legacy `"continuous": true` spec is fine to leave as-is for RTM —
    only migrate it to a schedule if the user asks.
-2. **Cluster switch** — `spark.databricks.streaming.realTimeMode.enabled=true` in the pipeline Spark
-   config (Advanced → Spark config, or `spark_conf` in pipeline JSON). Required; without it the flow
+2. **Cluster switch** — `spark.databricks.streaming.realTimeMode.enabled=true` in the pipeline's
+   **Configuration** settings (the `configuration` map in pipeline JSON). Required; without it the flow
    fails to start.
-3. **Real-time update flow** — define a sink with `dp.create_sink(...)`, then an `@dp.update_flow`
+3. **Real-time update flow** — define a sink with `dp.create_sink(...)` or `@dp.foreach_sink`, then an `@dp.update_flow`
    whose `spark_conf` sets `pipelines.trigger` to `"RealTime"` and whose `target` is the sink.
 
 The pipeline spec stays `continuous: false`; only the cluster conf goes in pipeline settings:
 
 ```json
-{ "spark_conf": { "spark.databricks.streaming.realTimeMode.enabled": "true" } }
+{ "configuration": { "spark.databricks.streaming.realTimeMode.enabled": "true" } }
 ```
 
 The flow-level trigger conf is `pipelines.trigger` (`"RealTime"`); optional `pipelines.trigger.interval`
@@ -73,8 +73,12 @@ def kafka_rtm_flow():
 ## Template: enrich with a broadcast (stream-static) join
 
 Prefer a broadcast join against a small static table. **Inner** stream-stream joins are also supported
-(DBR 18 LTS and above); non-inner (outer / semi / anti) stream-stream joins are not. A stream-stream
-join costs a shuffle stage, so keep the flow within the one-shuffle budget below.
+(DBR 18 LTS and above) and need these Spark configurations, set where you set the RTM switch:
+`spark.databricks.streaming.realTimeMode.streamStreamJoin.enabled = true`,
+`spark.sql.streaming.join.stateFormatVersion = 4`, `spark.sql.streaming.join.stateFormatV4.enabled = true`,
+`spark.sql.streaming.stateStore.rocksdb.mergeOperatorVersion = 2` and
+`spark.sql.streaming.realTimeMode.controlMessage.enabled = true`. Non-inner (outer / semi / anti)
+stream-stream joins are not supported.
 
 ```python
 from pyspark import pipelines as dp
@@ -127,16 +131,17 @@ For a Kafka sink the `value` column is mandatory — serialize with `to_json(str
 - **Streaming flows only.** A batch flow in RTM fails analysis ("real-time mode is only supported for
   streaming queries"). Use a streaming read.
 - **No Auto CDC / `apply_changes` (DLT change) flows** in RTM — they are rejected.
-- **No `forEach` / ForeachWriter.** SDP exposes only `create_sink` (format-based) and
-  `foreach_batch_sink`; there is no way to supply a raw `ForeachWriter`. (Plain Structured Streaming
-  supports `forEach`; SDP does not.)
 - **Supported sources/sinks:** Kafka (source + sink), AWS MSK and Event Hubs via the Kafka connector,
-  Kinesis as a source (prefer EFO mode). Delta is supported as neither source nor sink.
+  Kinesis as a source (prefer EFO mode), and the `ForEach` sink for per-row writes (`@dp.foreach_sink` on a
+  function called for each row, or `writer=` an object with `process(row)` and optional `open`/`close`).
+  Delta is supported as neither source nor sink.
 - **Lakebase (`postgresql`) sink is NOT available in SDP RTM.** The Lakebase streaming sink requires
   plain Structured Streaming (notebooks/jobs); per its docs, Lakeflow Spark Declarative Pipelines is
   not a supported environment. To stream into Lakebase with sub-second latency, use a Structured
   Streaming query with `format("postgresql")` instead of an SDP pipeline.
-- One real-time flow per pipeline is recommended; multiple flows contend for task slots.
+- On classic compute and on serverless pipelines on the current channel, use one real-time flow per
+  pipeline: multiple flows compete for task slots. Serverless pipelines on the preview channel run multiple
+  real-time flows without task-slot contention (Beta).
 
 ## Creating and debugging an RTM pipeline (Lakeflow editor)
 
@@ -147,7 +152,8 @@ For a Kafka sink the `value` column is mandatory — serialize with `to_json(str
   `MULTIPLE_SHUFFLES_NOT_SUPPORTED`, `CONCURRENT_SCHEDULER_INSUFFICIENT_SLOT`, `OUTPUT_MODE_NOT_SUPPORTED`, or
   `CHECKPOINT_FORMAT_V1_NOT_SUPPORTED` (see "Shared RTM execution constraints" below and the
   monitoring `latencies` metrics). Before a full run, validate the flow is streaming-only and free of
-  unsupported operators (no Auto CDC, no `foreachBatch`, ≤1 shuffle).
+  unsupported operators (no Auto CDC, no `foreachBatch`, no shuffle before `withWatermark`, ≤1 shuffle between a
+  watermark and a stateful operator).
 
 ## Shared RTM execution constraints (apply to every RTM flow)
 
@@ -156,9 +162,16 @@ For a Kafka sink the `value` column is mandatory — serialize with `to_json(str
   (`EXACTLY_ONCE_SINK_NOT_SUPPORTED`). Set the sink option `mode` to `atLeastOnce` (in SDP, add
   `"mode": "atLeastOnce"` to the `dp.create_sink(...)` options) and make downstream consumers
   idempotent (dedupe on a business key) — records can be re-delivered on recovery.
-- **At most one streaming shuffle stage** —
-  `STREAMING_REAL_TIME_WATERMARK_PROPAGATION.MULTIPLE_SHUFFLES_NOT_SUPPORTED` (note the different
-  top-level error class). Combine aggregations or use broadcast joins to stay within one shuffle.
+- **Shuffle limits with watermarks.** Real-time watermark propagation is on by default for new RTM
+  queries on recent DBR 19 releases. A query keeps the setting it started with, including after a restart
+  from the same checkpoint. To turn it off for a new query, set
+  `spark.databricks.streaming.realTimeMode.realTimeWatermark.enabled` to `false` before starting it. With
+  propagation on, a flow that uses `withWatermark` must not shuffle before it
+  (`STREAMING_REAL_TIME_WATERMARK_PROPAGATION.SHUFFLE_NOT_SUPPORTED_BEFORE_WATERMARK`), so call
+  `withWatermark` directly on the streaming read. Between a stateful operator and the closest
+  `withWatermark` or stateful operator before it, at most one shuffle is allowed
+  (`STREAMING_REAL_TIME_WATERMARK_PROPAGATION.MULTIPLE_SHUFFLES_NOT_SUPPORTED`; a different top-level error
+  class from the other RTM errors). Remove extra `repartition` calls to stay within it.
 - **No** session windows, `mapPartitions`/`mapInPandas`/`mapInArrow`,
   `applyInPandasWithState`/`flatMapGroupsWithState`, or `transformWithStateInPandas`. Supported:
   tumbling/sliding windows, `dropDuplicates` **and `dropDuplicatesWithinWatermark`**, broadcast joins,
@@ -172,6 +185,8 @@ For a Kafka sink the `value` column is mandatory — serialize with `to_json(str
 
 On **serverless** (the recommended path), slot provisioning is managed — you do not size task slots
 by hand. This section applies to **classic compute**.
+
+Use fixed-size classic compute. Autoscaling is not supported for RTM.
 
 RTM schedules all stages simultaneously, so classic compute must have enough task slots for **every
 stage's tasks at once** — otherwise `CONCURRENT_SCHEDULER_INSUFFICIENT_SLOT` (an engine-level error
