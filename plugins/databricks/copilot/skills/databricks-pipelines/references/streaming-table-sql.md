@@ -295,13 +295,13 @@ Use `skipChangeCommits` when reading from a streaming table that has updates/del
 
 ### Deduplication
 
-**With time window (bounded state):**
+**With watermark and time window (bounded state):**
 
 ```sql
 CREATE OR REFRESH STREAMING TABLE silver_events_dedup AS
 SELECT event_id, user_id, event_type, event_timestamp,
   MIN(_ingested_at) AS first_seen_at
-FROM STREAM bronze_events
+FROM STREAM(bronze_events) WATERMARK event_timestamp DELAY OF INTERVAL 10 MINUTES
 GROUP BY event_id, user_id, event_type, event_timestamp,
   window(event_timestamp, '1 hour');
 ```
@@ -319,7 +319,7 @@ SELECT
   MIN(temperature) AS min_temperature,
   MAX(temperature) AS max_temperature,
   COUNT(*) AS event_count
-FROM STREAM bronze_sensor_events
+FROM STREAM(bronze_sensor_events) WATERMARK event_timestamp DELAY OF INTERVAL 10 MINUTES
 GROUP BY sensor_id, window(event_timestamp, '5 minutes');
 ```
 
@@ -332,7 +332,7 @@ SELECT
   window(event_timestamp, '1 hour').start AS window_start,
   window(event_timestamp, '1 hour').end AS window_end,
   AVG(value) AS avg_value
-FROM STREAM silver_sensor_data
+FROM STREAM(silver_sensor_data) WATERMARK event_timestamp DELAY OF INTERVAL 10 MINUTES
 GROUP BY sensor_id, window(event_timestamp, '1 hour');
 ```
 
@@ -347,7 +347,7 @@ SELECT
   MAX(event_timestamp) AS session_end,
   COUNT(*) AS event_count,
   COLLECT_LIST(event_type) AS event_sequence
-FROM STREAM bronze_user_events
+FROM STREAM(bronze_user_events) WATERMARK event_timestamp DELAY OF INTERVAL 1 HOUR
 GROUP BY user_id, session_window(event_timestamp, '30 minutes');
 ```
 
@@ -371,7 +371,7 @@ INNER JOIN STREAM(bronze_payments) WATERMARK payment_timestamp DELAY OF INTERVAL
 ### Streaming Best Practices
 
 - **Use event timestamps** for business logic, not processing time (`_ingested_at`)
-- **Add watermarks** to stateful operations that support them (stream-to-stream joins via the `WATERMARK ... DELAY OF INTERVAL ...` clause) to bound state and enable cleanup
+- **Add watermarks** to stateful operations (windowed aggregations, deduplication, stream-to-stream joins): `FROM STREAM(t) WATERMARK <ts_col> DELAY OF INTERVAL <n> <unit>`, where the delay is how late events may arrive; later events may be dropped. This bounds state and enables cleanup
 - **Window size guidelines:** Real-time monitoring: 1-5 min, operational dashboards: 15-60 min, analytical reports: 1-24 hr
 
 ---

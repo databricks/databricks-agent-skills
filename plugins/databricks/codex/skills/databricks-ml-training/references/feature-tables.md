@@ -110,6 +110,8 @@ predictions_df = fe.score_batch(model_uri="models:/main.ny.high_fare_model/1", d
 
 Model serving endpoints look features up from an online store (backed by Lakebase). `CONTINUOUS` and `TRIGGERED` publish modes need change data feed on the source table and a non-null primary key; `SNAPSHOT` does not.
 
+Creating an online store provisions a Lakebase-backed resource that bills while it exists. If `get_online_store` returns `None`, ask the user before you create one, and use the name and capacity they approve.
+
 ```python
 spark.sql("ALTER TABLE main.ny.zip_features SET TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true')")
 

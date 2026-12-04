@@ -273,6 +273,8 @@ To delete a feature, follow [Delete a materialized feature / reset state](#delet
 
 `materialize_features` writes a **registered** feature to an offline store (for reuse in training) and/or an online store — backed by Lakebase — for low-latency serving, kept fresh by a trigger. Register before materializing.
 
+Creating an online store provisions a Lakebase-backed resource that bills while it exists. If the store is missing, ask the user before you create it, and use the name and capacity they approve.
+
 `online_store_name` must name an existing Online Feature Store. Its name must be DNS-compliant: letters, digits, and single hyphens, no underscores. `get_online_store` returns `None` (it does not raise) when the store is missing:
 
 ```python
@@ -294,7 +296,7 @@ fe.materialize_features(
         catalog_name="main", schema_name="ny",
         table_name_prefix="fare_features_serving", online_store_name="ny-online-store",
     ),
-    trigger=CronSchedule(quartz_cron_expression="0 0 * * * ?", timezone_id="UTC"),  # hourly
+    trigger=CronSchedule(quartz_cron_expression="0 0 0 * * ?", timezone_id="UTC"),  # daily 00:00 UTC
 )
 ```
 
@@ -311,9 +313,13 @@ Pick the trigger by feature type (you cannot mix trigger types in one call):
 
 Other batch `RollingWindow` aggregations are not materialized: `create_training_set` and `score_batch` compute them point-in-time from the source.
 
+A throwaway test materialization keeps running on its trigger until you delete it. Do not use `CronSchedule` for a test. Put the test in `try/finally`. In `finally`, delete the test's materialized features with `fe.delete_materialized_feature` (see [Delete a materialized feature](#delete-a-materialized-feature--reset-state)). The user's approval of the test plan covers this teardown.
+
 ### Delete a materialized feature / reset state
 
 To tear down or reset a feature, **always `list_materialized_features(feature_name=...)` first, then delete what it returns, then `delete_feature`** — never delete the feature straight away. Listing first is harmless even when the feature was never materialized (it just returns empty), and it's the reliable path because a request to "delete a feature" is usually ambiguous about whether materializations exist. `list_materialized_features` takes a single feature's full name (keyword arg); to sweep many features, list features in a catalog/schema and call `list_materialized_features` on each. Which materialization to delete depends on the feature type: for aggregation features, including `SawtoothWindow`, delete the **offline** materialized feature (every paired online materialization, batch and streaming, is removed with it); `ColumnSelection` and `RollingWindow` streaming features are online-only, so delete the online one directly.
+
+**Ask the user before you run this loop.** Deleting a materialization drops its offline or online data, and `delete_feature` removes the feature definition for good. Show the features and materializations that `list_materialized_features` returns, and delete only what the user approves.
 
 ```python
 for name in feature_names:

@@ -353,14 +353,6 @@ result = fact_sales.join(
 
 Read [bitemporal](bitemporal.md) for the queries (past beliefs, history, joins on both axes); pass the same predicates to `.filter()`. Current state: `__START_AT <= current_timestamp() AND (__END_AT > current_timestamp() OR __END_AT IS NULL) AND __SYSTEM_END_AT IS NULL` (`current_date()` for date business time), not `__END_AT IS NULL`, which returns a future-effective row.
 
-### SCD Best Practices
-
-1. **Clean data first** — apply validation and type casting before AUTO CDC
-2. **Choose wisely** — use Type 2 only when history is needed (higher storage)
-3. **Use track_history_column_list** — limit version triggers to important columns
-4. **Include delete handling** — add `apply_as_deletes=expr("op = 'D'")` for logical deletes
-5. **Meaningful sequence_by** — use timestamp that reflects true chronological order
-
 ---
 
 **KEY RULES:**
@@ -368,6 +360,7 @@ Read [bitemporal](bitemporal.md) for the queries (past beliefs, history, joins o
 - Create target with `dp.create_streaming_table()` before defining CDC flow
 - `dp.create_auto_cdc_flow()` does NOT return a value - call it at top level without assigning to a variable
 - `source` must be a table name (string) - use `@dp.temporary_view()` to preprocess/filter/transform data before CDC processing. A temporary view is the **preferred** approach for source preprocessing (not a streaming table)
+- **Include delete handling** — add `apply_as_deletes=expr("op = 'D'")` for logical deletes
 - SCD Type 2 adds `__START_AT` and `__END_AT` columns for validity tracking
 - When specifying the schema of the target table for SCD Type 2, you must also include the `__START_AT` and `__END_AT` columns with the same data type as the `sequence_by` field
 - **Bitemporal**: set `stored_as_scd_type="bitemporal"` and provide `system_sequence_by`. It adds `__SYSTEM_START_AT`/`__SYSTEM_END_AT` on top of `__START_AT`/`__END_AT` — do NOT invent names like `valid_from`/`valid_to`/`txn_from`

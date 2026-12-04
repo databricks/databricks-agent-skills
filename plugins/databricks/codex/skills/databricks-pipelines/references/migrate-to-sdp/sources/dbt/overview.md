@@ -9,7 +9,7 @@ A typical DBT project root contains:
 ```
 <dbt_project_root>/
 ├── dbt_project.yml           # project config — required marker for source detection
-├── profiles.yml              # connection/target config (catalog/schema hints)
+├── profiles.yml              # connection/target config (read only if the user agrees; see step 2)
 ├── packages.yml              # third-party DBT packages (dbt_utils, dbt_expectations, ...)
 ├── models/                   # SQL models — most nodes live here
 │   ├── staging/
@@ -29,7 +29,7 @@ Models can be organized in arbitrary subdirectory layouts; do not assume `stagin
 In order:
 
 1. `dbt_project.yml` — project name, model paths, default materializations, `vars`.
-2. `profiles.yml` — target database/schema; informs source mapping when present.
+2. `profiles.yml` can hold credentials (often through environment variables) and other useful settings; ask the user before you open it, and if they agree, use only the target, catalog, and schema, and never repeat a credential value.
 3. `packages.yml` — third-party packages used (affects which macros need expansion).
 4. `models/**/*.sql` — every model. For each, extract:
    - `{{ config(...) }}` block (materialization, unique_key, on_schema_change, etc.).
@@ -64,7 +64,7 @@ Each `source('name', 'table')` call must resolve to a fully qualified
 1. The `sources.yml` (or `models/**/schema.yml`) declaration's `database`/`schema`
    fields.
 2. `profiles.yml` defaults under the active target (set via `--target` or the
-   `target` field).
+   `target` field), only if the user agreed to open the file. Otherwise, use the catalog and schema the user gave you.
 
 If after these resolutions a source still cannot be mapped, add the entry to
 `sources[]` with the best guess and add a `manual_review` flag on every node that

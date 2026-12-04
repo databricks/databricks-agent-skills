@@ -91,27 +91,10 @@ def fact_dim_join():
 
 Use `AND` to scope the refresh window by both a time range and a categorical value — useful when reprocessing a specific segment (e.g. a region with bad data) without touching the rest of the table.
 
-String predicate form:
-
 ```python
 @dp.table(
     name="regional_orders_daily",
     replace_where="date >= date_add(current_date(), -7) AND region = 'us-west'",
-)
-def regional_orders_daily():
-    return (
-        spark.read.table("orders")
-        .groupBy("date", "region", "product_id")
-        .agg(F.sum("amount").alias("total"))
-    )
-```
-
-Column expression form:
-
-```python
-@dp.table(
-    name="regional_orders_daily",
-    replace_where=(col("date") >= F.date_sub(F.current_date(), 7)) & (col("region") == "us-west"),
 )
 def regional_orders_daily():
     return (
