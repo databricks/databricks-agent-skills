@@ -7,9 +7,9 @@ Use UC Delta tables by default. Tracking URI plus experiment alone means legacy 
 - Check auth: `databricks current-user me --profile <name>`; confirm `mlflow.get_tracking_uri()`.
 - Expired auth: `databricks auth login --profile <name>`. Never print/save auth-token output.
 
-## Select a SQL warehouse
+## Select a SQL warehouse automatically
 
-Reuse a configured warehouse. Otherwise list the accessible warehouses, prefer one already running, and ask the user which one to use before you connect to it. Compute on a warehouse costs money while it runs, and starting a stopped warehouse adds cost. Verify access during setup. Ask the user before switching warehouses during setup or readback.
+Reuse a configured warehouse; otherwise discover warehouses through the authenticated workspace and select an accessible candidate, preferring one already running. Verify access during setup; try another discovered candidate if unusable. Do not reject a warehouse merely because of its name/owner or ask the user to choose among usable ones. Ask for a warehouse only when no usable candidate can be discovered. This setup selection does not authorize cycling warehouses during bounded readback.
 
 ## Choose the schema before provisioning
 

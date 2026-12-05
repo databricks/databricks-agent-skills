@@ -86,7 +86,7 @@ Use whichever fit the sources — a Metric View Agent skips joins/snippets; a si
 
 - **Agent description** — set one; it tells users and calling agents what the Agent covers.
 - **Metric View semantics** — when a Metric View owns the definition, reference it via `MEASURE()`; don't re-derive its formulas.
-- **Per-column context** (`column_configs[]`, one entry per column): `description`, `synonyms`, `enable_format_assistance` / `enable_entity_matching` (selective, see above), `exclude` to hide secrets, credentials, and sensitive columns (PII and other data the Agent's users should not see), plus ETL metadata, all-null columns, raw blobs, and embeddings.
+- **Per-column context** (`column_configs[]`, one entry per column): `description`, `synonyms`, `enable_format_assistance` / `enable_entity_matching` (selective — see above), `exclude` to hide noisy technical columns.
 - **Join specs** — define a join when there's real evidence: a declared **foreign key** (`information_schema` / `DESCRIBE`), a PK/FK match confirmed by a cardinality check while profiling, a join seen in query history, or explicit user confirmation. Don't infer a join from column-name coincidence alone.
 - **SQL snippets** — reusable filters/expressions/measures a Metric View doesn't already govern (often none for a well-modeled Metric View).
 - **SQL functions** — trusted registered UC logic. Use one (not a Metric View) when a measure **fails the additivity / single-pass test**: non-additive at the queried grain, dependent on the user's filter selection, iterative, or returning a bundle of tables ([decision test](../../databricks-metric-views/references/governed-functions.md)). Clear the [methodology parity gate](improve-genie-agent.md#methodology-parity-gate) before benchmarking routing to it.
@@ -229,8 +229,6 @@ def build_serialized_space(table_identifier, sample_questions=None, instruction_
 ```
 
 ## CLI
-
-**Get explicit user approval before any `create-space` or `update-space` call.** Show the user the full `serialized_space`, the warehouse, and the target path. `create-space` makes a live Agent that users can query. `update-space` replaces the whole configuration of a live Agent, so any part missing from the payload is removed. Do not run either command until the user approves this exact version.
 
 `WAREHOUSE_ID` and the serialized space are **positional**; `title`/`description`/`parent-path` are flags — no hand-escaped JSON string.
 

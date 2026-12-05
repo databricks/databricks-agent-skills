@@ -405,18 +405,15 @@ newer** for custom images and the `databricks air images push` helper.
 
 Before pushing:
 
-- Ask a workspace admin to enable the **Databricks Artifact Registry** preview.
 - Create or select a Unity Catalog catalog and schema, and obtain the
   privileges to push and read images. Follow the
   [Artifact Registry setup guide](https://docs.databricks.com/aws/en/artifact-registry/get-started).
 - Install and start Docker locally. Images must use `linux/amd64`.
-- Images have size limits, and AI Runtime's limit varies by workspace; see
-  the [Artifact Registry image limits](https://docs.databricks.com/aws/en/artifact-registry/#limitations).
-  A registry push rejection does not state the limit. AI Runtime's own size
-  check reports it as `exceeds maximum allowed size (N GB)`. If either
-  rejects the image, slim it (runtime base, no package caches via
-  `pip --no-cache-dir` or `uv pip --no-cache`, no build artifacts) and push
-  again.
+- Keep the image under 30 GB; see the
+  [Artifact Registry limitations](https://docs.databricks.com/aws/en/artifact-registry/#dar-limitations).
+  A registry push rejection does not state the limit. If the image is too
+  large, slim it (runtime base, no package caches via `pip --no-cache-dir` or
+  `uv pip --no-cache`, no build artifacts) and push again.
 - Configure a workspace OAuth profile for Docker authentication:
   `databricks auth login --profile <profile>`.
 
@@ -449,7 +446,7 @@ local image and otherwise pulls the `linux/amd64` image; add `--pull` to
 refresh a stale local copy. For an image from another registry, authenticate
 Docker to that source registry first if it is private, then pass its full URI
 as `--source`. See the
-[image push guide](https://docs.databricks.com/machine-learning/ai-runtime/connecting/cli/image-push)
+[image push guide](https://docs.databricks.com/aws/en/machine-learning/ai-runtime/connecting/cli/image-push)
 and `databricks air images push --help` for options. Manual Docker tagging and
 pushing through the Artifact Registry setup guide is also supported.
 
@@ -521,3 +518,10 @@ env_variables:
 
 For registry authentication, permission, push, or image discovery errors, see
 the [Artifact Registry troubleshooting guide](https://docs.databricks.com/aws/en/artifact-registry/troubleshooting).
+
+### `Unity Catalog images are not enabled for this workspace`
+
+A run that sets `environment.unity_catalog_image` is rejected with this
+message when the workspace can't use custom images. Ask a workspace admin to
+check that Databricks Artifact Registry is turned on for the workspace, then
+resubmit.

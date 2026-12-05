@@ -80,7 +80,7 @@ src = DeltaTableSource(
 # Stream (real-time). Reference a Stream by three-part name; prefix columns with value./key.
 stream = StreamSource(full_name="main.ny.trips_stream", filter_condition="value.event_type = 'paid'")
 
-# Request-time input (provided in the serving payload). Scalar types only; ColumnSelection only.
+# Request-time input (provided in the serving payload). Scalar types. Use ColumnSelection (feature name = column name) or a CustomUDF; no entity or timeseries_column.
 req = RequestSource(schema=[FieldDefinition(name="distance_km", data_type=ScalarDataType.DOUBLE)])
 ```
 
@@ -151,7 +151,7 @@ Streaming features cannot share a `materialize_features` call with batch feature
 
 ### Streaming from a Delta table (`DeltaTableSource` + `StreamingMode`)
 
-A feature on a `DeltaTableSource` becomes a streaming feature when materialized with `trigger=StreamingMode()` — same `Feature` definition as batch, online-only (`online_config`, no `offline_config`). The source table must have change data feed enabled (`ALTER TABLE ... SET TBLPROPERTIES (delta.enableChangeDataFeed = true)`); Zerobus-populated tables do not set this automatically. Expect freshness of tens of seconds, versus ~200 ms p99 for a `StreamSource`. `SawtoothWindow` is not supported on a `DeltaTableSource`.
+A feature on a `DeltaTableSource` becomes a streaming feature when materialized with `trigger=StreamingMode()` — same `Feature` definition as batch, online-only (`online_config`, no `offline_config`). The source table must have change data feed enabled (`ALTER TABLE ... SET TBLPROPERTIES (delta.enableChangeDataFeed = true)`); Zerobus-populated tables do not set this automatically. It runs in micro-batches every 5 seconds, so features are fresh within seconds, versus ~200 ms p99 for a Kafka `StreamSource`; measure the freshness you get. `SawtoothWindow` is not supported on a `DeltaTableSource`. Where a workspace has this path turned off, the call fails with `StreamingMode is not supported for Delta table sources in this workspace`. Then use `TableTrigger()` with a `TumblingWindow` or `SlidingWindow` aggregation when a slide fits the freshness requirement: its value changes only at slide boundaries, and it refreshes at most once per half slide, between 5 minutes and 1 hour. When no slide is fresh enough, use a Kafka `StreamSource`.
 
 ### Aggregation functions
 
@@ -273,14 +273,15 @@ To delete a feature, follow [Delete a materialized feature / reset state](#delet
 
 `materialize_features` writes a **registered** feature to an offline store (for reuse in training) and/or an online store — backed by Lakebase — for low-latency serving, kept fresh by a trigger. Register before materializing.
 
-Creating an online store provisions a Lakebase-backed resource that bills while it exists. If the store is missing, ask the user before you create it, and use the name and capacity they approve.
-
-`online_store_name` must name an existing Online Feature Store. Its name must be DNS-compliant: letters, digits, and single hyphens, no underscores. `get_online_store` returns `None` (it does not raise) when the store is missing:
+`online_store_name` must name an existing Online Feature Store. Its name is 3 to 63 characters of lowercase letters, digits and hyphens, starting with a letter and not ending with a hyphen; underscores are rejected. `get_online_store` returns `None` (it does not raise) when the store is missing:
 
 ```python
+# Reuse a suitable store: list them first, ask the user which to use if several fit, and create
+# one only when none does. get_online_store returns None when the store is missing.
+stores = fe.list_online_stores()
 store = fe.get_online_store(name="ny-online-store")
 if store is None:
-    fe.create_online_store(name="ny-online-store", capacity="CU_1")
+    fe.create_online_store(name="ny-online-store", capacity="CU_1")   # CU_1, CU_2, CU_4 or CU_8
 # materialize once fe.get_online_store(name="ny-online-store").state is AVAILABLE
 ```
 
@@ -296,7 +297,7 @@ fe.materialize_features(
         catalog_name="main", schema_name="ny",
         table_name_prefix="fare_features_serving", online_store_name="ny-online-store",
     ),
-    trigger=CronSchedule(quartz_cron_expression="0 0 0 * * ?", timezone_id="UTC"),  # daily 00:00 UTC
+    trigger=TableTrigger(),  # runs now, then after source commits; CronSchedule for a materialized-view source or on-time aging
 )
 ```
 
@@ -304,22 +305,22 @@ Pick the trigger by feature type (you cannot mix trigger types in one call):
 
 | Feature type | Trigger | Stores |
 |---|---|---|
-| `TumblingWindow` / `SlidingWindow` aggregation (from `DeltaTableSource`) | `CronSchedule` or `TableTrigger()` | offline + online |
+| `TumblingWindow` / `SlidingWindow` aggregation (from `DeltaTableSource`) | `TableTrigger()`, or `CronSchedule` for a fixed schedule | offline + online |
 | `ColumnSelection` (from `DeltaTableSource`) | `TableTrigger()` | online only |
 | `Last` with a `RollingWindow` (from `DeltaTableSource`) | `TableTrigger()` | online only |
 | `RollingWindow` or `ColumnSelection` from a `StreamSource` | `StreamingMode()` | online only |
 | `SawtoothWindow` from a `StreamSource` | `StreamingMode()` | offline + online (both configs required) |
 | Streaming from a CDF-enabled `DeltaTableSource` | `StreamingMode()` | online only |
 
-Other batch `RollingWindow` aggregations are not materialized: `create_training_set` and `score_batch` compute them point-in-time from the source.
+Table-update triggers don't work on a materialized view or a foreign table: use `CronSchedule` for aggregation features on those. A `ColumnSelection` feature on a `DeltaTableSource` can't take a cron, so a `ColumnSelection` over a materialized view or a foreign table has no valid trigger. For an attribute column of one, keep the source and define `Last` over a lifetime `SlidingWindow(window_duration=None, slide_duration=timedelta(days=1))`, materialized with a `CronSchedule`. It returns the latest value as of the last slide boundary, so it lags the source by up to one slide: with a one-day slide, a value can be nearly a day old. Pick the slide from the attribute's freshness requirement. *(test observation)*
 
-A throwaway test materialization keeps running on its trigger until you delete it. Do not use `CronSchedule` for a test. Put the test in `try/finally`. In `finally`, delete the test's materialized features with `fe.delete_materialized_feature` (see [Delete a materialized feature](#delete-a-materialized-feature--reset-state)). The user's approval of the test plan covers this teardown.
+The offline and online configs need different destinations: the same `catalog_name`, `schema_name` and `table_name_prefix` in both is rejected. *(source: Feature Store backend)*
+
+Other batch `RollingWindow` aggregations are not materialized: `create_training_set` and `score_batch` compute them point-in-time from the source.
 
 ### Delete a materialized feature / reset state
 
 To tear down or reset a feature, **always `list_materialized_features(feature_name=...)` first, then delete what it returns, then `delete_feature`** — never delete the feature straight away. Listing first is harmless even when the feature was never materialized (it just returns empty), and it's the reliable path because a request to "delete a feature" is usually ambiguous about whether materializations exist. `list_materialized_features` takes a single feature's full name (keyword arg); to sweep many features, list features in a catalog/schema and call `list_materialized_features` on each. Which materialization to delete depends on the feature type: for aggregation features, including `SawtoothWindow`, delete the **offline** materialized feature (every paired online materialization, batch and streaming, is removed with it); `ColumnSelection` and `RollingWindow` streaming features are online-only, so delete the online one directly.
-
-**Ask the user before you run this loop.** Deleting a materialization drops its offline or online data, and `delete_feature` removes the feature definition for good. Show the features and materializations that `list_materialized_features` returns, and delete only what the user approves.
 
 ```python
 for name in feature_names:
@@ -362,7 +363,7 @@ predictions = fe.score_batch(
 
 ### 2. Online model serving (real-time predictions)
 
-Materialize the features to an **online store** (above), register the model in UC, then deploy it to a model serving endpoint. The endpoint looks up features from the online store automatically via lineage.
+Materialize the features to an **online store** (above), register the model in UC, then deploy it to a model serving endpoint. The endpoint looks up features from the online store automatically via lineage. The gates and the order of work are in [realtime-serving.md](realtime-serving.md).
 
 ```python
 from databricks.sdk.service.serving import EndpointCoreConfigInput, ServedEntityInput

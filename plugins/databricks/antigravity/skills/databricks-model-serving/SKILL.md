@@ -1,9 +1,9 @@
 ---
 name: databricks-model-serving
-description: "Databricks Model Serving endpoint lifecycle and ops. Use when asked to: CRUD serving endpoints (CLI or MLflow Deployments client); configure traffic routing for A/B / canary deploys and zero-downtime version swaps; retrieve OpenAPI schemas; inspect logs, metrics, or permissions; manage legacy AI Gateway rate limits (not Unity Gateway); discover Foundation Model API endpoints at runtime; integrate endpoints into Databricks Apps; or stream from off-platform clients (Vercel AI SDK v6, standalone Node.js). NOT for: Unity Gateway CRUD and management (databricks-unity-gateway), training, MLflow autologging, UC registration, custom PyFunc/ResponsesAgent authoring (databricks-ml-training); no-code document / data agents incl. legacy Knowledge Assistants & Supervisor Agents (databricks-genie-agents); MLflow evaluation (databricks-mlflow-evaluation)."
+description: "Databricks Model Serving endpoint lifecycle and ops. Use when asked to: serve a Feature Views model with automatic online feature lookup (see the databricks-ml-training real-time predictions section); CRUD serving endpoints (CLI or MLflow Deployments client); configure traffic routing for A/B / canary deploys and zero-downtime version swaps; retrieve OpenAPI schemas; inspect logs, metrics, or permissions; manage legacy AI Gateway rate limits (not Unity Gateway); discover Foundation Model API endpoints at runtime; integrate endpoints into Databricks Apps; or stream from off-platform clients (Vercel AI SDK v6, standalone Node.js). NOT for: Unity Gateway CRUD and management (databricks-unity-gateway), training, MLflow autologging, UC registration, custom PyFunc/ResponsesAgent authoring (databricks-ml-training); no-code document / data agents incl. legacy Knowledge Assistants & Supervisor Agents (databricks-genie-agents); MLflow evaluation (databricks-mlflow-evaluation)."
 compatibility: Requires databricks CLI (>= v0.294.0)
 metadata:
-  version: "0.4.0"
+  version: "0.6.0"
 parent: databricks-core
 ---
 
@@ -17,6 +17,25 @@ parent: databricks-core
 > service, or model provider service belongs to `databricks-unity-gateway`.
 
 Model Serving provides managed endpoints for serving LLMs, custom ML models, and external models as scalable REST APIs. Endpoints are identified by **name** (unique per workspace).
+
+## Serving a model that uses Feature Views (real-time ML)
+
+If the model was logged with `fe.log_model(training_set=...)`, the endpoint looks features up from the online feature store by entity key. Callers send only the keys, the timestamps and any request-time fields. Before you create the endpoint, these must hold:
+
+1. The online store is `AVAILABLE` (`databricks feature-store get-online-store <name>`).
+2. Every looked-up feature the model uses is materialized to that store (`RequestSource` features come from the request instead), and each feature's online table has finished syncing. Check each feature, not only the materialization job runs. A `StreamingMode` feature's online table isn't a synced table; check instead that it holds values committed within seconds of the source.
+3. Every model input is a Feature View feature, `RequestSource` features included. Requests carry the lookup keys and timestamps, but serving doesn't pass them to the model, so leave them out of its inputs (`exclude_columns`). Other inputs make the endpoint fail with `columns are missing`.
+
+Creating the endpoint before these hold fails with `Online feature store setup failed`. Fix the prerequisite, then `update-config`. Don't switch to a plain MLflow model that expects callers to send feature values.
+
+Endpoint facts for this path:
+
+- The endpoint reads the online store as its own per-deployment service principal, which needs `SELECT` on the online tables. Whoever creates the endpoint needs `SELECT` on the tables behind its features. If lookups fail after an online table is recreated, update the endpoint with a changed configuration, such as a new model version; an update that repeats the current configuration doesn't redeploy.
+- Route optimization can only be enabled when the endpoint is created, and a route-optimized endpoint needs an OAuth token with authorization details at its own URL; a PAT gets `401 Malformed token`, and an OAuth token without authorization details gets `Missing authorization details`. Use a standard endpoint unless the caller can do that exchange. Scale-to-zero isn't recommended for production.
+
+The end-to-end path (serving decisions, gates, recipes) is in the [databricks-ml-training real-time predictions section](../databricks-ml-training/SKILL.md#real-time-predictions) and [realtime-serving.md](../databricks-ml-training/references/realtime-serving.md).
+
+When waiting on an endpoint, stop on `config_update == "UPDATE_FAILED"` and read the served entity's `state.deployment_state_message`; a loop that waits only for `READY` spins forever on a failed update.
 
 ## Endpoint Types
 
@@ -258,5 +277,7 @@ For apps deployed **outside** Databricks Apps (Vercel, AWS, standalone Node.js) 
 | Endpoint stuck in `NOT_READY` | Wait up to 30 min for provisioned throughput. Check build logs: `build-logs <NAME> <ENTITY_NAME>` (get entity name from `get` output → `served_entities[].name`) |
 | `RESOURCE_DOES_NOT_EXIST` | Verify endpoint name with `list` |
 | Query returns 404 | Endpoint may still be provisioning; check `state.ready` via `get` |
+| `Online feature store setup failed` | Online store not `AVAILABLE`, or features not materialized yet. See [Serving a model that uses Feature Views](#serving-a-model-that-uses-feature-views-real-time-ml) |
+| Logs show `columns are missing: {...}` for a Feature Views model | The model takes inputs that aren't features. Retrain with the keys and timeseries columns in `exclude_columns`, so every model input is a feature (see [realtime-serving.md](../databricks-ml-training/references/realtime-serving.md#9-errors-and-fixes)) |
 | `RATE_LIMIT_EXCEEDED` (429) | AI Gateway rate limit; check `put-ai-gateway` config or retry after backoff |
 | Endpoint missing from the Serving UI after deploy | UI filter defaults to "Owned by me". Deploy jobs run as a service principal, so the endpoint is hidden until you switch to "All". `databricks serving-endpoints list` always shows it. |

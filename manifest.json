@@ -301,7 +301,7 @@
       "version": "0.1.0"
     },
     "databricks-lakehouse-mcp": {
-      "description": "Discover, connect to, or recover the hosted Databricks Lakehouse MCP (system.ai.lakehouse), then load its guidance for inspecting, editing, running, and reading results from Databricks notebooks. Use for notebook work in a Databricks workspace or when the user asks to set up the Lakehouse MCP.",
+      "description": "Discover, connect to, or recover the hosted Databricks Lakehouse MCP (system.ai.lakehouse), which provides tools for inspecting, editing, running, and reading results from Databricks notebooks. Use when the user asks to set up or troubleshoot the Lakehouse MCP, or needs it for notebook work in a Databricks workspace.",
       "files": [
         "SKILL.md",
         "agents/openai.yaml",
@@ -309,7 +309,7 @@
         "assets/databricks.svg"
       ],
       "repo_dir": "experimental",
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     "databricks-metric-views": {
       "description": "Unity Catalog metric views: define, create, query, and manage governed business metrics in YAML.",
@@ -328,7 +328,7 @@
       "version": "0.1.1"
     },
     "databricks-ml-training": {
-      "description": "Train ML models on Databricks. Use for: classification/regression/deep-learning (XGBoost, scikit-learn, LightGBM, PyTorch) with Optuna, @prod/@challenger aliases, batch scoring (spark_udf for plain...",
+      "description": "Train ML models on Databricks, and build real-time ML end to end. Use for: real-time / online predictions served from an endpoint (Feature Views -> online feature store -> Model Serving with automa...",
       "files": [
         "SKILL.md",
         "agents/openai.yaml",
@@ -337,10 +337,12 @@
         "references/custom-pyfunc.md",
         "references/feature-tables.md",
         "references/feature-views.md",
-        "references/genai-agents.md"
+        "references/genai-agents.md",
+        "references/realtime-errors.md",
+        "references/realtime-serving.md"
       ],
       "repo_dir": "skills",
-      "version": "0.2.0"
+      "version": "0.4.0"
     },
     "databricks-mlflow-evaluation": {
       "description": "MLflow GenAI evaluation and agent improvement on Databricks.",
@@ -412,7 +414,7 @@
         "references/off-platform-streaming.md"
       ],
       "repo_dir": "skills",
-      "version": "0.4.0"
+      "version": "0.6.0"
     },
     "databricks-pipelines": {
       "description": "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, and pipeline settings. Also covers continuous mode, run-as, p...",
@@ -521,7 +523,7 @@
         "references/writing-unit-tests/reference-spark-declarative-pipelines.md"
       ],
       "repo_dir": "skills",
-      "version": "0.4.0"
+      "version": "0.4.1"
     },
     "databricks-python-sdk": {
       "description": "Databricks development guidance including Python SDK, Databricks Connect, CLI, and REST API.",
@@ -762,7 +764,7 @@
       "version": "0.2.2"
     },
     "lakeflow-unstructured": {
-      "description": "Create, deploy, and update Document Intelligence workflow folders from existing Unity Catalog volume files or Delta tables. Use for local document-processing workflows with AI Function tasks and a handoff to Document Intelligence and Genie Code. Source ingestion and connector setup are outside scope.",
+      "description": "Create, deploy, and update document-processing workflows from existing Unity Catalog volume files or Delta tables using AI Function tasks. Source ingestion and connector setup are outside scope.",
       "files": [
         "SKILL.md",
         "agents/openai.yaml",
@@ -776,6 +778,7 @@
         "assets/workflow/udp_workflow.yaml",
         "references/deploy-and-open.md",
         "references/document-processing.md",
+        "references/feature_previews.md",
         "references/sync-edits.md",
         "references/workflow-folder.md"
       ],

@@ -62,7 +62,7 @@ Common Auto Loader Options
 
 - `cloudFiles.maxFilesPerTrigger` / `cloudFiles.maxBytesPerTrigger`: rate-limit per micro-batch. Auto-tuned dynamically in DBR 18.0+ — only set manually for older runtimes or specific SLAs.
 - `cloudFiles.maxFileAge`: TTL for the file-tracking state. Only relevant for high-volume streams (millions/hour). Tuning aggressively causes duplicates or missed files; default minimum is 14 days, recommended ≥90 days.
-- `cloudFiles.cleanSource` (DBR 16.4+): set to `MOVE` or `DELETE` to archive or delete files 30 days after processing. If the user did not request this setting, ask before enabling it. `DELETE` removes source files that the pipeline cannot restore. Don't enable when multiple streams consume the same directory.
+- `cloudFiles.cleanSource` (DBR 16.4+): set to `MOVE` or `DELETE` to archive/delete files 30 days after processing — useful for keeping directory listing fast and storage costs low. Don't enable when multiple streams consume the same directory.
 
 Directory Listing Options
 

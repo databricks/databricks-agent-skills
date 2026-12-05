@@ -30,7 +30,7 @@ The **Function** column links to the in-repo deep reference (full options, schem
 | [`ai_extract`](references/1-task-functions.md#ai_extract) | Entity / field extraction | `content STRING\|VARIANT`, `schema STRING` (JSON), `[options MAP]` | v2.1 `VARIANT` — `{response:{field:{value:…}}, error_message, metadata}` | ≤256 fields, ≤12 nesting levels | [↗](https://docs.databricks.com/sql/language-manual/functions/ai_extract) |
 | [`ai_fix_grammar`](references/1-task-functions.md#ai_fix_grammar) | Grammar correction | `content STRING` | `STRING` (corrected) | — | [↗](https://docs.databricks.com/sql/language-manual/functions/ai_fix_grammar) |
 | [`ai_gen`](references/1-task-functions.md#ai_gen) | Free-form generation | `prompt STRING` | `STRING` | — | [↗](https://docs.databricks.com/sql/language-manual/functions/ai_gen) |
-| [`ai_mask`](references/1-task-functions.md#ai_mask) | PII redaction | `content STRING`, `labels ARRAY<STRING>` | `STRING` (entities → `[MASKED]`) | — | [↗](https://docs.databricks.com/sql/language-manual/functions/ai_mask) |
+| [`ai_mask`](references/1-task-functions.md#ai_mask) | PII redaction | `content STRING`, `[classifiers ARRAY<STRING>]`, `options MAP` (v1: `content`, `labels ARRAY<STRING>`) | v2.0 `VARIANT` — `{response, metadata, error_message}`, values → `[NAME]`-style placeholders (v1: `STRING`, values → `[MASKED]`) | v2.0 is Beta; admin-enabled via Previews | [↗](https://docs.databricks.com/sql/language-manual/functions/ai_mask) |
 | [`ai_similarity`](references/1-task-functions.md#ai_similarity) | Semantic similarity | `expr1 STRING`, `expr2 STRING` | `FLOAT` (0.0–1.0) | — | [↗](https://docs.databricks.com/sql/language-manual/functions/ai_similarity) |
 | [`ai_summarize`](references/1-task-functions.md#ai_summarize) | Summarization | `content STRING`, `[max_words INT]` (0 = uncapped) | `STRING` | Public Preview; English-tuned | [↗](https://docs.databricks.com/sql/language-manual/functions/ai_summarize) |
 | [`ai_translate`](references/1-task-functions.md#ai_translate) | Translation | `content STRING`, `to_lang STRING` | `STRING` | Langs: en, fr, de, hi, it, pt, es, th | [↗](https://docs.databricks.com/sql/language-manual/functions/ai_translate) |
@@ -59,11 +59,17 @@ FROM raw_feedback;
 
 In **PySpark**, call any of these inside `expr(...)`: `df.withColumn("category", expr("ai_classify(content, '[\"a\",\"b\"]', map('version','2.1')):response[0].value::STRING"))` — and read extracted scalar fields via `selectExpr("col:response:field:value::STRING AS field")`.
 
-**PII redaction before storage** — `ai_mask(content, ARRAY(entity_types))` returns text with entities → `[MASKED]`.
+**PII redaction before storage** — prefer `ai_mask` version 2.0. It replaces each value with its classifier placeholder (`[NAME]`, `[EMAIL_ADDRESS]`) and returns a VARIANT: read the text from `:response` and keep `:error_message`, because a row that fails returns a null `response` instead of failing the query.
 
 ```sql
-SELECT ai_mask(message, array('person','email','phone','address')) AS message_safe FROM raw_messages;
+SELECT id, masked:response::STRING AS message_safe, masked:error_message::STRING AS mask_error
+FROM (
+  SELECT id, ai_mask(message, array('NAME','EMAIL_ADDRESS','PHONE_NUMBER','STREET_ADDRESS'), options => map('version','2.0')) AS masked
+  FROM raw_messages
+);
 ```
+
+Fall back to version 1.0 only if version 2.0 isn't available in the workspace: `ai_mask(message, array('person','email','phone','address'))` returns a `STRING` with every value → `[MASKED]`. See [versions, classifiers, and the fallback](references/1-task-functions.md#ai_mask).
 
 **Semantic matching / dedup** — `ai_similarity` returns 0–1; self-join and threshold:
 
@@ -165,6 +171,8 @@ Then enable CDF (`ALTER TABLE parsed_chunks SET TBLPROPERTIES (delta.enableChang
 | `ai_parse_document` not found | Requires DBR **17.3+**. Check cluster runtime. |
 | `ai_prep_search` not found | Requires DBR **18.2+** (serverless env v3+). |
 | `ai_decide` not found / unavailable | **Beta** — a workspace admin must enable it on the **Previews** page. Requires Databricks SQL (not SQL Classic) or DBR **15.4 LTS+**. |
+| `ai_mask version 2.0 is not enabled for this workspace` | Version 2.0 is **Beta** — a workspace admin enables it on the **Previews** page. Until then, use version 1.0: drop `options`, pass plain-language labels, and read the result as a `STRING`. |
+| `ai_mask` returns `[MASKED]` instead of `[NAME]`-style placeholders | The call ran version 1.0. Pass `options => map('version', '2.0')`; without it, classifier names are read as version 1.0 labels, with no error. |
 | `explode()` fails on a VARIANT | `explode` needs ARRAY — cast first: `explode(variant_get(prep, '$.document.contents', 'ARRAY<VARIANT>'))`. |
 | Embedding the wrong RAG column | Embed `chunk_to_embed` (context-enriched); return `chunk_to_retrieve` to the LLM. |
 | `ai_forecast` fails | Requires **Pro or Serverless** SQL warehouse — not available on Classic or Starter. |

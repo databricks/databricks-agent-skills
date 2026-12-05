@@ -172,7 +172,7 @@ definition change is needed.
 ## Changing a type incompatibly (narrowing, or STRING to INT)
 
 `ALTER COLUMN ... TYPE` can only widen. For an incompatible change, migrate the column in place
-instead of recommending a full refresh. Step 3 drops the old column and its data. If the user did not request that drop, ask before running it:
+instead of recommending a full refresh:
 
 ```sql
 -- 1. Add a column with the new type.
@@ -181,7 +181,7 @@ ALTER TABLE main.bronze.users ADD COLUMN user_id_new INT;
 -- 2. Backfill it from the old column.
 UPDATE main.bronze.users SET user_id_new = CAST(user_id AS INT);
 
--- 3. Drop the old column (after approval or an explicit request).
+-- 3. Drop the old column.
 ALTER TABLE main.bronze.users DROP COLUMN user_id;
 
 -- 4. Rename the new column into place.
