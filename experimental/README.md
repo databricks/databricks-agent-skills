@@ -43,11 +43,11 @@ See the root [README](../README.md) for details on the stable install path.
 
 ### Notebooks
 
-- **[databricks-lakehouse-mcp](databricks-lakehouse-mcp/SKILL.md)** - Connect to the hosted Lakehouse MCP (`system.ai.lakehouse`, private preview) and load its notebook workflow guidance. Access questions go to your Databricks account representative.
+- **[databricks-lakehouse-mcp](databricks-lakehouse-mcp/SKILL.md)** - Connect to the hosted Lakehouse MCP (`system.ai.lakehouse`, private preview) for notebook work. Access questions go to your Databricks account representative.
 
-### Document Intelligence
+### Document processing
 
-- **[lakeflow-unstructured](lakeflow-unstructured/SKILL.md)** - Create and deploy Document Intelligence workflow folders from existing volume files or Delta tables, with AI Function tasks and a UI handoff for evaluation and improvements. Source ingestion and connector setup are outside scope.
+- **[lakeflow-unstructured](lakeflow-unstructured/SKILL.md)** - Create and deploy document-processing workflows from existing volume files or Delta tables, with AI Function tasks. Source ingestion and connector setup are outside scope.
 
 ### 🔧 Data Engineering
 - **spark-python-data-source** - Python data sources for Spark (custom connectors)

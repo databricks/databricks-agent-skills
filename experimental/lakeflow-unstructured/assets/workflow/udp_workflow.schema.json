@@ -28,7 +28,7 @@
       "uniqueItems": true
     },
     "genie_code_thread_id": {
-      "description": "ID of the Genie Code chat that created the workflow. Written by Databricks.",
+      "description": "Conversation identifier, when present. Written by Databricks.",
       "type": "string"
     },
     "routers": {

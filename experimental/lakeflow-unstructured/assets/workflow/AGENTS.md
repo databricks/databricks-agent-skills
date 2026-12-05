@@ -20,8 +20,8 @@ resolved output tables, and any sample or ground truth locations.>
 
 | Date | Configuration or change | Evidence | Result |
 | --- | --- | --- | --- |
-| <YYYY-MM-DD> | <What was checked> | <Run/query ID or UI check> | <Observed outcome and remaining work> |
+| <YYYY-MM-DD> | <What was checked> | <Run or query ID> | <Observed outcome and remaining work> |
 
-## UI handoff
+## Quality follow-up
 
-<Workflow link, current quality questions, and what to continue in Genie Code.>
+<Current quality questions and next checks.>

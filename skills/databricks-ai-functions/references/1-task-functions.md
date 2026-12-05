@@ -247,11 +247,76 @@ df.withColumn(
 
 ## `ai_mask`
 
+Masks sensitive values in free text (support tickets, transcripts, extracted document text) so the rest of the text stays usable. The function has two versions. **Prefer version 2.0 in new code**, and fall back to version 1.0 only if version 2.0 isn't available in the workspace.
+
+| | Version 2.0 (Beta) | Version 1.0 |
+|---|---|---|
+| Call | `ai_mask(content [, classifiers], options => map('version', '2.0'))` | `ai_mask(content, labels)` |
+| What to mask | System classifier names, such as `'NAME'`, `'EMAIL_ADDRESS'` | Plain-language labels, such as `'person'`, `'email'` |
+| Replacement | The classifier placeholder, such as `[NAME]` | `[MASKED]` for every value |
+| Returns | `VARIANT` — `{response, metadata, error_message}` | `STRING` |
+| Detected by | A Databricks-built detection model | A chat model |
+
+**Always pass `options => map('version', '2.0')` for version 2.0.** A call without it runs version 1.0, which reads classifier names as labels and returns `[MASKED]` text, with no error.
+
+**Requires (v2.0):** **Beta** — a workspace admin enables it on the **Previews** page. Where it isn't enabled, a version 2.0 query fails as soon as it starts, with `ai_mask version 2.0 is not enabled for this workspace`. Rewrite it as version 1.0: drop the `options` argument, pass plain-language labels, and read the result as a string.
+
+### Version 2.0 (Beta)
+
+**Syntax:** `ai_mask(content [, classifiers], options => map('version', '2.0'))`
+- `content`: STRING — text to mask
+- `classifiers`: optional ARRAY\<STRING\> of classifier names, such as `array('NAME', 'EMAIL_ADDRESS')`. Omit it or pass `NULL` for the default set. Names are case-insensitive. An empty array or an unknown name fails the query.
+- `options`: MAP\<STRING, STRING\> — `version` must be `'2.0'`
+
+The default set covers common personal data, such as `NAME`, `EMAIL_ADDRESS`, `PHONE_NUMBER`, `STREET_ADDRESS`, `DATE_OF_BIRTH`, `US_SSN`, `CREDIT_CARD`, `IBAN_CODE`, and `IP_ADDRESS`. Other classifiers must be named explicitly, such as `MEDICAL_RECORD_NUMBER`, `HEALTH_DATA`, `UK_NINO`, or `IN_AADHAAR`. The [official `ai_mask` page](https://docs.databricks.com/sql/language-manual/functions/ai_mask) lists every supported classifier; use only names from that list, because an unknown name (error begins `Invalid ai_mask classifiers`) fails the query.
+
+Returns VARIANT `{"response": "[NAME] lives in New York. His email is [EMAIL_ADDRESS].", "metadata": {"version": "2.0"}, "error_message": null}`.
+
+- `response`: the masked text; read it with `result:response::STRING`. Several distinct values of one classifier in a row are numbered in order of first appearance (`[NAME_1]`, `[NAME_2]`); repeated identical text reuses its placeholder.
+- `error_message`: null on success. When a row fails, `response` is null, `error_message` describes the failure, and the query continues. A null `response` alone doesn't mean the text has no sensitive data, so check `error_message`.
+- SQL `NULL` or empty content returns a result whose `response` and `error_message` are both null, not a SQL `NULL`.
+- Both fields hold a JSON null inside the VARIANT, which SQL `IS NULL` and `COALESCE` don't recognize. Cast first: `result:response::STRING IS NULL`, `COALESCE(result:response::STRING, '')`, and `result:error_message::STRING IS NOT NULL` to find failed rows. `is_variant_null(result:response)` works too.
+
+```sql
+SELECT ai_mask(
+    'John Doe lives in New York. His email is john.doe@example.com.',
+    array('NAME', 'EMAIL_ADDRESS'),
+    options => map('version', '2.0')
+) AS result;
+-- {"response": "[NAME] lives in New York. His email is [EMAIL_ADDRESS].", "metadata": {"version": "2.0"}, "error_message": null}
+
+-- Default classifiers, read as columns. Filter with ordinary predicates first, then mask.
+WITH masked AS (
+    SELECT ticket_id, ai_mask(ticket_text, options => map('version', '2.0')) AS result
+    FROM support_tickets
+    WHERE created_at >= current_date() - INTERVAL 7 DAYS
+)
+SELECT ticket_id,
+       result:response::STRING      AS masked_text,
+       result:error_message::STRING AS mask_error
+FROM masked;
+```
+
+```python
+from pyspark.sql.functions import expr
+df = spark.table("customer_messages")
+(df.withColumn(
+        "masked",
+        expr("ai_mask(message_body, array('NAME', 'EMAIL_ADDRESS', 'PHONE_NUMBER'), options => map('version', '2.0'))")
+    )
+    .withColumn("message_safe", expr("masked:response::STRING"))
+    .withColumn("mask_error", expr("masked:error_message::STRING"))
+    .drop("message_body", "masked")
+    .write.format("delta").mode("append").saveAsTable("catalog.schema.messages_safe"))
+```
+
+### Version 1.0
+
 **Syntax:** `ai_mask(content, labels)`
 - `content`: STRING — text with sensitive data
 - `labels`: ARRAY\<STRING\> — entity types to redact
 
-Returns text with identified entities replaced by `[MASKED]`.
+Returns a STRING with identified entities replaced by `[MASKED]`. Returns NULL if content is NULL.
 
 Common label values: `'person'`, `'email'`, `'phone'`, `'address'`, `'ssn'`, `'credit_card'`
 
@@ -269,7 +334,7 @@ df = spark.table("customer_messages")
 df.withColumn(
     "message_safe",
     expr("ai_mask(message_body, array('person', 'email', 'phone'))")
-).write.format("delta").mode("append").saveAsTable("catalog.schema.messages_safe")
+).drop("message_body").write.format("delta").mode("append").saveAsTable("catalog.schema.messages_safe")
 ```
 
 ---

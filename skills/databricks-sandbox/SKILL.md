@@ -32,8 +32,6 @@ A sandbox's resource `name` is `sandboxes/<sandbox_id>`. `create_sandbox` takes 
 
 ## Lifecycle
 
-**Ask the user before you create a sandbox.** A running sandbox bills hourly until it stops, and `delete_sandbox` is permanent. Create one only after the user approves its name and inactivity timeout.
-
 Lifecycle calls return before the transition finishes (`create_sandbox` returns while `PENDING`, `stop_sandbox` while `STOPPING`), so poll `get_sandbox(name).status.state` and wait for the target state before depending on it.
 
 ```python

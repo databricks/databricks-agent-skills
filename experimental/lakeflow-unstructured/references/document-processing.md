@@ -89,7 +89,7 @@ Use `databricks-pipelines` for the routing pipeline and verify additions,
 updates, class changes, and removals. Record the routes in the manifest using
 the supplied schema. Add this branch only when the workload requires it.
 
-## Functional verification and UI handoff
+## Functional verification
 
 Before running native tasks, establish the number of files or rows in their
 configured source. A SQL `LIMIT` used in a preview does not limit a Job task's
@@ -100,8 +100,7 @@ Inspect task-level failures, function errors, row counts, raw responses, and
 projected values. Confirm missing fields stay empty, required source identity
 is preserved, and a repeat run behaves as intended. Record evidence in AGENTS.md.
 
-For extraction-quality evaluation, iterative improvements, and visual
-debugging, open the workflow in Document Intelligence and continue with Genie
-Code. Carry over the workflow's inputs, confirmed schema, sample locations,
-and outstanding quality questions. Functional execution checks do not replace
-quality evaluation.
+Functional execution checks do not establish extraction accuracy. Assess
+quality separately and carry forward the inputs, confirmed schema, sample
+locations, and outstanding quality questions. Refer to the maintained
+`databricks-ai-functions` guidance for extraction configuration.

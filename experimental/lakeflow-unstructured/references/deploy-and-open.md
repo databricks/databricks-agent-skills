@@ -1,10 +1,9 @@
-# Deploy and open in Document Intelligence
+# Deploy the workflow
 
-Use the current Databricks CLI and the user's selected workspace profile. The
-workspace needs Document Intelligence, deployment history, and the requested
-AI Function task types available. Use `databricks-core` for authentication and
-`databricks-dabs` for general bundle commands. Keep every command on the same
-profile and target.
+Use the current Databricks CLI and the user's selected workspace profile. Before
+authoring or deploying, complete [Feature previews](feature_previews.md). Use
+`databricks-core` for authentication and `databricks-dabs` for general bundle
+commands. Keep every command on the same profile and target.
 
 ## Configure the workspace folder
 
@@ -24,13 +23,14 @@ for example `/Workspace/Users/<user>/document_processing`. Keep workflow files
 in that folder, rather than directly in a home, Shared, or Repos parent folder.
 Use an ordinary workflow folder outside deployment-state directories.
 
-`workspace.file_path` is where a local bundle deploy publishes its files. The
-manifest and bundle must be published together there so the workflow page can
-associate its deployed resources. Keep the bundle's deployment state at its
-separate default root; do not set `workspace.root_path` to the workflow folder.
-The template explicitly includes the workflow metadata and Markdown in sync.
+`workspace.file_path` is where a local bundle deploy publishes its files. Keep
+the manifest and bundle together there, and keep the bundle's deployment state
+at its separate default root; do not set `workspace.root_path` to the workflow
+folder. The template explicitly includes the workflow metadata and Markdown in
+sync.
 
-Enable deployment history before the first deploy and keep it enabled. For an
+Enable the bundle's deployment history setting before the first deploy and keep
+it enabled. It records deployment metadata for auditable deployments. For an
 existing deployment, preserve its deployment-history configuration; if it was
 created without history, agree on a migration before creating a replacement.
 
@@ -87,7 +87,8 @@ databricks bundle summary --target dev --profile <profile> --output json
 databricks workspace get-status "<workflow_workspace_path>" --profile <profile> --output json
 ```
 
-Record the returned Job ID, folder object ID, and URLs. Read the Job back with
+Record the returned Job ID, folder object ID, resource URLs, and output-table
+locations. Read the Job back with
 `databricks jobs get <job_id> --profile <profile> --output json` and verify its
 tasks, dependencies, source, output destination, and extraction schema.
 After verifying the published files and deployed settings, save the local
@@ -97,24 +98,15 @@ A folder can also be published before deployment when the user asks to save
 only its design. Use Workspace file operations from the CLI, preserving file
 names and extensions, and report that resources have not been deployed.
 
-## Open and verify the workflow
+## Verify the CLI deployment
 
-Use the selected profile's workspace URL and the folder's returned `object_id`
-to build the workflow link:
-
-```text
-<workspace-url>/ingestion/document-intelligence/workflows/<folder-object-id>
-```
-
-Open it in the user's browser when available, or provide the link and ask the
-user to verify the page. The workflow should also appear under **Data Ingestion
-> Document Intelligence** after the workspace search index refreshes.
-
-Check both the title/specification and the deployed Job/target association. Use
-`bundle summary` to confirm the resource links agree with the workflow page.
-If the page does not show the deployment, verify the workspace's deployment
-history availability, the bundle's history setting, and the published folder
-path. Report a pending UI check separately from a successful CLI deployment.
+Use `bundle summary`, `workspace get-status`, and the Job read-back to verify
+the folder identity, bundle-managed resources, and selected target. Export and
+compare the published files, including the manifest, as described in
+[Synchronize workflow edits](sync-edits.md). If the checks disagree, verify
+the workspace's deployment-history preview, the bundle's history setting, and
+the published folder path. Report incomplete CLI verification separately from
+a successful deployment.
 
 ## Run and inspect when authorized
 
@@ -134,10 +126,10 @@ that key changes. Provide the returned run link. Check task states and their
 output tables before reporting execution success. Record validation results
 and actual table names in the workflow files and deploy their updates.
 
-For evaluation, improving extraction quality, and visual debugging, direct the
-user to the workflow page and Genie Code. Include a short handoff describing
-the current schema, input and output locations, test evidence, and next quality
-questions.
+Distinguish functional results from extraction quality in the handoff. Include
+the current schema, input and output locations, test evidence, and outstanding
+quality questions. Refer to the maintained `databricks-ai-functions` guidance
+for extraction configuration.
 
 ## Production promotion
 

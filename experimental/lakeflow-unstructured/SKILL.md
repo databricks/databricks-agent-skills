@@ -1,7 +1,7 @@
 ---
 name: lakeflow-unstructured
-description: "Create, deploy, and update Document Intelligence workflow folders from existing Unity Catalog volume files or Delta tables. Use for local document-processing workflows with AI Function tasks and a handoff to Document Intelligence and Genie Code. Source ingestion and connector setup are outside scope."
-compatibility: Requires a current Databricks CLI and a workspace with Document Intelligence, deployment history, and AI Function tasks available.
+description: "Create, deploy, and update document-processing workflows from existing Unity Catalog volume files or Delta tables using AI Function tasks. Source ingestion and connector setup are outside scope."
+compatibility: Requires a current Databricks CLI and the Lakeflow AI Function Task, File type, and Deployment history workspace previews, plus suitable compute and access.
 metadata:
   version: "0.0.1"
 parent: databricks-core
@@ -9,13 +9,14 @@ parent: databricks-core
 
 # Lakeflow Unstructured
 
-Create a local workflow folder that deploys a Lakeflow Job and opens in **Data
-Ingestion > Document Intelligence**. Start with files already in a Unity Catalog
-volume or content already in a Delta table. A volume can feed Document Parsing
-directly; it does not need a new ingestion pipeline or bronze table.
+Create a local workflow folder that deploys a Lakeflow Job. Start with files
+already in a Unity Catalog volume or content already in a Delta table. A volume
+can feed Document Parsing directly; it does not need a new ingestion pipeline or
+bronze table.
 
-This skill is experimental. Use the UI and Genie Code for evaluation, improving
-extraction quality, and visual debugging.
+This skill is experimental. Functional checks do not establish extraction
+accuracy; assess quality separately. Use the maintained `databricks-ai-functions`
+guidance for extraction configuration.
 
 ## Companion skills
 
@@ -68,21 +69,25 @@ dumps, credential files, or authentication output containing token values.
    rules and handling of missing values with the user. Resolve the output
    catalog/schema as the design takes shape. Show the task chain and the planned
    input/output tables before configuring deployment.
-3. **Author the workflow folder.** Read
+3. **Check workspace prerequisites.** Before creating sample tables or workflow
+   assets, or deploying, read and follow
+   [Feature previews](references/feature_previews.md). Check all three previews
+   in the selected workspace; continue planning if they cannot be verified.
+4. **Author the workflow folder.** After the prerequisite check passes, read
    [Workflow folder](references/workflow-folder.md). Start from the bundled
    assets, write the current design to SPEC.md, and keep decisions and validation
    evidence current as the workflow changes. A plan-only request creates no
    workspace resources.
-4. **Validate and deploy.** Read
-   [Deploy and open](references/deploy-and-open.md). Validate the bundle and
+5. **Validate and deploy.** Read
+   [Deploy the workflow](references/deploy-and-open.md). Validate the bundle and
    deploy the authorized development target. Publish the workflow files to the
    same workspace folder recorded by the deployment, with deployment history
    enabled from the first deploy.
-5. **Verify and hand off.** Verify the deployed Job's settings and the workflow
-   page's deployment association. When a test run is authorized, state how much
-   input it will process, inspect task outputs and errors, and record the result.
-   Return the workflow and Job links. Offer the UI/Genie Code handoff for
-   evaluation and improvements before production use.
+6. **Verify and hand off.** Verify the published files and deployed Job's
+   settings. When a test run is authorized, state how much input it will process,
+   inspect task outputs and errors, and record the result. Return the workspace
+   folder, Job, run, and output-table locations as applicable. Report extraction
+   quality separately from functional results.
 
 Honor authorization already given. Obtain missing design decisions before
 implementing them, and get approval for production deployment, scheduling, or
@@ -96,8 +101,7 @@ replacing existing data or resources.
 - Keep source ingestion outside this workflow: reuse existing connections and
   sources. If documents are not yet accessible in a volume or table, explain the
   required starting point rather than creating connectors or ingestion pipelines.
-- Perform functional checks on schemas, outputs, errors, and repeat runs. Run
-  quality evaluations, hill climbing, and visual debugging in Document
-  Intelligence with Genie Code.
+- Perform functional checks on schemas, outputs, errors, and repeat runs.
+  Extraction accuracy requires separate quality evaluation.
 - Report authoring, deployment, execution, and quality verification separately.
   A successful deploy does not establish extraction accuracy.
