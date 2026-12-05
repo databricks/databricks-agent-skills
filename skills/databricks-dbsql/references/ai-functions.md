@@ -507,6 +507,10 @@ FROM catalog.schema.user_comments;
 
 Mask specified entity types in text (PII redaction).
 
+For new code, prefer version 2.0: pass system classifier names and `options => map('version', '2.0')`, and read the masked text from the returned VARIANT's `response` field. See [the version 2.0 contract, classifiers, and examples](../../databricks-ai-functions/references/1-task-functions.md#ai_mask).
+
+**Version 1.0 — the fallback where version 2.0 isn't available:** The examples below document the ARRAY of plain-language labels and the STRING output of version 1.0, which also runs when no version is passed.
+
 ```sql
 ai_mask(content, labels)
 ```

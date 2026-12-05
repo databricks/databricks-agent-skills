@@ -1,6 +1,15 @@
 # Feature Tables
 
-Use this workflow only when the user explicitly asks for feature tables or `FeatureLookup`. For new feature engineering, use [Feature Views](feature-views.md). In a project that already has feature tables, keep the tables and add new features as Feature Views over them (see [Feature Views over existing feature tables](#feature-views-over-existing-feature-tables)).
+> **Building new features? Use Feature Views, not this file.** "We use Feature Store" means Feature Views. This file covers users who explicitly ask for feature tables or `FeatureLookup`, feature tables that already exist, and features that must be Delta Shared or published to a third-party online store (DynamoDB, Cosmos DB), which Feature Views can't do. Each feature-table call below has a Feature Views equivalent, listed with a worked example in [Batch scoring with Feature Store](../SKILL.md#batch-scoring-with-feature-store):
+>
+> | Feature-table API | Feature Views |
+> |---|---|
+> | `create_table` / `write_table` with computed features | `fe.create_feature(...)` over the source table; no table to write |
+> | `FeatureLookup(...)` | the `Feature` objects `fe.create_feature` returns |
+> | `create_training_set(feature_lookups=[...])` | `create_training_set(features=[...])` |
+> | `publish_table` | `materialize_features` |
+
+In a project that already has feature tables, keep the tables and add new features as Feature Views over them (see [Feature Views over existing feature tables](#feature-views-over-existing-feature-tables)).
 
 Docs: [Feature tables in Unity Catalog](https://docs.databricks.com/machine-learning/feature-store/uc/feature-tables-uc) · [Point-in-time lookups](https://docs.databricks.com/machine-learning/feature-store/time-series)
 
@@ -110,15 +119,15 @@ predictions_df = fe.score_batch(model_uri="models:/main.ny.high_fare_model/1", d
 
 Model serving endpoints look features up from an online store (backed by Lakebase). `CONTINUOUS` and `TRIGGERED` publish modes need change data feed on the source table and a non-null primary key; `SNAPSHOT` does not.
 
-Creating an online store provisions a Lakebase-backed resource that bills while it exists. If `get_online_store` returns `None`, ask the user before you create one, and use the name and capacity they approve.
-
 ```python
 spark.sql("ALTER TABLE main.ny.zip_features SET TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true')")
 
 # Store names are DNS-compliant: letters, digits, and hyphens, no underscores.
 # get_online_store returns None (it does not raise) when the store is missing.
+# Reuse a suitable store: list them first, and ask the user which to use if several fit.
+stores = fe.list_online_stores()
 store = fe.get_online_store(name="ny-online-store")
-if store is None:
+if store is None:   # create only when no suitable store exists
     fe.create_online_store(name="ny-online-store", capacity="CU_1")
 # publish once fe.get_online_store(name="ny-online-store").state is AVAILABLE
 
@@ -131,6 +140,8 @@ fe.publish_table(
 ```
 
 Once published, a model logged with `fe.log_model` looks its features up when it is served; for endpoint lifecycle see [databricks-model-serving](../../databricks-model-serving/SKILL.md).
+
+A model built on Feature Views doesn't look up a published table. Serve the table's columns through Feature Views over it (below), materialized with `materialize_features`. *(test observation: after `publish_table`, the endpoint failed with `Online feature store setup failed`)*
 
 ## Feature Views over existing feature tables
 

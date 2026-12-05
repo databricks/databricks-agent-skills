@@ -4,8 +4,9 @@
 
 - Input: <Existing volume directory or input table.>
 - Outputs: <Resolved output tables and their purpose.>
-- Workflow: <Document Intelligence link.>
+- Workspace folder: <Published folder path.>
 - Job: <Deployed Job link.>
 
-See [SPEC.md](SPEC.md) for the current requirements and design. Continue in
-Document Intelligence with Genie Code for evaluation and extraction improvements.
+See [SPEC.md](SPEC.md) for the current requirements and design. Assess
+extraction quality separately from functional checks. Refer to the maintained
+`databricks-ai-functions` guidance for extraction configuration.

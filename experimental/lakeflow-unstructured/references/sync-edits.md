@@ -1,17 +1,16 @@
 # Synchronize workflow edits
 
 Local files and the workspace folder are copies of the same workflow. A bundle
-deploy publishes local files and resource definitions. Edits made in Document
-Intelligence, Genie Code, or the Job editor need to be reconciled before the
-next local deployment. Use workspace file and resource APIs through the CLI to
-inspect them; a browser session is not required for this comparison.
+deploy publishes local files and resource definitions. Workspace file or Job
+editor changes need to be reconciled before the next local deployment. Use
+workspace file and resource APIs through the CLI to inspect them.
 
 ## When to check
 
 | Event | Check |
 | --- | --- |
 | Reopen an existing workflow | Compare local files, workspace files, and deployed settings before editing. |
-| Return from UI or Genie Code work | Retrieve the current files and settings before continuing locally. |
+| Return from workspace or Job editor changes | Retrieve the current files and settings before continuing locally. |
 | Immediately before every deployment | Repeat the comparison to catch intervening edits, then review the deployment plan. |
 | Before an authorized run | Check the deployed configuration and workspace source files against the design the user intends to run. |
 | After deployment | Verify the published files and read back resource settings before recording synchronization. |
@@ -48,8 +47,7 @@ Include the manifest, bundle and included resource YAML, SPEC.md, AGENTS.md,
 README.md, and source files used by the workflow. Review added, deleted, and
 renamed files as well as changed content. Notebook exports can add language
 extensions; map them to the source paths referenced by the bundle before
-comparing. Preserve workflow files added in the UI when they are part of the
-accepted design.
+comparing. Preserve workspace files that are part of the accepted design.
 
 ## Compare with the last synchronized baseline
 
@@ -85,14 +83,15 @@ deployment-resolved IDs into source references. Preserve local variables and
 target-specific configuration, applying accepted changes to the correct
 variable or target override so an older local override does not mask them.
 
-For example, if Genie Code adds an extraction field while the local project
-changes its description, merge both changes when compatible. If both sides
-change that field's type differently, present the conflict before deployment.
+For example, if a workspace edit adds an extraction field while the local
+project changes its description, merge both changes when compatible. If both
+sides change that field's type differently, present the conflict before
+deployment.
 
 ## Validate, publish, and record
 
 Update SPEC.md and AGENTS.md to reflect accepted changes, then follow
-[Deploy and open](deploy-and-open.md) to validate, plan, and deploy within the
+[Deploy the workflow](deploy-and-open.md) to validate, plan, and deploy within the
 authorized scope. Review resource replacements and output destinations before
 publishing. Immediately before deploy, recheck files and settings that may have
 changed during reconciliation. Coordinate with anyone actively editing the

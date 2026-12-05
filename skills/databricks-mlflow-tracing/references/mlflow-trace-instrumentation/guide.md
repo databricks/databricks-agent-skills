@@ -19,7 +19,7 @@ For OSS or SageMaker, keep the configured backend and proceed to Step 2.
 
 - Read [UC setup](references/databricks.md) **before editing**; validate auth/workspace.
 - Reuse the explicit destination; otherwise resolve schema choice before provisioning.
-- Select the warehouse as in [UC setup](references/databricks.md#select-a-sql-warehouse). Default to UC; legacy storage requires an explicit request.
+- Discover an accessible warehouse automatically. Default to UC; legacy storage requires an explicit request.
 
 ## Step 2: Enable framework tracing
 

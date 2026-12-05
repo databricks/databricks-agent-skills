@@ -41,12 +41,12 @@ extraction-quality evaluation.>
 ## Deployment
 
 <Workspace/profile, local folder, published workspace folder, bundle target,
-run identity, and Job/workflow links. A schedule only when requested.>
+run identity, and Job link. A schedule only when requested.>
 
-## Quality review in the UI
+## Quality review
 
-<Sample or ground truth locations, fields needing evaluation, and questions to
-continue with Genie Code in Document Intelligence.>
+<Sample or ground truth locations, fields needing evaluation, and outstanding
+quality questions.>
 
 ## Decisions and open questions
 
