@@ -125,7 +125,6 @@ Pipelines publish to the default catalog/schema in their settings.
 
 - Dry run is a faster way to confirm the correctness of the pipeline code
 - Full refresh is the most expensive and dangerous option and can lead to data loss; use it only when really necessary, and always as a follow-up the user must explicitly select.
-- **Terminology**: Never say "run a dry run" — the phrase is redundant. Say "do a dry run" or "start a dry run" instead.
 - To perform a rewind pipeline operation, first read [rewind-pipeline](references/rewind-pipeline.md).
 - To refresh or reset-and-refresh a single flow of a table (rather than the whole table), first read [flow-reset-refresh](references/flow-reset-refresh.md). Resetting a flow cannot be undone; like a full refresh, the user must explicitly select it.
 
