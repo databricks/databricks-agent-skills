@@ -36,11 +36,11 @@ parent skill's [genie.md](../../databricks-apps/references/appkit/genie.md). (Mu
 `useGenieChat` messages carry attachments with the generated query (exact shape is versioned — see
 `npx @databricks/appkit docs ./docs/plugins/genie.md`, the "useGenieChat hook" section). Render the SQL inspectably:
 ```tsx
-const lastSql = useMemo(() => {
+const lastSql = (() => {
   for (const m of [...messages].reverse())
     for (const a of m.attachments ?? []) if (a.query) return a.query;
   return null;
-}, [messages]);
+})();
 
 {lastSql && (
   <Card>

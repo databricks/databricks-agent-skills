@@ -38,7 +38,7 @@ Use this path when a caller needs a prediction for each request: an app, service
 
 **Critical path**
 
-1. Choose the online store. Reuse a suitable existing store, ask the user when more than one fits, and create one only when none does. Start it first, because it provisions while you work.
+1. Choose the online store. Reuse a suitable existing store, and ask the user when more than one fits. If none fits, ask the user before you create one, because it bills while it exists, and use the name and capacity they approve. Start it first, because it provisions while you work.
 2. Build the spine (keys, prediction time, label) and pass its gates.
 3. Register the features and materialize them right away. The materialization jobs run in the background for minutes.
 4. Train and log with `fe.log_model` while materialization runs.

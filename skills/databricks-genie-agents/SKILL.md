@@ -10,7 +10,7 @@ metadata:
 
 A Genie Agent is a **curated agent scoped to one business area**: its tables / Metric Views, documents (UC volumes), sample questions, and instructions. It answers by writing SQL on a warehouse and, in Agent mode, by searching its documents, so one turn can combine SQL results and cited files. Distinct from **Genie One** (`databricks-data-discovery`), which answers across your data without a curated Agent.
 
-> **Replaces Knowledge Assistant and Supervisor Agent for docs + data.** Both are [legacy](https://docs.databricks.com/generative-ai/agent-bricks/knowledge-assistant) (*"For new low-code agents over your documents and data, use Genie Agents"*). Document Q&A (was a KA) = an Agent with a volume: no endpoint, no sync. Routing between data and docs (was a Supervisor over Genie + KA) = one Agent with tables + a volume. See [Documents](references/create-genie-agent.md#documents-uc-volumes). An Agent can also attach Databricks-provided MCP connectors (Google Drive, Microsoft 365, Slack, Jira/Confluence, GitHub, ...; [Beta](https://docs.databricks.com/genie-agents/external-tools), set up in the UI, Agent mode only). Custom MCP servers, UC functions, or other endpoints aren't supported; build a code agent (`databricks-ml-training`). To maintain an existing KA / Supervisor: [legacy-ka-supervisor.md](references/legacy-ka-supervisor.md).
+> **Replaces Knowledge Assistant and Supervisor Agent for docs + data.** Both are [legacy](https://docs.databricks.com/agents/agent-bricks/knowledge-assistant) (*"For new low-code agents over your documents and data, use Genie Agents"*). Document Q&A (was a KA) = an Agent with a volume: no endpoint, no sync. Routing between data and docs (was a Supervisor over Genie + KA) = one Agent with tables + a volume. See [Documents](references/create-genie-agent.md#documents-uc-volumes). An Agent can also attach [MCP tools](https://docs.databricks.com/genie-agents/external-tools) in the UI (Sources tab; Agent mode only, up to 10 per Agent, not for service principals): Databricks-provided connectors (Google Drive, Gmail, Microsoft 365, Atlassian (Jira, Confluence), Slack, GitHub, ...) and external MCP servers registered in Unity Gateway. The Agent mode API uses them too ([tool approvals](references/query-genie-agent.md#mcp-tool-approvals-and-sign-in-prompts)). UC functions (scalar or table-valued) attach as SQL functions ([Agent Surfaces](references/create-genie-agent.md#agent-surfaces)). Other endpoints aren't supported; build a code agent (`databricks-ml-training`). To maintain an existing KA / Supervisor: [legacy-ka-supervisor.md](references/legacy-ka-supervisor.md).
 
 ## Genie Agent Lifecycle
 
@@ -27,6 +27,8 @@ A Genie Agent is a **curated agent scoped to one business area**: its tables / M
 Typical flow: **create → query/validate → improve** (diagnose / benchmark / fix, as needed).
 
 ## Commands
+
+Get the user's approval before `create-space` or `update-space`. Show the `serialized_space`, the warehouse, and the target path. One approval can cover a listed batch, such as the spaces in a migration.
 
 An Agent is defined by a **`serialized_space`** JSON object (sources, sample questions, per-column context, instructions), kept in a local `genie_agent.json` and passed to the CLI. Core commands below; the lifecycle table points to the full workflow, payload schema, and flags.
 
