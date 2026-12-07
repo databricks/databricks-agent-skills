@@ -21,14 +21,12 @@ This flow is a **wizard**: at any moment there is **only one question** from you
 ## Prerequisites (do not skip)
 
 1. **Pipeline identified**: the pipeline the user has open, or the one they name. If it is unclear which pipeline, ask the user and stop.
-2. **Rewind enabled on the pipeline** (check via `readPipelineDetails`):
+2. **Pipeline eligible for rewind** (check via `readPipelineDetails`):
+   - `spec.serverless` is `true` (rewind runs only on serverless compute).
    - `spec.channel` is **`PREVIEW`**.
    - `spec.configuration` includes `pipelines.rewind.betaEnabled` = `"true"`.
 
-If not enabled, explain the pipeline is **not eligible for rewind** and call out exactly what is missing:
-
-- Missing config key `pipelines.rewind.betaEnabled = "true"`.
-- Channel is not `PREVIEW`.
+If any is unmet, explain the pipeline is **not eligible for rewind** and call out exactly what is missing.
 
 Do **not** proactively suggest changing settings. Only update the pipeline settings if the user explicitly asks to enable rewind after understanding the impact. Enabling rewind is a **one-way** change and **cannot be reverted**.
 
@@ -47,7 +45,7 @@ Do **not** proactively suggest changing settings. Only update the pipeline setti
 
 ### A. Verify prerequisites
 
-Call `readPipelineDetails`. If channel or rewind config is wrong, explain the pipeline is currently not eligible for rewind and what is missing. Stop there unless the user explicitly asks to enable rewind; if they do, confirm they accept that this is a one-way change and cannot be reverted, then use `editPipelineSettings` and re-read details.
+Call `readPipelineDetails`. If a prerequisite is unmet, explain the pipeline is currently not eligible for rewind and what is missing. Stop there unless the user explicitly asks to enable rewind; if they do, confirm they accept that this is a one-way change and cannot be reverted, then use `editPipelineSettings` and re-read details.
 
 ### B. Fetch and present rewind points
 
