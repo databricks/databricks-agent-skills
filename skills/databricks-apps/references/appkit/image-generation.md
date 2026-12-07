@@ -27,25 +27,6 @@ databricks serving-endpoints list --profile <PROFILE> \
 - **OpenAI**: use a GPT model endpoint such as `databricks-gpt-5`. The model calls the Responses `image_generation` tool itself, so there is no separate "image endpoint". The same endpoint both generates and edits.
 - **Gemini**: use an endpoint whose name ends in `-image`, e.g. `databricks-gemini-3-pro-image` (highest fidelity) or `databricks-gemini-3-1-flash-image` (faster). These have `task: llm/v1/chat`, and they both generate and edit. Non-`-image` Gemini chat models do not return images.
 
-Smoke-test an endpoint before wiring it up. GPT-5 image calls often run past the CLI's 60s inactivity timeout, so call the Responses API with `curl` and a CLI-issued token. `output_format: "jpeg"` keeps the response under the size limit (see section 2):
-
-```bash
-# OpenAI Responses API
-HOST=$(databricks auth describe --profile <PROFILE> -o json | jq -r .details.host)
-TOKEN=$(databricks auth token --profile <PROFILE> | jq -r .access_token)
-curl -s --max-time 300 "$HOST/serving-endpoints/responses" \
-  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"model":"databricks-gpt-5","input":"a red bicycle","tools":[{"type":"image_generation","quality":"low","output_format":"jpeg"}]}' \
-  | jq -r '.output[].type'
-
-# Gemini image model (chat completions)
-databricks api post /serving-endpoints/databricks-gemini-3-1-flash-image/invocations --profile <PROFILE> \
-  --json '{"messages":[{"role":"user","content":"a red bicycle"}]}' \
-  | jq -r '.choices[0].message.content[].type'
-```
-
-The OpenAI call should list an `image_generation_call` item. The Gemini call should print `image_url`.
-
 ## 2. Generate from a text prompt
 
 **OpenAI — Responses API.** Unlike chat completions, the request uses `input` (a string or structured input) instead of `messages`, and `image_generation` is passed as a **tool**. Tool-level options tune the image:

@@ -26,8 +26,7 @@ FROM STREAM read_kafka(
   bootstrapServers => '${kafka_brokers}',
   subscribe => 'events-topic',
   serviceCredential => '${kafka_credential}',
-  startingOffsets => 'earliest',    -- Use 'latest' to skip historical data
-  failOnDataLoss => 'false'
+  startingOffsets => 'earliest'     -- Use 'latest' to skip historical data
 );
 ```
 
@@ -72,7 +71,7 @@ serviceCredential => '${kafka_credential}'
 | `startingOffsets`                             | Where to start reading (`earliest` recommended; Spark streaming default is `latest`) | `'earliest'`, `'latest'` |
 | `startingOffsetsByTimestamp`                  | Per-partition starting timestamps in ms as JSON                         | `'{"topicA":{"0":1620000000000}}'`    |
 | `endingOffsets`                               | Stopping point for batch reads only (default: `latest`)                 | `'latest'` or JSON offset string      |
-| `failOnDataLoss`                              | Fail the query when data may be lost, e.g. offsets removed by retention (default: `true`); `'false'` keeps running and skips the lost data | `'false'`                             |
+| `failOnDataLoss`                              | Fail the query when data may be lost, e.g. offsets removed by retention (default: `true`); `'false'` keeps running and skips the lost data | `'true'` (default; `'false'` only if the user agrees to skip lost data) |
 | `maxOffsetsPerTrigger`                        | Max offsets processed per trigger — primary throughput control knob     | `'100000'`                            |
 | `minOffsetsPerTrigger`                        | Min offsets required before a trigger fires                             | `'1000'`                              |
 | `maxTriggerDelay`                             | Max time to wait before firing a trigger (default: `15m`)               | `'5m'`                                |

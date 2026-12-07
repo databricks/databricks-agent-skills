@@ -77,13 +77,13 @@ succeeded. Start the call with `databricks air` itself: put the profile in
 `-p <profile>` rather than an environment-variable prefix, and use paths
 instead of a `cd ... &&` prefix.
 
-To stop the prompts, the user can allow `databricks air` commands once, for
-example in Claude Code's `.claude/settings.json`:
+To stop prompts for read-only commands, the user can allow them once, for
+example in Claude Code's `.claude/settings.json`. These rules cover `get`, `list`, `logs`, and `pools list` / `pools get` only, so `run` and `cancel` still prompt:
 
 ```json
 {
   "permissions": {
-    "allow": ["Bash(databricks air *)"]
+    "allow": ["Bash(databricks air get *)", "Bash(databricks air list *)", "Bash(databricks air logs *)", "Bash(databricks air pools list *)", "Bash(databricks air pools get *)"]
   }
 }
 ```
@@ -471,10 +471,9 @@ including the stable `--idempotency-key` from step 5.
    message to the user and fix the YAML. Other failures are infra/auth and
    should bubble up.
 
-5. **Submit.** Use a stable `--idempotency-key` so an accidental re-run does not
+5. **Submit.** Before the submit, show the GPU type, GPU count, and node count it bills for, and ask the user to approve it. Use a stable `--idempotency-key` so an accidental re-run does not
    double-submit (compose it from `<user>-<experiment>-<YYYYMMDD>-v<N>` and bump
-   `vN` on each resubmit; avoid dynamic subexpressions like `$(uuidgen)` so the
-   command stays auto-approvable). If you want to wait for the run to finish or
+   `vN` on each resubmit; avoid dynamic subexpressions like `$(uuidgen)`: they give each call a new key, so a re-run submits a second job). If you want to wait for the run to finish or
    stream live progress, add `--watch`:
    ```bash
    databricks air run --file workload.yaml --watch \
