@@ -103,7 +103,7 @@ import { sql } from "@databricks/appkit-ui/js";
 
 // ✅ These exist:
 sql.string(value)      // For STRING parameters
-sql.number(value)      // For NUMERIC parameters (INT, BIGINT, DOUBLE, DECIMAL)
+sql.number(value)      // Infers the numeric type; sql.int, sql.bigint, sql.float, sql.double, and sql.numeric pin it
 sql.boolean(value)     // For BOOLEAN parameters
 sql.date(value)        // For DATE parameters (YYYY-MM-DD format)
 sql.timestamp(value)   // For TIMESTAMP parameters
@@ -112,8 +112,6 @@ sql.binary(value)      // For BINARY (returns hex string, use UNHEX() in SQL)
 // ❌ These DO NOT exist:
 // sql.null()     - use sentinel values instead
 // sql.array()    - use comma-separated sql.string() and split in SQL
-// sql.int()      - use sql.number()
-// sql.float()    - use sql.number()
 ```
 
 **For nullable string parameters**, use sentinel values or empty strings. **For nullable date parameters**, use sentinel dates only (empty strings cause validation errors) — see "Optional Date Parameters" section below.

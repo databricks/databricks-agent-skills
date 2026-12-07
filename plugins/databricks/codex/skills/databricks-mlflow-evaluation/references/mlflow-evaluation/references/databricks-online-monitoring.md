@@ -4,7 +4,7 @@ Apply registered scorers to a sample of production traces on Databricks. Set up 
 
 ## Configure
 
-1. Confirm the experiment, workspace/profile, scorer owner, expected traffic, and a SQL warehouse for Databricks monitoring. Discover a usable warehouse through the authenticated workspace; ask the user only if none is available. Set `MLFLOW_TRACING_SQL_WAREHOUSE_ID` when the installed setup requires it. Confirm warehouse access before registration.
+1. Confirm the experiment, workspace/profile, scorer owner, expected traffic, and a SQL warehouse for Databricks monitoring. Ask the user which warehouse to use before you set it, because monitoring queries run on it and cost compute. Set `MLFLOW_TRACING_SQL_WAREHOUSE_ID` when the installed setup requires it. Confirm warehouse access before registration.
 2. Run each scorer on a small, representative trace set. Check quality, latency, cost, and serialization. Built-ins and deterministic checks can often sample more traffic than expensive LLM judges. For custom scorers, verify imports and type annotations serialize in the target environment.
 3. Register the scorer to the intended experiment, then **start** it with an explicit sampling configuration. Registration alone does not begin online scoring. Use `mlflow.genai.scorers`' installed `ScorerSamplingConfig` and scorer lifecycle methods; inspect signatures and current docs before running because they change across versions.
 4. Emit a test trace, wait for asynchronous scoring, and confirm an assessment from the registered scorer appears on that trace. Check the sample rate and any assessment errors. Increase traffic gradually only after this verification.

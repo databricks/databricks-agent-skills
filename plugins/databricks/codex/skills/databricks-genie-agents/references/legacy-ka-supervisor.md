@@ -6,7 +6,7 @@
 
 ## Knowledge Assistant (KA)
 
-Document Q&A (RAG) over files in a volume or an existing Vector Search index.
+Document Q&A (RAG) over files in a volume or an existing AI Search (formerly Vector Search) index.
 
 ```bash
 databricks knowledge-assistants create-knowledge-assistant "Name" "Description"

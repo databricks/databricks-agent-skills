@@ -9,7 +9,7 @@ How to work with an existing Agent room: inspect it, reproduce and diagnose fail
 ## Ground rules
 
 - **Inspecting and diagnosing is read-only.** Reproduce with the Conversation API, inspect config/feedback, run bounded read-only SQL (`SELECT`, `WITH`, `SHOW`, `DESCRIBE`, `EXPLAIN`, `information_schema`). Don't modify source tables/views/Metric Views or data.
-- **Diagnose first, then apply as a separate step.** The diagnostic pass proposes the fix; applying it mutates a live Agent (`update-space`), so do that after the user OKs the *proposed* change (skip only when durably authorized). A request to apply a different fix (e.g. "hardcode it in the instructions") isn't an OK for the one you recommend instead.
+- **Diagnose first, then apply as a separate step.** The diagnostic pass proposes the fix; applying it mutates a live Agent (`update-space`), so do that after the user OKs the *proposed* change. A request to apply a different fix (e.g. "hardcode it in the instructions") isn't an OK for the one you recommend instead.
 - **Fix through the smallest structured surface**, not a text-instruction dump — see [Failure → lever](#failure--lever).
 - **One focused pass at a time.** Don't mix benchmark repair/pruning with Agent tuning; re-evaluate after each change.
 - **Don't tune against a weak benchmark.** If it's too small or mostly easy questions, recommend [repair](#benchmark-repair--pruning) first: representative, non-trivial questions (including reworded variants of the target failure) with validated ground truth. If the user already described the benchmark (size, difficulty, coverage), flag the gaps in your first response; order an advisory plan as benchmark review → repair → [staged gates](#benchmark-evaluation).
@@ -102,7 +102,7 @@ Edit `genie_agent.json`, validate any new SQL read-only (or `EXPLAIN`) first, th
 databricks genie update-space SPACE_ID --serialized-space "$(jq -c . genie_agent.json)"
 ```
 
-Get the user's OK first when one is in the loop. After applying, re-run the affected question (Reproduce, above) or the benchmark slice (below) to confirm the fix and watch for regressions.
+Get the user's OK on the exact change before running `update-space` ([Ground rules](#ground-rules)); `--serialized-space` replaces the whole configuration. After applying, re-run the affected question (Reproduce, above) or the benchmark slice (below) to confirm the fix and watch for regressions.
 
 ## Benchmark evaluation
 
@@ -114,7 +114,7 @@ Benchmarks turn "is it better?" into a measured answer. Use them when the goal i
 
 **Execution modes:** *Chat* scores SQL/result-set match (needs a checked SQL `answer`); *Agent* judges the whole synthesized response (needs a clear `evaluation_note`). Infer the target from the goal and existing benchmarks; ask only if genuinely ambiguous.
 
-Run via the **Beta** `genie-*-eval-run` CLI:
+Run via the **Beta** `genie-*-eval-run` CLI. **Get the user's OK before you launch a run.** Each question runs against the warehouse, so a run costs compute. An empty body runs every benchmark question. Name the question IDs, or confirm the full run, before you launch:
 
 ```bash
 # Launch — SCOPE IT. {"benchmark_question_ids":[...]} runs only those.

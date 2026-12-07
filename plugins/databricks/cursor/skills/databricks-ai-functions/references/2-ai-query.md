@@ -36,13 +36,13 @@ The response's `model_services[].name` values have the form `model-services/syst
 
 **Cloud exceptions:** `system.ai` is not available on Azure Government, Azure China, or AWS GovCloud/DoD. There, discover legacy hosted `databricks-*` endpoints with `databricks serving-endpoints list` or `GET /api/2.0/serving-endpoints`.
 
-The SQL examples below use illustrative hosted model names. Confirm the selected model appears in the target workspace's listing and supports the requested structured output or image input. Check the [supported models](https://docs.databricks.com/aws/en/large-language-models/ai-query#supported-models) for batch optimization and multimodal support.
+The SQL examples below use illustrative hosted model names. Confirm the selected model appears in the target workspace's listing and supports the requested structured output or image input. Check the [supported models](https://docs.databricks.com/large-language-models/ai-query#supported-models) for batch optimization and multimodal support.
 
 ## Unity Gateway migration (403 PERMISSION_DENIED)
 
 If a legacy hosted-model call fails with a 403 asking you to use Unity Gateway or Unity Catalog model services, discover its replacement using the AI Gateway listing above. A `databricks-<model>` endpoint does not always have a matching `system.ai.<model>` service.
 
-- **Symptom:** HTTP **403 PERMISSION_DENIED** with a message like `"'databricks-claude-sonnet-4' is no longer available. Use Unity Catalog model services."` (or the variant `"... Please use Unity Gateway."`). With `failOnError => false`, that text lands in the returned STRUCT's `errorMessage` field instead of raising.
+- **Symptom:** HTTP **403 PERMISSION_DENIED** with a message like `"Querying pay-per-token foundation model endpoint 'databricks-gpt-5' is disabled for this workspace. Please use Unity Gateway."` (the console UI says `"... is no longer available. Use Unity Catalog model services."`). With `failOnError => false`, that text lands in the returned STRUCT's `errorMessage` field instead of raising.
 - **Fix:** use the exact listed model-service name and keep the other arguments unchanged when the replacement supports them. For a workspace listing `system.ai.meta-llama-3-3-70b-instruct`:
 
 ```sql
@@ -93,4 +93,4 @@ RETURN ai_query('system.ai.meta-llama-3-3-70b-instruct',
     responseFormat => '{"type":"json_object"}');
 ```
 
-In PySpark, call inside `expr("...")` (`spark.table("t").withColumn("out", expr("ai_query(...)"))`). For SDP batch pipelines, write results and errors to two `@dp.table` stages (split on `ai_response.errorMessage IS NOT NULL`).
+In PySpark, call inside `expr("...")` (`spark.table("t").withColumn("out", expr("ai_query(...)"))`). For SDP batch pipelines, write results and errors to two `@dp.materialized_view` stages (`@dp.table` when the source is a streaming read), split on `ai_response.errorMessage IS NOT NULL`.

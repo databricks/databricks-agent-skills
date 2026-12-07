@@ -19,7 +19,7 @@ These mistakes appear frequently — check the official docs for actual prop nam
 
 ## Chart Data Modes
 
-All chart/data components support two modes:
+Charts support two modes. `DataTable` supports query mode only. Use `Table` for static rows:
 
 - **Query mode**: pass `queryKey` + `parameters` — component fetches data automatically. `parameters` is REQUIRED even if empty (`parameters={{}}`).
 - **Data mode**: pass static data via `data` prop (JSON array or Arrow Table) — no `queryKey`/`parameters` needed.
@@ -117,7 +117,7 @@ DataTable auto-generates columns from data and handles fetching, loading, error,
 
 **For full prop details**: `npx @databricks/appkit docs "appkit-ui API reference"`.
 
-All data components support both query mode (`queryKey` + `parameters`) and data mode (static `data` prop). Common props across all charts: `format`, `transformer`, `colors`, `colorPalette`, `title`, `showLegend`, `height`, `options`, `ariaLabel`, `testId`.
+Charts support both query mode (`queryKey` + `parameters`) and data mode (static `data` prop). `DataTable` supports query mode only. Use `Table` for static rows. Common props across all charts: `format`, `transformer`, `colors`, `colorPalette`, `title`, `showLegend`, `height`, `options`, `ariaLabel`, `testId`.
 
 ### Data Components (`@databricks/appkit-ui/react`)
 

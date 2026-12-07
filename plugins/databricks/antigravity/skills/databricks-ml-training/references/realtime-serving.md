@@ -71,8 +71,8 @@ Work the steps in order. Each has a gate, and you don't start the next step on a
 1. **Online store.** List the stores you can use with `fe.list_online_stores()`.
    - If one suits the project and is `AVAILABLE`, reuse it. A store holds many feature tables.
    - If more than one plausibly fits, ask the user which one to use.
-   - Create one with `fe.create_online_store(name=..., capacity=...)` only when no suitable store exists. Capacity is `CU_1`, `CU_2`, `CU_4` or `CU_8`. A name is 3 to 63 characters of lowercase letters, digits and hyphens, starting with a letter and not ending with a hyphen; underscores are rejected. *(test observation)* The store bills through idle periods, and materializing into it needs `CAN USE`.
-   - Create it first when you do need one: it provisions while you work.
+   - Create one with `fe.create_online_store(name=..., capacity=...)` only when no suitable store exists. Ask the user before you create it, and use the name and capacity they approve. Capacity is `CU_1`, `CU_2`, `CU_4` or `CU_8`. A name is 3 to 63 characters of lowercase letters, digits and hyphens, starting with a letter and not ending with a hyphen; underscores are rejected. *(test observation)* The store bills through idle periods, and materializing into it needs `CAN USE`.
+   - Once the user approves, create it first: it provisions while you work.
    - `fe.get_online_store(name=...)` returns `None` when the store is missing; it doesn't raise.
    - Materialize every looked-up feature the model uses into the same store. A new endpoint can't look features up from more than one store.
 

@@ -49,16 +49,9 @@ Use cases:
 - Conditional rendering based on data values
 - Data that needs transformation before display
 
-### ⚠️ Memoize Parameters to Prevent Infinite Loops
+### Parameters
 
-```typescript
-// ❌ WRONG - creates new object every render → infinite refetch loop
-const { data } = useAnalyticsQuery('query', { id: sql.string(selectedId) });
-
-// ✅ CORRECT - memoize parameters
-const params = useMemo(() => ({ id: sql.string(selectedId) }), [selectedId]);
-const { data } = useAnalyticsQuery('query', params);
-```
+Pass parameters inline. AppKit keys queries on serialized parameter values, so a new object with the same values does not refetch. The template's lint rejects React memoization hooks.
 
 ### Conditional Queries
 
@@ -66,8 +59,8 @@ const { data } = useAnalyticsQuery('query', params);
 // ❌ WRONG - `enabled` is NOT a valid option (this is a React Query pattern)
 const { data } = useAnalyticsQuery('query', params, { enabled: !!selectedId });
 
-// ✅ CORRECT - use autoStart: false
-const { data } = useAnalyticsQuery('query', params, { autoStart: false });
+// ✅ CORRECT - runs once selectedId is set (sql.string(undefined) throws, hence the fallback)
+const { data } = useAnalyticsQuery('query', { id: sql.string(selectedId ?? '') }, { autoStart: Boolean(selectedId) });
 
 // ✅ ALSO CORRECT - conditional rendering (component only mounts when data exists)
 {selectedId && <DetailsComponent id={selectedId} />}
@@ -99,15 +92,12 @@ const { data } = useAnalyticsQuery('my_query', params);
 ```typescript
 import { useAnalyticsQuery, Skeleton } from '@databricks/appkit-ui/react';
 import { sql } from '@databricks/appkit-ui/js';
-import { useMemo } from 'react';
 
 function CustomDisplay() {
-  const params = useMemo(() => ({
+  const { data, loading, error } = useAnalyticsQuery('query_name', {
     start_date: sql.date('2024-01-01'),
     category: sql.string("tools")
-  }), []);
-
-  const { data, loading, error } = useAnalyticsQuery('query_name', params);
+  });
 
   if (loading) return <Skeleton className="h-4 w-3/4" />;
   if (error) return <div className="text-destructive">Error: {error}</div>;

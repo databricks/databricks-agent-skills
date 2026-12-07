@@ -31,8 +31,8 @@ Pass `colorPalette` (or semantic tokens) — never raw hex or raw Tailwind color
 ## Data
 Fetch with AppKit's analytics query hook (returns `{ data, loading, error }`). Define queries as SQL
 files under `config/queries/*.sql` keyed by `queryKey`, parameterize with the `sql.*` helpers (never
-string-concatenate user input), and register result/param types in
-`shared/appkit-types/analytics.d.ts`. (Exact hook + helper names: the AppKit docs above.)
+string-concatenate user input). AppKit generates result/param types into
+`shared/appkit-types/analytics.d.ts`. Read this file, never edit it. (Exact hook + helper names: the AppKit docs above.)
 
 ## Genie / AI surface
 Use AppKit's Genie chat component / `useGenieChat` hook; its messages carry the generated SQL and

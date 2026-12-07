@@ -129,7 +129,7 @@ import {
   FileBreadcrumb,
   FilePreviewPanel,
 } from '@databricks/appkit-ui/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export function FilesPage() {
   const [volumeKey] = useState('uploads');
@@ -138,16 +138,13 @@ export function FilesPage() {
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [preview, setPreview] = useState<FilePreview | null>(null);
 
-  const apiUrl = useCallback(
-    (action: string, params?: Record<string, string>) => {
-      const base = `/api/files/${volumeKey}/${action}`;
-      if (!params) return base;
-      return `${base}?${new URLSearchParams(params).toString()}`;
-    },
-    [volumeKey],
-  );
+  const apiUrl = (action: string, params?: Record<string, string>) => {
+    const base = `/api/files/${volumeKey}/${action}`;
+    if (!params) return base;
+    return `${base}?${new URLSearchParams(params).toString()}`;
+  };
 
-  const loadDirectory = useCallback(async (path?: string) => {
+  const loadDirectory = async (path?: string) => {
     const url = path ? apiUrl('list', { path }) : apiUrl('list');
     const res = await fetch(url);
     if (!res.ok) {
@@ -164,9 +161,9 @@ export function FilesPage() {
     });
     setEntries(data);
     setCurrentPath(path ?? '');
-  }, [apiUrl]);
+  };
 
-  useEffect(() => { loadDirectory(); }, [loadDirectory]);
+  useEffect(() => { loadDirectory(); }, []);
 
   const segments = currentPath.split('/').filter(Boolean);
 

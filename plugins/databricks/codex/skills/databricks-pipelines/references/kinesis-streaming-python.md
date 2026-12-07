@@ -19,7 +19,6 @@ def bronze_kinesis_events():
         .option("streamName", spark.conf.get("kinesis_stream"))
         .option("region", spark.conf.get("aws_region"))
         .option("initialPosition", "earliest")
-        .option("failOnDataLoss", "false")
         .load()
         .selectExpr(
             "CAST(partitionKey AS STRING) AS partition_key",

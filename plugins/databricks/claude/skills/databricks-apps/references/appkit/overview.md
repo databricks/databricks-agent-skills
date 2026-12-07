@@ -151,8 +151,8 @@ Do not guess paths — run without args first, then pick from the index.
 2. **Numeric types**: SQL numbers may return as strings. Always convert: `Number(row.amount)`
 3. **Type imports**: Use `import type { ... }` (verbatimModuleSyntax enabled).
 4. **Charts are ECharts**: No Recharts children — use props (`xKey`, `yKey`, `colors`). `xKey`/`yKey` auto-detect from schema if omitted.
-5. **Two data modes**: Charts/tables support query mode (`queryKey` + `parameters`) and data mode (static `data` prop).
-6. **Conditional queries**: Use `autoStart: false` option or conditional rendering to control query execution.
+5. **Two data modes**: Charts support query mode (`queryKey` + `parameters`) and data mode (static `data` prop). `DataTable` supports query mode only. Use `Table` for static rows.
+6. **Conditional queries**: Use `autoStart: Boolean(selectedId)` with `{ id: sql.string(selectedId ?? '') }` parameters, or conditional rendering. The query runs when `autoStart` becomes true.
 
 ## Decision Tree
 

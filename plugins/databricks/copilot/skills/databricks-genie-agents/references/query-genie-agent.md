@@ -44,7 +44,7 @@ Expected response time: simple aggregations ~30s, complex joins ~60–120s, larg
 ## Agent Mode API
 
 > **Canonical reference:** https://docs.databricks.com/api/genie/v1/agent-mode-create-response — fetch this when the request format below stops working; the doc has the authoritative schema and current examples.
-> **Status:** Beta — requires preview enrollment "Agent Mode APIs for Genie Agents". The endpoint may change without notice.
+> **Status:** generally available (since August 2026); only `execution_mode: "FLASH"` is Beta. A 404 `FEATURE_DISABLED` means the workspace is not enrolled or its preview toggle is off, or `FLASH` isn't available in the workspace.
 
 The Agent mode API streams the full agent response — reasoning plan, SQL executions, and synthesized final answer — as Server-Sent Events. Use it when you need more than a generated SQL statement: synthesis validation, multi-step analysis, and Agent-mode benchmark assessment.
 
@@ -86,8 +86,11 @@ Auth resolves from the profile — no manual token handling needed.
 | `function_call` | Tool call: `execute_sql` (`arguments.sql`) or `search_context_files` (document search) |
 | `function_call_output` | Query result as a markdown table |
 | `message` | Final synthesized answer (`content[].text`) |
-| `response.completed` | Terminal — full `response` object |
-| `response.failed` | Terminal — `response.error` |
+| `mcp_call` | MCP connector tool call: `server_label`, `name`, `arguments`, `status` (the connector's output is not returned) |
+| `elicitation` | Prompt waiting for the caller: `id` (`ga_el_…`, the value the answer sends), `elicitation_type` `tool_call_approval` or `oauth_login`, and `message`; a tool approval adds `server_label`, `name` and `arguments`, a sign-in prompt adds `url` |
+| `response.completed` | Terminal success: full `response` object |
+| `response.incomplete` | Terminal pause: the turn waits for the caller (`response.status` is `incomplete`); see [tool approvals](#mcp-tool-approvals-and-sign-in-prompts) |
+| `response.failed` | Terminal failure: `response.error` |
 
 ### Extract the final answer
 
@@ -100,13 +103,16 @@ stream = client.responses.create(
     stream=True,
 )
 for event in stream:
-    if event.type == "response.completed":
+    if event.type in ("response.completed", "response.incomplete"):
         for item in event.response.output:
             if item.type == "message":
                 print(item.content[0].text)
+            elif item.type == "elicitation":  # a prompt for the user; the answer sends its id
+                detail = getattr(item, "arguments", None) or getattr(item, "url", None)
+                print(f"{item.elicitation_type} {item.id}: {item.message} {detail or ''}")
 ```
 
-To continue an existing conversation, pass `extra_body={"conversation_id": conversation_id}` to `create`.
+To continue an existing conversation, pass `extra_body={"conversation_id": conversation_id}` to `create`. A `response.incomplete` turn is waiting on a tool approval: get the user's decision and send it as below before sending another question. A sign-in prompt instead ends a `response.completed` turn; show the user its `url`.
 
 ### Extract SQL queries executed
 
@@ -117,6 +123,24 @@ for event in stream:
         if sql:
             print(sql)
 ```
+
+### MCP tool approvals and sign-in prompts
+
+With MCP connectors attached, each connector tool call is an `mcp_call` output item. Read-only tools run right away; other tools wait for approval unless the conversation already approved them with `scope: "session"`. A request from a service principal runs without the Agent's MCP connectors.
+
+- **Tool approval** (`elicitation_type: "tool_call_approval"`): the turn ends with `response.incomplete`, and a new user message is rejected (400 `INVALID_PARAMETER_VALUE`) until you answer every pending approval of that turn in one request.
+- **Sign-in** (`oauth_login`): the prompt is the last item of a turn that ends with `response.completed`. Open its `url` to sign in, then send the question again or answer the prompt with `accept`.
+
+An approval lets the tool act in the user's name (for example, send a Slack message or update a Jira issue). Show the user the prompt's `message` and `arguments` and send their decision: don't accept for them, and use `scope: "session"` only when they ask for it.
+
+To answer, send the same `conversation_id` with `elicitation_response` items as the `input`, in place of a user message (only the conversation owner can answer):
+
+```json
+{"conversation_id": "<conversation-id>",
+ "input": [{"type": "elicitation_response", "elicitation_id": "ga_el_<id>", "action": "accept", "scope": "once"}]}
+```
+
+`action` is `accept`, `decline` or `cancel` (handled as `decline`). `scope` is required with `accept` on a tool approval: `once` approves this call, `session` approves the tool for the rest of the conversation; sign-in answers take no `scope`. Answer tool approvals and sign-in prompts in separate requests.
 
 ### Documents & raw HTTP
 
@@ -132,7 +156,7 @@ curl -sN -X POST "$HOST/api/2.0/genie/agents/$SPACE_ID/responses" \
 # "execution_mode": "STANDARD"|"FLASH" (new conversations only; changing it on a follow-up is BAD_REQUEST, and FLASH errors where not enabled)
 ```
 
-Events: `response.created` → `response.output_item.added/updated/done` → `response.completed` | `response.failed`; `response.conversation_id` continues the thread, and `response.created` carries the conversation and response ids needed to cancel. 30-min server timeout. Disconnecting does **not** cancel; use `databricks genie genie-cancel-response SPACE_ID CONVERSATION_ID RESPONSE_ID` (the stream then ends with `response.completed` whose status is `cancelled`).
+Events: `response.created` → `response.output_item.added/updated/done` → `response.completed` | `response.incomplete` (waiting for the caller) | `response.failed`; `response.conversation_id` continues the thread, and `response.created` carries the conversation and response ids needed to cancel. 30-min server timeout. Disconnecting does **not** cancel; use `databricks genie genie-cancel-response SPACE_ID CONVERSATION_ID RESPONSE_ID`.
 
 ### Agent-mode benchmark evaluation loop
 
@@ -150,10 +174,16 @@ for q in QUESTIONS:
         stream=True,
     )
     for event in stream:
-        if event.type == "response.completed":
-            for item in event.response.output:
-                if item.type == "message":
-                    print(item.content[0].text)
+        if event.type not in ("response.completed", "response.incomplete"):
+            continue
+        prompts = [i.elicitation_type for i in event.response.output if i.type == "elicitation"]
+        if event.type == "response.incomplete" or prompts:
+            # Waiting on a tool approval or a sign-in: the text so far is not an answer to score.
+            print(f"NOT SCORED: waiting for {', '.join(prompts) or 'the caller'}")
+            continue
+        for item in event.response.output:
+            if item.type == "message":
+                print(item.content[0].text)
     print()
 ```
 

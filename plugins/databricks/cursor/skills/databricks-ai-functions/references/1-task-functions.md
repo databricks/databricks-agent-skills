@@ -40,7 +40,7 @@ Version 2.1 returns VARIANT `{"response": [{"value": "label"}], "metadata": {"ve
 
 **Compatibility:** v2.0 returns `response` as an array of strings. Existing v2.0 queries remain supported; update their projections to read `value` when upgrading to v2.1. The legacy v1 interface accepts `ARRAY<STRING>` labels (2–20) and returns a `STRING`.
 
-**Constraints:** total input + labels context capped at **128,000 tokens**; not available on Databricks SQL Classic.
+**Constraints:** total context capped at **1 million tokens** (v2.0 and v2.1; legacy v1 content must be under 128,000 tokens); not available on Databricks SQL Classic; cannot be used with views.
 
 ```sql
 -- simple labels
@@ -132,7 +132,7 @@ PySpark — pass the JSON as a literal (an apostrophe in a question would break 
     ```
   - Supported types: `string`, `integer`, `number`, `boolean`, `enum`, `object` (with `properties`), `array` (with `items`)
   - Use these lowercase types and supported keywords (`type`, `description`, `properties`, `items`, `labels`). Standard JSON Schema keywords such as `required`, `anyOf`, and `additionalProperties`, and SQL types such as `DECIMAL(12,2)` or `DATE`, are unsupported. Use `number` and cast downstream for decimals; use `string` with a description for dates. Enum fields use `"type": "enum"` with `"labels": [...]`.
-  - Max 256 fields, field names up to 150 chars, 12 nesting levels, 500 enum values, 128,000 token total context
+  - Max 256 fields, field names up to 150 chars, 12 nesting levels, 500 enum values, 1 million token total context; cannot be used with views
 - `options`: optional MAP\<STRING, STRING\>:
   - `version`: `"2.1"` (recommended) / `"2.0"` / `"1.0"`
   - `instructions`: task context to improve extraction quality (max 20,000 chars)
@@ -341,18 +341,18 @@ df.withColumn(
 
 ## `ai_similarity`
 
-**Syntax:** `ai_similarity(expr1, expr2)` — Returns a FLOAT between 0.0 and 1.0.
+**Syntax:** `ai_similarity(expr1, expr2)`: returns a FLOAT similarity score; 1 means the two texts are equal. The score is relative: use it to rank, not as a fixed threshold.
 
 Use for fuzzy deduplication, search result ranking, or item matching across datasets.
 
 ```sql
--- Deduplicate company names (similarity > 0.85 = likely duplicate)
+-- Rank likely duplicate company names
 SELECT a.id, b.id, a.name, b.name,
        ai_similarity(a.name, b.name) AS score
 FROM companies a
 JOIN companies b ON a.id < b.id
-WHERE ai_similarity(a.name, b.name) > 0.85
-ORDER BY score DESC;
+ORDER BY score DESC
+LIMIT 100;
 ```
 
 ```python
@@ -432,7 +432,7 @@ df.withColumn(
 
 **Supported formats:** PDF, JPG/JPEG, PNG, TIFF/TIF, DOC/DOCX, PPT/PPTX
 
-Returns a VARIANT with pages, elements (text, tables, figures, titles, captions, section headers, page headers/footers, page numbers, footnotes), bounding boxes, confidence scores, and error metadata.
+Returns a VARIANT with pages, elements (text, tables, figures, signatures, titles, captions, section headers, page headers/footers, page numbers, footnotes), bounding boxes, confidence scores, and error metadata.
 
 **Options:**
 
@@ -450,13 +450,13 @@ document
 ├── pages[]          -- id, image_uri
 └── elements[]       -- extracted content
     ├── id           -- per-element id
-    ├── type         -- text | table | figure | title | caption | section_header
+    ├── type         -- text | table | figure | signature | title | caption | section_header
     │                --   | page_header | page_footer | page_number | footnote
     ├── content      -- extracted text
     ├── confidence   -- DOUBLE 0–1
     ├── bbox         -- [{coord:[...], page_id}]
     └── description  -- AI-generated figure description (when enabled)
-metadata             -- id, version, file_metadata
+metadata             -- id, version
 error_status[]       -- {error_message, page_id} per page (if any)
 ```
 
@@ -528,13 +528,13 @@ On success, `error_status` is a JSON null inside the VARIANT. Use `is_variant_nu
 
 ## `ai_prep_search`
 
-**Requires:** DBR **18.2+** (serverless env v3+ for VARIANT support).
+**Beta.** **Requires:** DBR **18.2+** (serverless env v3+ for VARIANT support).
 
 Takes the VARIANT output of `ai_parse_document`, or a plain-text or Markdown STRING, and returns RAG-ready chunks. The function performs:
-1. **Semantic chunking** — splits document content into retrieval-sized chunks at natural boundaries (paragraphs, sections, tables).
-2. **Context enrichment** — adds document title, section headers, page numbers, and captions to each chunk's embedding text so Vector Search can match on context, not just chunk content.
+1. **Semantic chunking**: splits document content into retrieval-sized chunks at natural boundaries (paragraphs, sections, tables).
+2. **Context enrichment**: adds document title, section headers, page numbers, and captions to each chunk's embedding text so AI Search can match on context, not just chunk content.
 
-Use this instead of hand-rolled `variant_get` + `explode` + `md5` chunking when feeding `ai_parse_document` output into Databricks Vector Search.
+Use this instead of hand-rolled `variant_get` + `explode` + `md5` chunking when feeding `ai_parse_document` output into Databricks AI Search (formerly Vector Search).
 
 **Syntax:** `ai_prep_search(parsed [, options])`
 - `parsed`: VARIANT output from `ai_parse_document`, or a STRING containing plain text or Markdown
@@ -542,7 +542,7 @@ Use this instead of hand-rolled `variant_get` + `explode` + `md5` chunking when 
   - `version`: output schema version (major.minor; minor upgrades are backward-compatible)
   - `schema`: JSON string in the same schema format as `ai_extract`, defining document-level metadata fields to extract. Each chunk exposes the typed values in `metadata`, and the fields also enrich `chunk_to_embed`.
 
-**Returns:** VARIANT with chunks ready for Vector Search. Chunks live under the top-level `document` key — access them via `$.document.contents`, NOT `$.chunks`:
+**Returns:** VARIANT with chunks ready for AI Search. Chunks live under the top-level `document` key; access them via `$.document.contents`, NOT `$.chunks`:
 
 ```
 document
@@ -558,7 +558,7 @@ document
 error_status                -- per-page error info, if any
 ```
 
-**End-to-end SQL — parse, prep, persist for Vector Search:**
+**End-to-end SQL: parse, prep, persist for AI Search:**
 
 ```sql
 CREATE OR REPLACE TABLE catalog.schema.parsed_chunks AS
@@ -589,7 +589,7 @@ SELECT
   current_timestamp() AS prepped_at
 FROM chunks;
 
--- Enable CDF so Vector Search Delta Sync picks up incremental changes
+-- Enable CDF so the AI Search Delta Sync index picks up incremental changes
 ALTER TABLE catalog.schema.parsed_chunks
 SET TBLPROPERTIES (delta.enableChangeDataFeed = true);
 ```
@@ -618,7 +618,7 @@ chunks_df = (
 chunks_df.write.format("delta").mode("overwrite").saveAsTable("catalog.schema.parsed_chunks")
 ```
 
-**Vector Search integration:** Point a Delta Sync index at this table with `chunk_to_embed` as the embedding source column and `chunk_id` as the primary key. The `chunk_to_retrieve` column is what you return to the LLM at query time.
+**AI Search integration:** Point a Delta Sync index at this table with `chunk_to_embed` as the embedding source column and `chunk_id` as the primary key. The `chunk_to_retrieve` column is what you return to the LLM at query time.
 
 **Plain-text or Markdown input with metadata extraction:**
 

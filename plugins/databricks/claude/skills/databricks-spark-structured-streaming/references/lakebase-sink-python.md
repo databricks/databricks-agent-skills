@@ -1,14 +1,14 @@
 ---
 name: lakebase-sink-python
-description: Write streaming records into Lakebase Postgres from RTM (or any Structured Streaming pipeline). Covers the native `format("postgresql")` sink (Public Preview, preferred when available) and a manual `foreach` sink (fallback for pre-DBR-18.3, customization, or non-Lakebase targets). Use when building realtime apps that serve from Lakebase, or any low-latency pipeline that needs transactional upserts into Postgres.
+description: Write streaming records into Lakebase Postgres from RTM (or any Structured Streaming pipeline). Covers the native `format("postgresql")` sink (generally available, preferred when available) and a manual `foreach` sink (fallback for runtimes below DBR 18 LTS, customization, or non-Lakebase targets). Use when building realtime apps that serve from Lakebase, or any low-latency pipeline that needs transactional upserts into Postgres.
 ---
 
 # Lakebase Sink
 
 Two options for writing streaming records into Lakebase Postgres:
 
-1. **Native `format("postgresql")` sink** — Public Preview. Workspace-managed authentication, built-in batching, automatic retries on transient JDBC errors, Unity Catalog `.toTable()` integration. The canonical choice when DBR 18.3+ and Public Preview features are acceptable.
-2. **Manual `foreach` sink** (a duck-typed Python class) — fallback for DBR <18.3, environments where Public Preview is unacceptable, customization the native sink doesn't offer (composing writes, conditional routing), or non-Lakebase targets. Also useful as a worked example of the `foreach` lifecycle for sinks to other systems (Redis, Cassandra, custom REST endpoints).
+1. **Native `format("postgresql")` sink**: generally available. Workspace-managed authentication, built-in batching, automatic retries on transient JDBC errors, Unity Catalog `.toTable()` integration. The canonical choice on DBR 18 LTS+.
+2. **Manual `foreach` sink** (a duck-typed Python class): fallback for runtimes below DBR 18 LTS, customization the native sink doesn't offer (composing writes, conditional routing), or non-Lakebase targets. Also useful as a worked example of the `foreach` lifecycle for sinks to other systems (Redis, Cassandra, custom REST endpoints).
 
 For general Lakebase mechanics — projects, branches, sizing, the CU-to-connections cap, authentication methods, connection patterns from non-streaming clients — see the stable `databricks-lakebase` skill, specifically [connectivity.md](../../databricks-lakebase/references/connectivity.md) and [computes-and-scaling.md](../../databricks-lakebase/references/computes-and-scaling.md). For RTM cluster setup, see [real-time-mode.md](real-time-mode.md). This file covers only the sink-specific patterns.
 
@@ -16,7 +16,7 @@ For general Lakebase mechanics — projects, branches, sizing, the CU-to-connect
 
 - A Lakebase Autoscaling project, branch, and endpoint. Default database is `databricks_postgres`.
 - A target table with a primary key for upserts. See [Target table](#target-table) below.
-- **For the native sink (Option A):** Databricks Runtime 18.3 or later, Classic compute (Dedicated or Standard access mode). Public Preview features must be acceptable for the workload. Per the [native sink docs](https://docs.databricks.com/aws/en/structured-streaming/lakebase): *"Serverless compute and Lakeflow Spark Declarative Pipelines are not supported"* — the native sink runs only inside a standalone Structured Streaming query on classic compute, not from a Lakeflow SDP pipeline.
+- **For the native sink (Option A):** Databricks Runtime 18 LTS or later, on classic compute (Dedicated or Standard access mode) or serverless compute for notebooks or jobs; on serverless, use `.trigger(availableNow=True)`. Per the [native sink docs](https://docs.databricks.com/aws/en/structured-streaming/lakebase), *"Lakeflow pipelines are not supported"*: the native sink runs inside a standalone Structured Streaming query, not from a Lakeflow SDP pipeline.
 - **For the manual `foreach` sink (Option B):** the Lakebase instance must permit native Postgres password login. If the instance is configured to require OAuth only, executor-side logins are rejected. See [connectivity.md](../../databricks-lakebase/references/connectivity.md) for the authentication-method matrix. You'll also need a Postgres role with a password (created via driver-side admin connection), stored in a Databricks secret scope.
 
 ## Target table
@@ -36,7 +36,9 @@ The descending timestamp index supports the "give me the latest N" query a downs
 
 ## Option A: Native Lakebase sink (preferred when available)
 
-`format("postgresql")` is documented at [Connect to Lakebase](https://docs.databricks.com/aws/en/structured-streaming/lakebase) (Public Preview). It handles connection management, batching, retries on transient JDBC errors, and workspace-managed authentication (no manual password handling).
+`format("postgresql")` is documented at [Connect to Lakebase](https://docs.databricks.com/aws/en/structured-streaming/lakebase) (generally available). It handles connection management, batching, retries on transient JDBC errors, and workspace-managed authentication (no manual password handling).
+
+Both examples below are real-time mode queries, `.trigger(realTime="5 minutes")`, which need classic compute ([real-time-mode.md](real-time-mode.md)). On serverless notebooks and jobs, use `.trigger(availableNow=True)` instead; the other options stay the same.
 
 ### Unity Catalog form (simplest)
 
@@ -85,7 +87,9 @@ Notes on the example above:
 
 Flush triggers when the buffer reaches `batchsize` rows or `batchinterval` elapses, whichever comes first. For low-latency workloads, decrease `batchinterval`. For high throughput, increase `batchsize`.
 
-The sink raises `JDBC_STREAMING_SINK_INVALID_OPTIONS` for unrecognized options — useful for catching typos in option names early.
+The sink raises `JDBC_STREAMING_SINK_INVALID_OPTIONS` for unrecognized options, which catches typos in option names early.
+
+On DBR 19+, `upsert.mergeStrategies` (comma-separated `column:strategy`, for example `last_updated_at:greatest,is_success:latestBy(last_updated_at)`) and `upsert.defaultMergeStrategy` control how upserts update non-primary-key columns (the default, `latest`, keeps the latest value by arrival order). Upserts that keep the greatest value, or the value from the row with the newest ordering column (`latestBy(col)`, which needs `col:greatest`), no longer need the manual sink. Merge strategies need a primary key on the target table ([merge strategies](https://docs.databricks.com/aws/en/structured-streaming/lakebase#merge-strategies)). Also on DBR 19+, `.option("mergeSchema", "true")` adds DataFrame columns that are missing from the target table when the query starts ([schema evolution](https://docs.databricks.com/aws/en/structured-streaming/lakebase#schema-evolution)).
 
 ### Connection behavior
 
@@ -99,15 +103,16 @@ The sink **automatically retries transient JDBC errors — connection failures, 
 
 ### Triggers and output modes
 
-All Structured Streaming triggers are supported: `realTime`, `processingTime`, `availableNow`, `once`. Output modes: `update` and `append` (not `complete`) — and **`append` behaves identically to `update`** when the table has a primary key (both upsert via `INSERT … ON CONFLICT`); plain inserts only occur when there's no PK and no `upsertkey`.
+On classic compute, all Structured Streaming triggers are supported: `realTime`, `processingTime`, `availableNow`, and the deprecated `once` (use `availableNow`). Serverless notebooks and jobs support only `availableNow` (and the deprecated `once`). Output modes: `update` and `append` (not `complete`), and **`append` behaves identically to `update`** when the table has a primary key (both upsert via `INSERT … ON CONFLICT`); plain inserts only occur when there's no PK and no `upsertkey`.
 
-For RTM cluster setup (autoscaling/Photon/spot off, the enable conf, slot math), see [real-time-mode.md](real-time-mode.md). The native sink's compute floor (DBR 18.3+) is stricter than RTM's general floor; the intersection is DBR 18.3+ Classic compute.
+For RTM cluster setup (autoscaling/Photon/spot off, the enable conf, slot math), see [real-time-mode.md](real-time-mode.md). The native sink's compute floor (DBR 18 LTS+) is stricter than RTM's general floor, and RTM needs classic compute; the intersection is DBR 18 LTS+ Classic compute.
 
 ## Option B: Manual `foreach` sink (fallback / customization)
 
 Use this when the native sink isn't available or sufficient:
 
-- DBR <18.3, or environments where Public Preview features aren't acceptable
+- Runtimes below DBR 18 LTS
+- Upserts that need a merge strategy other than the default `latest` (such as `greatest` or `latestBy(col)`) on runtimes below DBR 19
 - Writing to a non-Lakebase target (Cassandra, Redis, custom REST endpoint, etc.) — the duck-typed Python class is a worked example of the `foreach` lifecycle
 - Customization the native sink doesn't offer: composing writes, conditional routing per row, side effects (see [Performance & longevity → Reconnect instead of failing the query](#reconnect-instead-of-failing-the-query))
 
