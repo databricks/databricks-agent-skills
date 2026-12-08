@@ -1,6 +1,6 @@
 # Pipeline Settings Reference
 
-Field reference for the `editPipelineSettings` tool. All fields are optional — only include fields you want to change. The tool supports any field from the Databricks Pipelines API; values are passed through and validated by the API itself.
+Field reference for pipeline settings. Any field from the Databricks Pipelines API is accepted and validated by the API itself. `databricks pipelines update` replaces the whole spec and resets omitted fields. Build the update from `databricks pipelines get <pipeline-id>`: the fields of its `spec` go at the top level of the request, together with `parameters` and `run_as` when they are set. Before you send it, show the user the diff between the current and the proposed settings and get their confirmation. In a bundle, edit the pipeline resource instead.
 
 ## Unit testing requirements
 

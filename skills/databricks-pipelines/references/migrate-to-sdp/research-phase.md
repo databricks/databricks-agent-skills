@@ -24,18 +24,16 @@ to enumerate nodes, how to map source materializations to `sdp_type`) lives in t
 
 ### Reading the source project
 
-Enumerate and read **every** source file with the built-in `readAssetById` tool. Do **not** generate
-or run Python (`dbutils.fs`, `spark.read`, `os.listdir`, …) to inspect the project — this includes
-directory walking. `readAssetById` reads a
-file or lists a directory by path and handles **both** Workspace paths (e.g. `/Workspace/...`,
-`/Users/...`) and **UC Volume paths** (e.g. `/Volumes/{catalog}/{schema}/{volume}/...`), so the same
-tool works wherever the source project lives. It is direct, deterministic, and faster than running
-code on a cluster.
+Enumerate and read **every** source file, as described in *Reading project files* in `references/migrate-to-sdp.md`. Do
+**not** generate or run Python on a cluster (`dbutils.fs`, `spark.read`, `os.listdir`, …) to inspect
+the project — this includes directory walking.
 
-- **List a directory**: `readAssetById` with `assetType: "directory"`.
-- **Read a file**: `readAssetById` with `assetType: "file"`.
-- **Walk a tree** (e.g. `models/**/*.sql`): list the directory with `readAssetById`, then call
-  `readAssetById` again on each subdirectory it returns, recursing until you have every file.
+- **Local checkout**: list and read the files from disk.
+- **Workspace path** (`/Workspace/...`, `/Users/...`): `databricks workspace list` to list a
+  directory; `databricks workspace export-dir <path> <local-dir>` copies the whole tree locally so
+  you can walk it (e.g. `models/**/*.sql`).
+- **UC Volume path** (`/Volumes/{catalog}/{schema}/{volume}/...`): `databricks fs ls dbfs:/Volumes/...`
+  to list and `databricks fs cp -r dbfs:/Volumes/... <local-dir>` to copy the tree locally.
 
 Steps 1–6 follow the selected source pack's overview.md reference (file enumeration is source-specific).
 Steps 7–11 are source-agnostic.
