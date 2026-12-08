@@ -71,7 +71,7 @@ Details are in [references/authentication.md](references/authentication.md). Don
 | 6 | **Outbound HTTPS (443)** from the producer to the endpoint and the workspace | Connectivity check in [references/networking.md](references/networking.md) |
 
 ### Step 4: Build the producer
-Read the SDK reference for the chosen language. For production, prefer **Protobuf** over JSON ([references/protobuf-schema.md](references/protobuf-schema.md)). **Never hard-code secrets.**
+Read the SDK reference for the chosen language. **For SDK row producers, JSON is for prototyping and production uses Protobuf**, with the `.proto` generated from the table, never hand-written ([references/protobuf-schema.md](references/protobuf-schema.md)). The exceptions: routes that only take JSON (REST, the Kafka-compatible APIs, MQTT), producers that rely on the **rescue column** (JSON only), and columnar batches, which go through [Arrow Flight](references/arrow-flight.md). **Never hard-code secrets.**
 
 **Always write a non-blocking producer.** Use this ladder, and only go further down when the user needs it:
 
@@ -84,7 +84,7 @@ Read the SDK reference for the chosen language. For production, prefer **Protobu
 
 Ack callbacks exist in **Python, Java, Rust, C++, and pure Go**. The TypeScript, CGO Go, and .NET SDKs don't document one; there, call `flush()` on an interval for progress. Method names differ by language; use the SDK reference.
 
-Minimal Python producer (APIs from the SDK README), with an ack callback for progress and errors:
+Minimal Python producer (JSON, for prototyping; APIs from the SDK README), with an ack callback for progress and errors. For production, use the Protobuf producer in [python-sdk.md](references/python-sdk.md#protobuf-ingestion):
 ```python
 import os
 from zerobus.sdk.sync import ZerobusSdk
@@ -126,6 +126,8 @@ databricks experimental aitools tools query \
 
 ### Step 7: Harden for production
 Before the user scales up, cover schema evolution, duplicates, throughput, networking, and monitoring using the reference map below.
+
+**When the user asks to make an SDK JSON producer production-ready, recommend switching to Protobuf first**, even though they started from JSON: generate the `.proto` from the target table with the SDK's generator, compile it for the producer's language ([protobuf-schema.md](references/protobuf-schema.md)), and pass the message descriptor to the SDK. Don't hand-write the `.proto` or the generated message classes. Keep JSON when the route only takes JSON (REST, the Kafka-compatible APIs, MQTT) or the producer relies on the **rescue column**, and say why. For columnar batches, use [Arrow Flight](references/arrow-flight.md).
 
 ## Key facts
 

@@ -92,7 +92,7 @@ example in Claude Code's `.claude/settings.json`. These rules cover `get`, `list
 
 | Command | What it does |
 |---|---|
-| `databricks air run` | Submit a workload from a YAML file. Add `--watch` to stream logs until it finishes, `--dry-run` to validate without submitting, and `--override <field>=<value>` (repeatable) to change a field without editing the YAML. |
+| `databricks air run` | Submit a workload from a YAML file; get the user's approval first, as in step 5 of [Starting a run](#starting-a-run). Add `--watch` to stream logs until it finishes, `--dry-run` to validate without submitting, and `--override <field>=<value>` (repeatable) to change a field without editing the YAML. |
 | `databricks air get <JOB_RUN_ID>` | Show status, config, timing, and the failure reason for one run. |
 | `databricks air list` | List your **active** runs. A run that just finished drops out of the default view; add `--all-status` to include finished runs. Also `--all-users`, `--filter KEY=VALUE`, `--limit`. |
 | `databricks air cancel <JOB_RUN_ID> [<JOB_RUN_ID>...]` / `... --all` | Cancel one or more runs, or all of your active runs (`--all` prompts; add `--yes` in scripts). |
@@ -123,6 +123,7 @@ command: |-
   python train.py
 ```
 
+Before submitting, complete the approval step in step 5 of [Starting a run](#starting-a-run).
 Submit with `databricks air run --file workload.yaml -p <profile>`. Field
 details live in `databricks air run -h config.<field>` (the authoritative
 source).
@@ -164,14 +165,23 @@ so a missing package does not surface only after a GPU has been provisioned:
 
 | `environment` | What it provides | Use when |
 |---|---|---|
-| `version: "6"` (the default) | Standard environment: Python and CUDA only. Since version 5, it does **not** include `torch` or `torchvision`. | You control the dependency stack. List every import, including `torch`, under `dependencies`. |
+| `version: "6"` (the default) | Standard environment: CUDA and a base set of Python packages. From version 5, it does **not** include PyTorch (`torch`, `torchvision`, `torchaudio`). | You control the dependency stack. List the script's imports, including `torch`, under `dependencies`. |
 | `version: databricks_ai_v6` | Databricks AI environment: PyTorch, Transformers, and other ML frameworks preinstalled. | Typical PyTorch or Hugging Face training. Add extras under `dependencies`. |
 | `unity_catalog_image: <catalog>.<schema>.<image>:<tag>` | Your own Docker image. | System libraries or CUDA extensions; see [Custom Docker images](#custom-docker-images). |
 
-Before submitting, check the script's imports against the chosen environment.
-For the exact packages in each environment version, see the
-[environment version release notes](https://docs.databricks.com/aws/en/release-notes/serverless/environment-version/).
-Do not combine `unity_catalog_image` with `version` or `dependencies`.
+Before submitting, check the script's imports, and the versions it relies on,
+against the chosen environment's preinstalled packages. Grep for the package
+names the script imports (the list may spell `-` as `_`). For example, for the
+Databricks AI environment:
+`curl -fsSL https://docs.databricks.com/aws/en/documents/requirements-ai-gpu-6.txt | grep -iE '^(torch|transformers|<your imports>)=='`.
+For Standard, replace `ai` with `env` in the URL; for another version, replace
+6 with its number. Changing `environment.version` changes the whole base image,
+so check its preinstalled packages before switching; to fix a missing import,
+adding it to `dependencies` is the smaller change. To upgrade a preinstalled
+package, pin it in `dependencies`, for example `trl>=<version>`; an unpinned
+entry keeps the preinstalled version. A new package can still upgrade
+preinstalled packages it depends on, such as `huggingface_hub`, so pin it to a
+version compatible with the listed ones.
 
 ## Configuring the workload
 
@@ -285,6 +295,58 @@ For files in a UC volume, such as images or audio, use
 and the cookbook's
 [click-through-rate recipe](https://github.com/databricks-solutions/ai-runtime-cookbook/tree/main/recommendation-and-ranking/click-through-rate-uc-dataset).
 
+### Logging to MLflow
+
+AI Runtime creates an MLflow run for every attempt and puts its ID in
+`MLFLOW_RUN_ID`. Log to that run rather than creating your own:
+`mlflow.log_metric(...)`, `mlflow.log_params(...)` and `mlflow.start_run()`
+(with no arguments) all attach to it. The first MLflow call removes
+`MLFLOW_RUN_ID` from the environment, so read it at the top of the script, or
+use `mlflow.active_run().info.run_id` while the run is active. Reading the
+variable later returns nothing, and code that names files or checkpoints after
+the run silently falls back to its default.
+
+**Hugging Face `Trainer`, including `SFTTrainer` and other subclasses: before
+`trainer.train()`, call a bare `mlflow.start_run()`, not
+`mlflow.start_run(run_id=os.environ["MLFLOW_RUN_ID"])`.** A bare
+`mlflow.start_run()` resumes the AI Runtime run and removes `MLFLOW_RUN_ID`, so
+the Trainer's `MLflowCallback` logs into that run. Passing the run ID leaves
+`MLFLOW_RUN_ID` set, so the callback starts the run again. The job then fails
+when training begins with `Run with UUID ... is already active`, after it has
+waited for a GPU. `air run --dry-run` warns about this. Enter the block before
+any `mlflow.log_*` calls: a fluent logging call can start the run implicitly,
+making the later `start_run()` fail because a run is already active.
+
+If `trainer.train()` runs outside a `with` block, the callback ends the run
+when training finishes, unless a `mlflow.log_*` or `mlflow.set_tag` call
+already started it. Save the ID first (`RUN_ID = os.environ["MLFLOW_RUN_ID"]`)
+and reopen the run after training with `mlflow.start_run(run_id=RUN_ID)`;
+otherwise later metrics silently go to a new run. If the script logs to MLflow
+before training, put that logging, `trainer.train()` and the later logging in
+one `with mlflow.start_run():` block instead.
+
+```python
+args = TrainingArguments(output_dir="/tmp/out", report_to=["mlflow"])
+trainer = Trainer(model=model, args=args, train_dataset=train_ds)
+with mlflow.start_run():                       # no run ID: resumes the AI Runtime run
+    mlflow.log_params({"batch_size": args.per_device_train_batch_size})
+    trainer.train()                            # the Trainer logs into the same run
+    mlflow.log_metric("eval_accuracy", acc)
+```
+
+With more than one process, as under `torchrun` or `accelerate`, every process
+runs this block and ends the run, and the last one to exit sets its status.
+Log to MLflow on rank 0 only (`trainer.is_world_process_zero()`).
+
+**End the run before the script exits, including when it fails.** Put all
+MLflow logging inside one `with mlflow.start_run():` block, as above. Prefer it
+to `mlflow.end_run()` in a `finally`, which marks a failed run FINISHED; the
+`with` block marks it FAILED. On `databricks_ai_v6`, a script that exits
+with the run still open can hang in MLflow's exit handler. The job then stays
+`RUNNING` for many minutes after the script finished or crashed, until it times
+out or you cancel it. `mlflow.log_metric(...)` without a `start_run()` also
+leaves the run open.
+
 ### Environment variables and secrets
 
 Set plain values under `env_variables`; pull sensitive values from Databricks
@@ -392,7 +454,7 @@ and in your training code.
 | `NODE_RANK` | Rank of the current node (0 to `NUM_NODES`-1). Also set as `POD_RANK`. |
 | `WORLD_SIZE` | Total number of GPUs across all nodes. |
 | `LOCAL_WORLD_SIZE` | Number of GPUs on this node. |
-| `MLFLOW_RUN_ID` | MLflow run created for this attempt (log metrics/artifacts to it). `mlflow.start_run()` attaches to it. The Hugging Face `Trainer`'s MLflow integration starts it automatically, so don't also call `mlflow.start_run()` around `trainer.train()`: it fails with "Run ... is already active". |
+| `MLFLOW_RUN_ID` | MLflow run created for this attempt. Log metrics and artifacts to it. The first MLflow call removes it from the environment, so read it at the top of the script, or use `mlflow.active_run().info.run_id` while the run is active; see [Logging to MLflow](#logging-to-mlflow). |
 | `HYPERPARAMETERS_PATH` | Path to the `parameters` YAML file (only set when `parameters:` is defined). |
 
 Your `command:` runs **once per node**, so per-process ranks (`RANK`,
@@ -413,15 +475,20 @@ error-prone than writing a workload from scratch:
 
 ```bash
 git clone https://github.com/databricks-solutions/ai-runtime-cookbook.git
+git -C ai-runtime-cookbook checkout 38ff2b7a063f61523787c56a143f2a87acc90793
 cd ai-runtime-cookbook/<domain>/<recipe>     # e.g. getting-started/air-cli
 # Review workload.yaml (and the recipe README) for values to configure, then:
 databricks air run --file workload.yaml --dry-run -o json -p <profile>
+```
+
+Before submitting, apply the steps below to the recipe's YAML the same way as
+to a new one. Complete the approval step and use the stable `--idempotency-key`
+from step 5:
+
+```bash
 databricks air run --file workload.yaml --watch \
   --idempotency-key <key> -o json -p <profile>  # key as in step 5
 ```
-
-Apply the steps below to the recipe's YAML the same way as to a new one,
-including the stable `--idempotency-key` from step 5.
 
 1. **Turn the user's intent into the YAML.** Extract model, dataset path, GPU
    count and type, and the training command from the request. For gated models,
@@ -447,8 +514,8 @@ including the stable `--idempotency-key` from step 5.
 
 3. **Pre-flight the referenced resources** so the job does not die on startup:
    - Every package the script imports is in the chosen
-     [environment](#python-environment) or its `dependencies` (the Standard
-     environment has no `torch`).
+     [environment](#python-environment), in its `dependencies`, or installed by
+     one of them (Standard 5 and later has no `torch`).
    - `max_retries: 0` is set while the workload is new or being debugged.
    - For each `secrets` reference, verify only its key name in the user's chosen
      scope, filtering `list-secrets` as in the [token checklist](#hugging-face-gated-models).
@@ -481,7 +548,8 @@ including the stable `--idempotency-key` from step 5.
    ```
    `--watch` streams logs and status updates until the run finishes and exits 0
    only if the run succeeds. With `-o json`, it emits JSONL and includes the run
-   ID. For long runs, use the agent's background-execution support. Stopping
+   ID. To wait for a long run, make one blocking call; see
+   [Checking on a run](#checking-on-a-run). Stopping
    `--watch` does not cancel the run, so if it exits non-zero after returning a
    run ID, check `air get` before resubmitting. If the user only wants to submit
    the run, omit `--watch` and return the run ID.
@@ -501,18 +569,36 @@ terminal statuses are `SUCCESS`, `FAILED`, `TIMEDOUT`, `CANCELED`,
 **active** runs, not that the run is gone; use `--all-status` or `air get` to
 see a finished run.
 
-If no waiter is active and you need periodic status snapshots, read
-`.data.status`, sleep between calls, set a hard time limit, and stop on any
-terminal status or command error. Because `air run --watch` waits for the run
-to finish, you do not need to poll while it is active.
+**To wait for a run, make one blocking call, not a polling loop.** Run
+`databricks air logs <JOB_RUN_ID> --follow -p <profile>` with your shell tool's
+longest timeout. If the tool times out, the run keeps going; run the same
+command again. To submit with `air run --watch`, first complete the approval
+step in step 5 of [Starting a run](#starting-a-run). If that times out,
+the job may already be running. Use its run ID to check `air get` and follow its logs instead of
+submitting again. If you have no run ID, retry only the identical submission
+with its original idempotency key. If no key was used, identify the run with
+`air list --all-status`; if you can't identify it, ask the user before
+resubmitting.
+
+Logs appear only once the run starts, which can be right away or much later,
+depending on GPU capacity. Until then, `air logs --follow` shows the run's
+waiting status and keeps waiting. Polling `air get`, `date` or `tail`, or
+starting more watchers, doesn't start the run sooner and only adds tokens and
+context.
+
+If you can't block and need periodic status snapshots, read `.data.status`,
+sleep at least 60 seconds between calls, set a hard time limit, and stop on any
+terminal status or command error.
 
 ## Monitoring a run
 
 **Wait and stream logs.** If you want to wait for a new run and receive live
-updates, use `--watch`:
+updates, use `--watch`. Before submitting, complete the approval step in step 5
+of [Starting a run](#starting-a-run):
 
 ```bash
-databricks air run --file workload.yaml --watch -p <profile>
+databricks air run --file workload.yaml --watch \
+  --idempotency-key <key> -o json -p <profile>
 ```
 
 For a run that is already going, check whether `databricks air logs` supports
@@ -575,7 +661,8 @@ resubmitting, set `max_retries: 0` so a deterministic error fails once.
 A model trained with `databricks air` is served as a
 [custom model](https://docs.databricks.com/aws/en/machine-learning/model-serving/custom-models):
 log it with MLflow, register it in Unity Catalog, and create a serving endpoint
-on CPU or GPU compute.
+on CPU or GPU compute. Before you create the endpoint, show the compute type
+and size it bills for and ask the user to approve it.
 
 To serve it with the library versions you tested, without pinning `torch` or
 CUDA for the serving container, use an

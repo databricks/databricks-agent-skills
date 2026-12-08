@@ -285,8 +285,7 @@ after the build.
 
 ### 1. Host GPU driver
 
-Run on any pod (a 1-GPU `databricks air run` is enough) — `nvidia-smi` is the
-only ground truth:
+Run on any pod (a 1-GPU `databricks air run` is enough; get the user's approval first, as in [step 5 of Starting a run](SKILL.md#starting-a-run)). `nvidia-smi` is the only ground truth:
 
 ```bash
 nvidia-smi --query-gpu=driver_version --format=csv,noheader
@@ -472,10 +471,17 @@ with CLI 1.20.0 or newer, or the equivalent nested snapshot format on an older
 CLI, and run it from `$CODE_SOURCE_PATH`. Both formats are shown in
 [SKILL.md](SKILL.md#workload-yaml).
 
-Validate and submit using the same workspace profile used to push the image:
+Validate and submit using the same workspace profile used to push the image.
+Validate first:
 
 ```bash
 databricks air run --file workload.yaml --dry-run -p <profile>
+```
+
+Before the submit, show the GPU type, GPU count, and node count it bills for,
+and ask the user to approve it. Then submit:
+
+```bash
 databricks air run --file workload.yaml -p <profile>
 ```
 
