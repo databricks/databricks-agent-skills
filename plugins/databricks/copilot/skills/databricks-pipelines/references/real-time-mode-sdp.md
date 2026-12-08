@@ -8,15 +8,18 @@ continuous or triggered execution instead.
 Runs on **classic compute or serverless**. **Recommend serverless** — it is the recommended path for
 SDP RTM and manages task-slot provisioning for you (see Compute sizing for the classic-compute case).
 
+An RTM pipeline runs continuously, so its compute never scales to zero, which makes it much more
+expensive than a triggered pipeline. Confirm the user has a real sub-second SLA and accepts always-on
+compute before recommending it.
+
 ## Source of truth
 
 The **public Databricks documentation is authoritative** for RTM, and **if anything here conflicts
 with the docs, follow the docs.** This reference is the curated layer of non-obvious engine behavior,
 constraints, and templates; the docs are the system of record. Before recommending an approach or
 asserting a fact — especially **supported compute types, DBR versions, supported sources/sinks,
-trigger syntax, output modes, or preview status** — verify it against the docs with the `docSearch`
-tool and treat the docs as authoritative over anything cached here. This content can lag.
-Budget: at most **3 `docSearch` calls** per request; if `docSearch` returns
+trigger syntax, output modes, or preview status** — verify it by searching the documentation (for example with the `databricks-docs` skill)
+and treat the docs as authoritative over anything cached here. This content can lag. Budget: at most **3 documentation searches** per request; if the search returns
 nothing relevant, fall back to the guidance here and say so. The canonical page is
 `docs.databricks.com/.../ldp/real-time` ("Use real-time mode in Lakeflow pipelines").
 

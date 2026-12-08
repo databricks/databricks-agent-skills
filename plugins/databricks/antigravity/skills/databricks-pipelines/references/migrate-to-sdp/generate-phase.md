@@ -67,14 +67,15 @@ Once all node files are written, configure the pipeline:
    - `libraries`: glob pointing at the output directory.
    - **Parameters.** Declare every parameter the generated code references, so
      `:name` resolves (an undeclared SQL parameter fails analysis). From the union
-     across all files: SQL output → the top-level `parameters` field
-     (`[{key, value}]`, source-declared default, or empty string for the user to
+     across all files: SQL output → the top-level `parameters` map
+     (`{"name": "value"}` with the source-declared default, or an empty string for the user to
      fill in); Python output → the `configuration` map (what `spark.conf.get`
      reads).
-   - Do NOT explicitly set `catalog` or `schema`. The pipeline's existing
-     catalog/schema apply at runtime. If the user wants a different target,
-     they review and adjust via the editPipelineSettings approval card before
-     confirming.
+   - Do NOT change `catalog` or `schema`. The pipeline's existing
+     catalog/schema apply at runtime. `databricks pipelines update` replaces the
+     whole spec, so carry them over with every other field that you do not change
+     (see [pipeline-settings](../pipeline-settings.md)). If the user wants a different target,
+     they adjust it when you show them the proposed settings for confirmation.
 2. If the settings update rejects `parameters` / `configuration` in this
    environment, leave the parameters in the code and surface the list (with
    defaults) for the user to declare manually — never hard-code them.

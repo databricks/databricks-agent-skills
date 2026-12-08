@@ -1,246 +1,34 @@
 # Triggers and Schedules Reference
 
 ## Contents
-- [Cron Schedule](#cron-schedule)
-- [Periodic Trigger](#periodic-trigger)
-- [File Arrival Trigger](#file-arrival-trigger)
+- [Choosing a Trigger](#choosing-a-trigger)
 - [Table Update Trigger](#table-update-trigger)
+- [File Arrival Trigger](#file-arrival-trigger)
 - [Continuous Jobs](#continuous-jobs)
+- [Periodic Trigger](#periodic-trigger)
+- [Cron Schedule](#cron-schedule)
 - [Manual Runs](#manual-runs)
 
 ---
 
-## Cron Schedule
+## Choosing a Trigger
 
-Run jobs on a cron-based schedule.
+What the user asked for comes first (a cadence, a clock time, a named trigger, or manual runs only). Otherwise choose how a job starts from what it reads, using the first that applies:
 
-### DABs YAML
+1. The job must stay running (streaming, always-on): [continuous](#continuous-jobs).
+2. The job should run when other jobs or pipelines update Unity Catalog tables it reads: [table update](#table-update-trigger) on those tables, never on a table the job itself writes.
+3. The job processes files that land in a volume or external location: [file arrival](#file-arrival-trigger) on that URL.
+4. The user gave a wall-clock requirement ("every day at 6 AM", "every 4 hours"): [periodic](#periodic-trigger) for a plain interval, [cron](#cron-schedule) for a time of day or day of week.
 
-```yaml
-resources:
-  jobs:
-    daily_etl:
-      name: "Daily ETL"
-      schedule:
-        quartz_cron_expression: "0 0 8 * * ?"  # Daily at 8 AM
-        timezone_id: "America/New_York"
-        pause_status: UNPAUSED
-      tasks:
-        - task_key: etl
-          notebook_task:
-            notebook_path: ../src/etl.py
-```
+If nothing in the job or the request grounds a cadence, ask the user or leave the job unscheduled ([Manual Runs](#manual-runs)). Do not invent a schedule: a guessed time runs the job when no new data has arrived and makes data that arrives later wait for the next run. Before adding a trigger or schedule the user did not request, show its type, watched tables or URL, and timing, and get approval.
 
-### Python SDK
-
-```python
-from databricks.sdk import WorkspaceClient
-from databricks.sdk.service.jobs import CronSchedule, PauseStatus
-
-w = WorkspaceClient()
-
-job = w.jobs.create(
-    name="Daily ETL",
-    schedule=CronSchedule(
-        quartz_cron_expression="0 0 8 * * ?",
-        timezone_id="America/New_York",
-        pause_status=PauseStatus.UNPAUSED
-    ),
-    tasks=[...]
-)
-```
-
-### CLI JSON
-
-```json
-{
-  "name": "Daily ETL",
-  "schedule": {
-    "quartz_cron_expression": "0 0 8 * * ?",
-    "timezone_id": "America/New_York",
-    "pause_status": "UNPAUSED"
-  },
-  "tasks": [...]
-}
-```
-
-### Cron Expression Reference
-
-Format: `seconds minutes hours day-of-month month day-of-week`
-
-| Expression | Description |
-|------------|-------------|
-| `0 0 8 * * ?` | Daily at 8:00 AM |
-| `0 0 8 * * MON-FRI` | Weekdays at 8:00 AM |
-| `0 0 */2 * * ?` | Every 2 hours |
-| `0 30 9 * * ?` | Daily at 9:30 AM |
-| `0 0 0 1 * ?` | First day of month at midnight |
-| `0 0 6 ? * MON` | Every Monday at 6:00 AM |
-| `0 0 8 15 * ?` | 15th of each month at 8:00 AM |
-| `0 0 8 L * ?` | Last day of month at 8:00 AM |
-
-### Common Timezones
-
-| Timezone ID | Description |
-|-------------|-------------|
-| `UTC` | Coordinated Universal Time |
-| `America/New_York` | Eastern Time (US) |
-| `America/Chicago` | Central Time (US) |
-| `America/Denver` | Mountain Time (US) |
-| `America/Los_Angeles` | Pacific Time (US) |
-| `Europe/London` | British Time |
-| `Europe/Paris` | Central European Time |
-| `Asia/Tokyo` | Japan Standard Time |
-
----
-
-## Periodic Trigger
-
-Run jobs at fixed intervals (simpler than cron).
-
-**Prefer periodic over cron** for a regular fixed cadence (hourly, daily, weekly): it takes just an `interval` and `unit` and does not pin a clock time. Use cron only when the schedule needs a specific time-of-day or day-of-week.
-
-### DABs YAML
-
-```yaml
-resources:
-  jobs:
-    hourly_sync:
-      name: "Hourly Sync"
-      trigger:
-        pause_status: UNPAUSED
-        periodic:
-          interval: 1
-          unit: HOURS
-      tasks:
-        - task_key: sync
-          notebook_task:
-            notebook_path: ../src/sync.py
-```
-
-### Python SDK
-
-```python
-from databricks.sdk import WorkspaceClient
-from databricks.sdk.service.jobs import TriggerSettings, Periodic, PeriodicTriggerConfigurationTimeUnit, PauseStatus
-
-w = WorkspaceClient()
-
-job = w.jobs.create(
-    name="Hourly Sync",
-    trigger=TriggerSettings(
-        pause_status=PauseStatus.UNPAUSED,
-        periodic=Periodic(
-            interval=1,
-            unit=PeriodicTriggerConfigurationTimeUnit.HOURS
-        )
-    ),
-    tasks=[...]
-)
-```
-
-### Interval Units
-
-| Unit | Description |
-|------|-------------|
-| `HOURS` | Run every N hours |
-| `DAYS` | Run every N days |
-| `WEEKS` | Run every N weeks |
-
-### Examples
-
-```yaml
-# Every 30 minutes (not supported - use cron)
-# Minimum periodic interval is 1 hour
-
-# Every 4 hours
-trigger:
-  periodic:
-    interval: 4
-    unit: HOURS
-
-# Every 2 days
-trigger:
-  periodic:
-    interval: 2
-    unit: DAYS
-
-# Weekly
-trigger:
-  periodic:
-    interval: 1
-    unit: WEEKS
-```
-
----
-
-## File Arrival Trigger
-
-Run jobs when new files arrive in cloud storage.
-
-### DABs YAML
-
-```yaml
-resources:
-  jobs:
-    process_uploads:
-      name: "Process Uploads"
-      trigger:
-        pause_status: UNPAUSED
-        file_arrival:
-          url: "s3://my-bucket/uploads/"
-          min_time_between_triggers_seconds: 60
-          wait_after_last_change_seconds: 30
-      tasks:
-        - task_key: process
-          notebook_task:
-            notebook_path: ../src/process_files.py
-```
-
-### Python SDK
-
-```python
-from databricks.sdk import WorkspaceClient
-from databricks.sdk.service.jobs import TriggerSettings, FileArrivalTriggerConfiguration, PauseStatus
-
-w = WorkspaceClient()
-
-job = w.jobs.create(
-    name="Process Uploads",
-    trigger=TriggerSettings(
-        pause_status=PauseStatus.UNPAUSED,
-        file_arrival=FileArrivalTriggerConfiguration(
-            url="s3://my-bucket/uploads/",
-            min_time_between_triggers_seconds=60,
-            wait_after_last_change_seconds=30
-        )
-    ),
-    tasks=[...]
-)
-```
-
-### Parameters
-
-| Parameter | Required | Description |
-|-----------|----------|-------------|
-| `url` | Yes | Cloud storage URL to monitor |
-| `min_time_between_triggers_seconds` | No | Minimum wait between triggers (default: 0) |
-| `wait_after_last_change_seconds` | No | Wait time after last file change (default: 0) |
-
-### Supported URL Formats
-
-| Cloud | Format | Example |
-|-------|--------|---------|
-| AWS S3 | `s3://bucket/path/` | `s3://my-bucket/data/uploads/` |
-| Azure ADLS | `abfss://container@account.dfs.core.windows.net/path/` | `abfss://data@myaccount.dfs.core.windows.net/uploads/` |
-| GCS | `gs://bucket/path/` | `gs://my-bucket/uploads/` |
-| Unity Catalog Volume | `/Volumes/catalog/schema/volume/path/` | `/Volumes/main/data/uploads/` |
+These examples use the legacy single-trigger form, where a job takes one of `trigger`, `schedule` or `continuous`; the Beta `triggers` array supports multiple triggers.
 
 ---
 
 ## Table Update Trigger
 
-Run jobs when Unity Catalog tables are updated.
+Run jobs when the Unity Catalog tables they read are updated.
 
 ### DABs YAML
 
@@ -296,16 +84,85 @@ job = w.jobs.create(
 
 | Parameter | Required | Description |
 |-----------|----------|-------------|
-| `table_names` | Yes | List of Unity Catalog tables to monitor |
-| `condition` | No | `ANY_UPDATED` (default) - trigger when any table updates |
-| `min_time_between_triggers_seconds` | No | Minimum wait between triggers |
-| `wait_after_last_change_seconds` | No | Wait time after last change |
+| `table_names` | Yes | Tables to monitor, each as `catalog.schema.table`; the number per trigger is limited |
+| `condition` | With several tables | `ANY_UPDATED` - run when any listed table updates; `ALL_UPDATED` - run when all of them have |
+| `min_time_between_triggers_seconds` | No | Minimum time between runs the trigger starts (60 or more) |
+| `wait_after_last_change_seconds` | No | Start a run only after no table update for this long, so a series of updates becomes one run (60 or more) |
 
 ### Requirements
 
 - Tables must be in Unity Catalog
-- Job identity needs `SELECT` permission on monitored tables
-- Works with Delta tables (managed and external)
+- The job's run-as identity needs `SELECT` on monitored tables, plus `USE CATALOG` and `USE SCHEMA`
+- Works with Delta tables (managed and external), not with foreign tables
+
+---
+
+## File Arrival Trigger
+
+Run jobs when new files arrive in a Unity Catalog volume or external location.
+
+### Requirements
+
+- `url` is the root or a subpath of a Unity Catalog external location or volume. A cloud storage path outside one does not work.
+- Enable file events on the external location (recommended). Without them, a workspace can have at most 50 jobs with a file arrival trigger and the monitored path at most 10,000 files.
+
+### DABs YAML
+
+```yaml
+resources:
+  jobs:
+    process_uploads:
+      name: "Process Uploads"
+      trigger:
+        pause_status: UNPAUSED
+        file_arrival:
+          url: "/Volumes/main/landing/uploads/"
+          min_time_between_triggers_seconds: 60
+          wait_after_last_change_seconds: 60
+      tasks:
+        - task_key: process
+          notebook_task:
+            notebook_path: ../src/process_files.py
+```
+
+### Python SDK
+
+```python
+from databricks.sdk import WorkspaceClient
+from databricks.sdk.service.jobs import TriggerSettings, FileArrivalTriggerConfiguration, PauseStatus
+
+w = WorkspaceClient()
+
+job = w.jobs.create(
+    name="Process Uploads",
+    trigger=TriggerSettings(
+        pause_status=PauseStatus.UNPAUSED,
+        file_arrival=FileArrivalTriggerConfiguration(
+            url="s3://my-bucket/uploads/",
+            min_time_between_triggers_seconds=60,
+            wait_after_last_change_seconds=60
+        )
+    ),
+    tasks=[...]
+)
+```
+
+### Parameters
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `url` | Yes | Location to monitor |
+| `min_time_between_triggers_seconds` | No | Minimum time between runs the trigger starts (60 or more) |
+| `wait_after_last_change_seconds` | No | Start a run only after no file activity for this long, so a batch of files can finish arriving (60 or more) |
+
+### Supported URL Formats
+
+| Cloud | Format | Example |
+|-------|--------|---------|
+| AWS S3 | `s3://bucket/path/` | `s3://my-bucket/data/uploads/` |
+| Azure ADLS | `abfss://container@account.dfs.core.windows.net/path/` | `abfss://data@myaccount.dfs.core.windows.net/uploads/` |
+| GCS | `gs://bucket/path/` | `gs://my-bucket/uploads/` |
+| Unity Catalog Volume | `/Volumes/catalog/schema/volume/path/` | `/Volumes/main/data/uploads/` |
 
 ---
 
@@ -374,6 +231,116 @@ w.jobs.update(
 
 ---
 
+## Periodic Trigger
+
+Run jobs at fixed intervals (simpler than cron), when the user asks for that interval.
+
+**Prefer periodic over cron** for a regular fixed cadence (hourly, daily, weekly): it takes just an `interval` and `unit` and does not pin a clock time. Use cron only when the schedule needs a specific time-of-day or day-of-week.
+
+### DABs YAML
+
+```yaml
+resources:
+  jobs:
+    hourly_sync:
+      name: "Hourly Sync"
+      trigger:
+        pause_status: UNPAUSED
+        periodic:
+          interval: 1
+          unit: HOURS
+      tasks:
+        - task_key: sync
+          notebook_task:
+            notebook_path: ../src/sync.py
+```
+
+### Python SDK
+
+```python
+from databricks.sdk import WorkspaceClient
+from databricks.sdk.service.jobs import TriggerSettings, Periodic, PeriodicTriggerConfigurationTimeUnit, PauseStatus
+
+w = WorkspaceClient()
+
+job = w.jobs.create(
+    name="Hourly Sync",
+    trigger=TriggerSettings(
+        pause_status=PauseStatus.UNPAUSED,
+        periodic=Periodic(
+            interval=1,
+            unit=PeriodicTriggerConfigurationTimeUnit.HOURS
+        )
+    ),
+    tasks=[...]
+)
+```
+
+### Interval Units
+
+| Unit | Description |
+|------|-------------|
+| `HOURS` | Run every N hours |
+| `DAYS` | Run every N days |
+| `WEEKS` | Run every N weeks |
+
+---
+
+## Cron Schedule
+
+Run jobs at a specific time of day or day of week. Use it only when the user states that time; see [Choosing a Trigger](#choosing-a-trigger).
+
+### DABs YAML
+
+```yaml
+resources:
+  jobs:
+    daily_etl:
+      name: "Daily ETL"
+      schedule:
+        quartz_cron_expression: "0 0 8 * * ?"  # Daily at 8 AM
+        timezone_id: "America/New_York"
+        pause_status: UNPAUSED
+      tasks:
+        - task_key: etl
+          notebook_task:
+            notebook_path: ../src/etl.py
+```
+
+### Python SDK
+
+```python
+from databricks.sdk import WorkspaceClient
+from databricks.sdk.service.jobs import CronSchedule, PauseStatus
+
+w = WorkspaceClient()
+
+job = w.jobs.create(
+    name="Daily ETL",
+    schedule=CronSchedule(
+        quartz_cron_expression="0 0 8 * * ?",
+        timezone_id="America/New_York",
+        pause_status=PauseStatus.UNPAUSED
+    ),
+    tasks=[...]
+)
+```
+
+### Cron Expression Reference
+
+Format: `seconds minutes hours day-of-month month day-of-week`
+
+| Expression | Description |
+|------------|-------------|
+| `0 0 8 * * ?` | Daily at 8:00 AM |
+| `0 0 8 * * MON-FRI` | Weekdays at 8:00 AM |
+| `0 0 0 1 * ?` | First day of month at midnight |
+| `0 0 8 L * ?` | Last day of month at 8:00 AM |
+
+`timezone_id` is a Java timezone ID, such as `UTC`, `America/New_York` or `Europe/London`.
+
+---
+
 ## Manual Runs
 
 Run jobs on-demand without automatic triggers.
@@ -423,43 +390,6 @@ databricks jobs run-now --json '{"job_id": 12345, "job_parameters": {"env": "pro
 **DABs:**
 ```bash
 databricks bundle run my_job_resource_key
-```
-
----
-
-## Combining Triggers
-
-A job can have multiple trigger types (evaluated independently):
-
-```yaml
-resources:
-  jobs:
-    multi_trigger:
-      name: "Multi-Trigger Job"
-      # Cron schedule
-      schedule:
-        quartz_cron_expression: "0 0 6 * * ?"
-        timezone_id: "UTC"
-        pause_status: UNPAUSED
-      # Also trigger on file arrival
-      trigger:
-        pause_status: UNPAUSED
-        file_arrival:
-          url: "s3://my-bucket/urgent/"
-      tasks:
-        - task_key: process
-          notebook_task:
-            notebook_path: ../src/process.py
-```
-
-### Trigger Priority
-
-When multiple triggers fire simultaneously:
-- Job queues runs if `max_concurrent_runs > 1`
-- Otherwise, subsequent triggers are skipped while a run is active
-
-```yaml
-max_concurrent_runs: 1  # Only one run at a time (default)
 ```
 
 ---

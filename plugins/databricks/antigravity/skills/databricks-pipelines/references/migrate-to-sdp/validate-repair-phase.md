@@ -6,9 +6,9 @@ unsuccessful repair iterations.
 
 ## Validate
 
-1. Call `startPipelineDryRun` on the migration pipeline.
-2. Poll `readPipelineUpdateStatus` until the update terminates.
-3. List pipeline events and then read the event details to fetch errors and diagnostics.
+1. Start a dry run on the migration pipeline: `databricks pipelines start-update <pipeline-id> --validate-only`. A dry run validates the pipeline and does not write data.
+2. Poll the update status (`databricks pipelines get-update <pipeline-id> <update-id>`) until the update terminates.
+3. List the pipeline events of that update with their details, through the REST API as in [pipeline-debugging](../pipeline-debugging.md), to fetch errors and diagnostics.
 
 Classify each error:
 

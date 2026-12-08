@@ -2,7 +2,7 @@
 
 ## Contents
 - [ETL Pipeline with Multiple Tasks](#etl-pipeline-with-multiple-tasks)
-- [Scheduled Data Warehouse Refresh](#scheduled-data-warehouse-refresh)
+- [Data Warehouse Refresh](#data-warehouse-refresh)
 - [Event-Driven Pipeline](#event-driven-pipeline)
 - [ML Training Pipeline](#ml-training-pipeline)
 - [Multi-Environment Deployment](#multi-environment-deployment)
@@ -24,7 +24,7 @@ resources:
     daily_etl:
       name: "[${bundle.target}] Daily ETL Pipeline"
 
-      # Schedule: Daily at 6 AM UTC
+      # Cron because the load has to run daily at 6 AM UTC
       schedule:
         quartz_cron_expression: "0 0 6 * * ?"
         timezone_id: "UTC"
@@ -172,9 +172,9 @@ print(f"Created job: {job.job_id}")
 
 ---
 
-## Scheduled Data Warehouse Refresh
+## Data Warehouse Refresh
 
-SQL-based warehouse refresh with multiple queries.
+SQL-based warehouse refresh with multiple queries, run when the tables they read are updated.
 
 ### DABs YAML
 
@@ -184,10 +184,15 @@ resources:
     warehouse_refresh:
       name: "[${bundle.target}] Warehouse Refresh"
 
-      schedule:
-        quartz_cron_expression: "0 0 4 * * ?"  # 4 AM daily
-        timezone_id: "America/New_York"
+      trigger:
         pause_status: UNPAUSED
+        table_update:
+          table_names:
+            - "main.silver.customers"
+            - "main.silver.products"
+            - "main.silver.sales"
+          condition: ANY_UPDATED
+          wait_after_last_change_seconds: 600  # One refresh per upstream load: runs once updates have stopped for 10 min
 
       tasks:
         # Refresh dimension tables
@@ -254,7 +259,7 @@ resources:
       trigger:
         pause_status: UNPAUSED
         file_arrival:
-          url: "s3://data-lake/incoming/orders/"
+          url: "s3://data-lake/incoming/orders/"  # Under a Unity Catalog external location
           min_time_between_triggers_seconds: 300  # 5 min cooldown
           wait_after_last_change_seconds: 60  # Wait for batch completion
 
@@ -559,10 +564,15 @@ resources:
     parallel_processor:
       name: "[${bundle.target}] Parallel Region Processor"
 
-      schedule:
-        quartz_cron_expression: "0 0 8 * * ?"
-        timezone_id: "UTC"
+      # process_region reads main.bronze.orders; get_active_regions reads main.config.active_regions
+      trigger:
         pause_status: UNPAUSED
+        table_update:
+          table_names:
+            - "main.bronze.orders"
+            - "main.config.active_regions"
+          condition: ANY_UPDATED
+          min_time_between_triggers_seconds: 3600  # Full-snapshot runs at most hourly
 
       tasks:
         # Generate list of items to process
@@ -623,7 +633,7 @@ df = spark.sql(f"""
 
 # Transform and write
 df_transformed = transform_orders(df)
-df_transformed.write.mode("append").saveAsTable(f"main.silver.orders_{region}")
+df_transformed.write.mode("overwrite").saveAsTable(f"main.silver.orders_{region}")
 
 print(f"Processed region: {region}")
 ```

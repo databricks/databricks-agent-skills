@@ -235,7 +235,7 @@ return spark.readStream.table(f"{src_catalog}.{src_schema}.orders")
 
 **Declaring defaults.** A SQL pipeline that references `:name` must have a matching
 key declared or analysis fails. The Generate phase declares them by updating the
-pipeline settings: SQL → the top-level `parameters` field (`[{key, value}]`,
+pipeline settings: SQL → the top-level `parameters` map (`{"name": "value"}`,
 distinct from `configuration`); Python → the `configuration` map. Keys: 1–100
 chars, letters / digits / underscores / dashes. The
 `spark-declarative-pipelines` skill covers deeper parameter behavior.

@@ -16,6 +16,5 @@ Use this skill when the user asks you to generate unit tests for Python code, in
 - Use fixtures to manage Spark session setup and teardown when Spark execution is required by the test.
 - Write code as if you are generating a new Python file — include all imports needed to run the file.
 - Give a short explanation of what each test verifies; do not repeat the guidelines back to the user.
-- Always use the createAsset tool to create new test files.
 
 If the code under test currently lives in a Databricks notebook, or the user asks to productionize or modularize a Python notebook, also read [`writing-unit-tests/SKILL-notebook.md`](writing-unit-tests/SKILL-notebook.md). Notebooks cannot be imported by a test file, so an extra extract-refactor-test workflow applies before the tests can be written.

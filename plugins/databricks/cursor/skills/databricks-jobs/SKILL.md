@@ -23,7 +23,7 @@ Lakeflow Jobs orchestrate data workflows with multi-task DAGs, flexible triggers
 |----------|----------------|
 | Configure native Document Parsing, AI Extract, and Classification tasks and chain their output tables | [references/ai-function-tasks.md](references/ai-function-tasks.md) |
 | Configure task types (notebook, Python, SQL, dbt, pipeline, JAR, run_job, for_each) | [references/task-types.md](references/task-types.md) |
-| Set up triggers and schedules (cron, periodic, file arrival, table update, continuous) | [references/triggers-schedules.md](references/triggers-schedules.md) |
+| Choose and set up how a job starts (table update, file arrival, continuous, periodic, cron) | [references/triggers-schedules.md](references/triggers-schedules.md) |
 | Configure notifications, health rules, retries, timeouts, queues | [references/notifications-monitoring.md](references/notifications-monitoring.md) |
 | Complete worked examples (ETL, warehouse refresh, event-driven, ML training, multi-env, streaming, cross-job) | [references/examples.md](references/examples.md) |
 
@@ -161,15 +161,19 @@ tasks:
 | `run_job_task` | Trigger other jobs | [references/task-types.md#run-job-task](references/task-types.md#run-job-task) |
 | `for_each_task` | Loop over inputs | [references/task-types.md#for-each-task](references/task-types.md#for-each-task) |
 
-### Trigger Types Summary
+### Choosing a Trigger
 
-| Trigger Type | Use Case | Reference |
+What the user asked for comes first (a cadence, a clock time, a named trigger, or manual runs only). Otherwise choose how the job starts from what it reads, using the first row that applies:
+
+| Trigger Type | Use When | Reference |
 |--------------|----------|-----------|
-| `schedule` | Cron-based scheduling | [references/triggers-schedules.md#cron-schedule](references/triggers-schedules.md#cron-schedule) |
-| `trigger.periodic` | Interval-based | [references/triggers-schedules.md#periodic-trigger](references/triggers-schedules.md#periodic-trigger) |
-| `trigger.file_arrival` | File arrival events | [references/triggers-schedules.md#file-arrival-trigger](references/triggers-schedules.md#file-arrival-trigger) |
-| `trigger.table_update` | Unity Catalog table change events | [references/triggers-schedules.md#table-update-trigger](references/triggers-schedules.md#table-update-trigger) |
-| `continuous` | Always-running jobs | [references/triggers-schedules.md#continuous-jobs](references/triggers-schedules.md#continuous-jobs) |
+| `continuous` | The job must stay running | [references/triggers-schedules.md#continuous-jobs](references/triggers-schedules.md#continuous-jobs) |
+| `trigger.table_update` | The job should run when other jobs or pipelines update Unity Catalog tables it reads (never a table it writes itself) | [references/triggers-schedules.md#table-update-trigger](references/triggers-schedules.md#table-update-trigger) |
+| `trigger.file_arrival` | The job processes files landing in a volume or external location | [references/triggers-schedules.md#file-arrival-trigger](references/triggers-schedules.md#file-arrival-trigger) |
+| `trigger.periodic` | The user asked for a fixed interval (every N hours, days or weeks) | [references/triggers-schedules.md#periodic-trigger](references/triggers-schedules.md#periodic-trigger) |
+| `schedule` | The user asked for a time of day or day of week (cron) | [references/triggers-schedules.md#cron-schedule](references/triggers-schedules.md#cron-schedule) |
+
+If nothing in the job or the request grounds a cadence, ask the user or leave the job unscheduled. Do not invent a schedule. Before adding a trigger or schedule the user did not request, show its type, watched tables or URL, and timing, and get approval. For a job with no trigger that is not deployed with DABs, the Jobs UI can also recommend one (AI trigger recommendations).
 
 ## Compute Configuration
 
@@ -340,7 +344,7 @@ uv run pytest
 | Serverless job startup slow | `performance_target: PERFORMANCE_OPTIMIZED`; see databricks-serverless |
 | Task dependencies not working | Verify `task_key` references match exactly in `depends_on` |
 | Schedule not triggering | Check `pause_status: UNPAUSED` and valid timezone |
-| File arrival not detecting | Ensure path has proper permissions and uses cloud storage URL |
+| File arrival not detecting | `url` must be under a Unity Catalog external location or volume the job can read; enable file events on the external location |
 | Table update trigger missing events | Verify Unity Catalog table and proper grants |
 | Parameter not accessible | Use `dbutils.widgets.get()` in notebooks |
 | `admins` group error | Cannot modify admins permissions on jobs |

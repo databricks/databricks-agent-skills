@@ -25,7 +25,7 @@ If the notebook's workspace folder is ambiguous or you have any doubt about wher
 
 ### Step 2 — Refactor the notebook to import from the module
 
-After extracting, edit the notebook so the original cells now import and call the extracted functions instead of defining them inline. Run the notebook end-to-end and fix any import or behavior regressions.
+After extracting, edit the notebook so the original cells now import and call the extracted functions instead of defining them inline. Ask the user before you run the notebook end-to-end; after it runs, fix any import or behavior regressions.
 
 ### Step 3 — Write tests against the module
 

@@ -10,8 +10,8 @@ processing** of ingested files (parsing documents with `ai_parse_document`).
 Google Drive and SharePoint have **managed Lakeflow Connect connectors**. For ingesting
 from either, **prefer a managed ingestion pipeline** over hand-writing SDP code:
 
-- **New pipeline:** `createAsset` (`assetType: "ingestion-pipeline"`).
-- **Existing managed pipeline:** `openAsset` (`assetType: "pipeline-editor"`).
+- **New or existing managed pipeline:** use the `databricks-lakeflow-connect-saas` skill to
+  create or update the managed ingestion pipeline for the source.
 
 The managed pipeline handles browse/selection, incremental sync, and schema handling for
 the user. Write the code-first `read_files()` pipeline for these two sources only when the

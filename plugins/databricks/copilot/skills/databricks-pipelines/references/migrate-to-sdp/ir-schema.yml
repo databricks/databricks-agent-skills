@@ -64,8 +64,8 @@ metadata:
 
   # Catalog/schema are NOT in the IR. The migration writes SDP files to the pipeline,
   # and the pipeline's existing catalog/schema apply. If the user wants a different
-  # target, they configure it via editPipelineSettings (which surfaces an approval
-  # card where they review and confirm).
+  # target, they adjust it when the agent shows the proposed pipeline settings
+  # for confirmation.
 
 # --- Source Mappings (Required) ---
 #
@@ -282,8 +282,8 @@ summary:
 #
 #   Catalog/schema are NOT IR fields. The migration writes SDP files into the
 #   pipeline, and the pipeline's existing catalog/schema apply at runtime.
-#   To target a different catalog/schema, the agent calls editPipelineSettings,
-#   which surfaces an approval card the user confirms.
+#   To target a different catalog/schema, the user adjusts it when the agent
+#   shows the proposed pipeline settings for confirmation.
 #
 # sources[] (required, at least one):
 #   source              object    Source-flavored identifier. Shape depends on

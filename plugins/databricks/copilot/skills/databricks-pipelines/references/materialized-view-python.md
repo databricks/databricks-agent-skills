@@ -80,7 +80,7 @@ Note: When using `@dp.table()` with a batch DataFrame return type, a materialize
 
 **Incremental Refresh for Materialized Views:**
 
-If an existing MV **isn't** refreshing incrementally (unexpected full recompute) and you need to find out why, follow `pipeline-debugging/incrementalization-insights.md` to read its dry-run insights first — don't guess the cause from this reference.
+If an existing MV **isn't** refreshing incrementally (unexpected full recompute) and you need to find out why, follow Step 4a of [pipeline-debugging](pipeline-debugging.md) to read the `planning_information` events of the update that recomputed it (usually a completed update, not a failed one) first — don't guess the cause from this reference.
 
 Materialized views on **serverless pipelines** support automatic incremental refresh, which processes only changes in underlying data since the last refresh rather than recomputing everything. This significantly reduces compute costs.
 

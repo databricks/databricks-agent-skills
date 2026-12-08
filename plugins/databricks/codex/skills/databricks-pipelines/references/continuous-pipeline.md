@@ -5,7 +5,7 @@ run-mode change: no dataset code changes, and identical for Python and SQL pipel
 
 ## The rule
 
-**To make a pipeline continuous, create a continuous schedule on it** — `scheduleAsset` with `triggerType: "continuous"`. Do NOT use `editPipelineSettings` with `continuous: true`; the spec's `continuous` field is the legacy mechanism.
+**To make a pipeline continuous, create a continuous schedule on it**: a job whose task runs the pipeline and whose settings have a `continuous` block. Do NOT update the pipeline settings with `continuous: true`; the spec's `continuous` field is the legacy mechanism.
 
 The spec stays `continuous: false` (triggered); the schedule supplies the continuous behavior.
 
@@ -13,29 +13,29 @@ The spec stays `continuous: false` (triggered); the schedule supplies the contin
 
 Existing pipelines may still use the legacy spec field, so **`continuous: true` is something you will
 encounter and it still works.** Never assume which mechanism a pipeline uses: read the spec with
-`readPipelineDetails` first, then act on what you find.
+`databricks pipelines get <pipeline-id>` first, then act on what you find.
 
 To make a pipeline triggered (stop continuous execution), the fix depends on which mechanism is
 driving it:
 
-- **`continuous: true` in the spec** (legacy) — `editPipelineSettings` with `continuous: false`.
+- **`continuous: true` in the spec** (legacy) — update the pipeline settings with `continuous: false`.
 - **`continuous: false` but still running continuously** — a continuous schedule is driving it, so
   **pause** that schedule (do NOT delete it), **then cancel the job run it already started**. Pausing
-  alone does not stop the in-flight run, so the current update keeps going. `editPipelineSettings`
+  alone does not stop the in-flight run, so the current update keeps going. Updating the pipeline settings
   cannot stop either, and re-setting `continuous: false` does nothing.
 
-Confirm which case you are in by reading the latest update with `readPipelineUpdateStatus` (pass
-`updateId: null`): `mode: "CONTINUOUS"` on a pipeline whose spec is `continuous: false` means a
+Confirm which case you are in by reading the latest update (`databricks pipelines list-updates <pipeline-id> --max-results 1` for its `update_id`, then `databricks pipelines get-update <pipeline-id> <update-id>`, because `list-updates` does not return `mode`): `mode: "CONTINUOUS"` on a pipeline whose spec is `continuous: false` means a
 continuous schedule is driving it, and `cause: "JOB_TASK"` confirms a job started that update.
 
 ## Creating a continuous schedule
 
-Call `scheduleAsset` with the pipeline as the task (`assetType: "pipeline"`, its `pipelineId`) and
-`triggerType: "continuous"`. Follow the tool's own schema for the rest of the payload.
+Create a job whose only task runs the pipeline (a `pipeline_task` with its `pipeline_id`) and whose
+settings have a top-level `continuous` block, for example `"continuous": {"pause_status": "UNPAUSED"}`.
+Use `databricks jobs create --json`, or add the job to the bundle in a bundle project.
 
-If you have no `scheduleAsset` tool, or the schema you were given has no `trigger` field, do not attempt it: tell the user to use
+If you cannot create the job (for example, no permission), tell the user to use
 the **Schedule** button on the pipeline and choose the continuous trigger type. Do not fall back to
-`editPipelineSettings` with `continuous: true`.
+updating the pipeline settings with `continuous: true`.
 
 ## Maintenance window
 
@@ -50,11 +50,10 @@ When you make a pipeline continuous, offer a maintenance window in one short que
 the schedule, unless the user already said whether they want one or asked you not to ask questions.
 Don't suggest values. If they decline, create the schedule without a window and don't ask again.
 
-- **No continuous schedule yet:** create one as above and pass the window as
-  `trigger.maintenanceWindow` (`startHour`, `dayOfWeek`, `timezoneId`). If that field is not in your
-  `scheduleAsset` schema, create the schedule first, then set the window on the new job as below.
-- **Existing continuous schedule:** find the job that runs this pipeline, read it, and use
-  `editAsset` on that job to set `continuous` to its current value plus
+- **No continuous schedule yet:** create one as above, with the window in the job's `continuous`
+  block: `"maintenance_window": {"start_hour": <0-23>, "day_of_week": "<DAY>", "timezone_id": "<tz>"}`.
+- **Existing continuous schedule:** find the job that runs this pipeline, read it
+  (`databricks jobs get <job-id>`), and update it (`databricks jobs update --json` with the `job_id` and `new_settings`) to set `continuous` to its current value plus
   `"maintenance_window": {"start_hour": <0-23>, "day_of_week": "<DAY>", "timezone_id": "<tz>"}`.
   `continuous` is replaced wholesale, so keep its other keys (e.g. `pause_status`).
 - **Triggered pipeline (cron/periodic schedule, or none):** a maintenance window only applies to a
@@ -63,7 +62,7 @@ Don't suggest values. If they decline, create the schedule without a window and 
 - **Legacy `continuous: true` in the spec:** that mechanism has no maintenance window. Explain that
   the pipeline must be moved to a continuous schedule first and let the user decide.
 
-If you have no tool that can create or edit the schedule, tell the user to set the window in the
+If you cannot create or edit the job, tell the user to set the window in the
 pipeline's **Schedule** dialog.
 
 ## Constraints

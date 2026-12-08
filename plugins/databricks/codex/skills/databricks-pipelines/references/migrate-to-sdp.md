@@ -12,20 +12,24 @@ IICS JSON/XML exports). The skill is structured so additional sources
 
 ## Inputs
 
-A single argument is required: a path to the ETL source project. This is either a
-Workspace path (e.g. `/Workspace/Users/.../my_dbt_project/`) or a Unity Catalog Volume
-path. Do not start work without this path — ask the user if they did not provide one.
+A single argument is required: a path to the ETL source project. This is a local
+directory, a Workspace path (e.g. `/Workspace/Users/.../my_dbt_project/`), or a Unity Catalog
+Volume path. Do not start work without this path — ask the user if they did not provide one.
 
 ## Reading project files (read this first)
 
-Use **`readAssetById`** for *every* read and directory listing of the source project — starting
-with the very first inspection in Step 0, and throughout every later phase. It takes a path and
-handles **both** Workspace paths and UC Volume paths (`/Volumes/...`): pass `assetType: "directory"`
-to list a folder and `assetType: "file"` to read a file.
+List and read the source project directly from where it lives — starting with the very first
+inspection in Step 0, and throughout every later phase:
 
-Do **not** generate or execute Python (`dbutils.fs`, `spark.read`, `os.listdir`, …) to inspect the
-source project. `readAssetById` works for both supported path types, so use it directly instead of
-adding a needless cluster round-trip.
+- **Local checkout**: read the files from disk.
+- **Workspace path** (`/Workspace/...`): `databricks workspace list <path>` to list a folder and
+  `databricks workspace export <path> --format AUTO` (or `databricks workspace export-dir` for the
+  whole tree) to read files.
+- **UC Volume path** (`/Volumes/...`): `databricks fs ls dbfs:/Volumes/...` to list and
+  `databricks fs cat dbfs:/Volumes/...` (or `databricks fs cp -r` to a local folder) to read.
+
+Do **not** generate or execute Python on a cluster (`dbutils.fs`, `spark.read`, `os.listdir`, …) to
+inspect the source project; the CLI and local reads are direct and avoid a needless cluster round-trip.
 
 ## Reference files
 
@@ -60,7 +64,7 @@ Other worked examples follow `references/sources/<source_type>/examples/<pattern
 ### Step 0: Detect source and gather parameters
 
 1. **Detect `source_type`**. Read [the source index](migrate-to-sdp/00-index.md) and inspect the project
-   root the user provided — list and read it with `readAssetById` (see *Reading
+   root the user provided — list and read it directly (see *Reading
    project files* above; never use executed code). If detection is
    ambiguous, ask the user. Supported today: `dbt`, `informatica`. Refuse to
    proceed for unsupported sources and surface the detection table.
@@ -72,8 +76,8 @@ Other worked examples follow `references/sources/<source_type>/examples/<pattern
 
 Do NOT ask the user for a target catalog or schema. The migration writes SDP files
 into the pipeline and the pipeline's existing catalog/schema apply at runtime. If
-the user wants a different target, the `editPipelineSettings` call in Phase 2
-surfaces an approval card where they review and adjust the proposed settings.
+the user wants a different target, they adjust it when you show them the proposed
+pipeline settings in Phase 2.
 
 ### Step 1: Research
 
@@ -99,22 +103,27 @@ directory.
 
 Once all node files are written, configure the pipeline:
 
-- Call `editPipelineSettings` to set `serverless = true` and the libraries glob
-  pointing at the generated source directory. The tool surfaces an approval card
-  showing the proposed diff — this is where the user reviews and confirms (or
-  rejects, in which case you adjust and try again based on their feedback).
+- Update the pipeline settings to set `serverless = true` and the libraries glob
+  pointing at the generated source directory — in the bundle's pipeline resource if
+  the project uses one, otherwise with `databricks pipelines update`, which
+  replaces the whole spec (build it as [pipeline-settings](pipeline-settings.md)
+  describes). If there is no pipeline yet, create one with
+  `databricks pipelines create`: a new pipeline has no catalog or schema to
+  inherit, so ask the user for them at this point. Show the user the
+  proposed settings diff and get confirmation before applying it; if they reject
+  it, adjust and try again based on their feedback.
 - Declare any parameters the generated code references (SQL `:name` → the
   `parameters` field; Python `spark.conf.get` → the `configuration` map) so the
   pipeline resolves them. See [the generation phase](migrate-to-sdp/generate-phase.md).
 - Do NOT explicitly set `catalog` or `schema` unless the user told you to. The
   pipeline's existing catalog/schema apply by default. If the user wants a
-  different target, they can change it via the approval card flow.
+  different target, they can change it when you show them the proposed settings.
 
 ### Step 3: Validate and repair (loop)
 
 Read [the validation and repair phase](migrate-to-sdp/validate-repair-phase.md). The loop:
 
-1. Start a dry run of the migration pipeline.
+1. Deploy or upload the generated files, then start a dry run of the migration pipeline. Deploy again after every repair.
 2. Wait for the update to complete by reading the update status.
 3. Read failures by listing pipeline events and reading event details.
 4. **Source-not-found errors are expected during migration** — when the migration
@@ -138,8 +147,8 @@ the list of generated files. The migration is done.
 - Never override decisions in the IR during generation. Only the repair phase may
   change the IR, and only via explicit `ir_amendments`.
 - Do NOT pre-collect catalog or schema from the user in Step 0. The pipeline's
-  existing catalog/schema apply. `editPipelineSettings` is the place where the
-  user reviews and (if needed) overrides those values via the approval card.
+  existing catalog/schema apply. The Phase 2 settings confirmation is where the
+  user reviews and (if needed) overrides those values.
 - Always read [the SDP syntax reference](migrate-to-sdp/sdp-syntax.md) and the source pack's
   conversion-rules.md reference before writing or patching SDP code. Do not improvise SDP
   syntax.

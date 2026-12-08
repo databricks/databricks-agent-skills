@@ -1,6 +1,6 @@
 ---
 name: "databricks-pipelines"
-description: "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, and pipeline settings. Also covers continuous mode, run-as, parameters, rewind, views, sinks and ForEachBatch, append flows, pipeline setup, migrating from legacy DLT, cluster keys, streaming state, and dedup or windowed aggregations. Also file ingestion from volumes, cloud storage, SFTP, Google Drive, SharePoint or OneDrive and document parsing; debugging failed, slow, or flaky updates from the update history; migrating dbt or Informatica projects to SDP; authoring community connectors; and Python unit testing and notebook refactoring."
+description: "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, and pipeline settings. Also covers continuous mode, run-as, parameters, rewind, views, sinks and ForEachBatch, append flows, pipeline setup, migrating from legacy DLT, cluster keys, streaming state, and dedup or windowed aggregations. Also file ingestion from volumes, cloud storage, SFTP, Google Drive, SharePoint or OneDrive and document parsing; debugging failed, slow, or flaky updates from the update history; migrating dbt or Informatica projects to SDP; and Python unit testing and notebook refactoring."
 compatibility: "Requires databricks CLI (>= v1.0.0)"
 metadata:
   version: "0.4.1"
@@ -135,7 +135,6 @@ Pipelines publish to the default catalog/schema in their settings.
 
 ## Related skills
 
-- [community-connectors](references/community-connectors.md) — Build and test a community connector for a SaaS or REST API without an existing connector.
 - [file-ingestion-and-processing](references/file-ingestion-and-processing.md) — Ingest files from volumes, cloud storage, SFTP, Google Drive, SharePoint, or OneDrive and parse documents.
 - [migrate-to-sdp](references/migrate-to-sdp.md) — Migrate a dbt or Informatica ETL project to Spark Declarative Pipelines.
 - [pipeline-debugging](references/pipeline-debugging.md) — Diagnose failed, slow, or flaky pipeline updates and materialized-view incrementalization.

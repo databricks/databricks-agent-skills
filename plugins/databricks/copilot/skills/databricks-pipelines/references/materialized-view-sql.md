@@ -147,7 +147,7 @@ GROUP BY DATE(order_timestamp), region;
 A refresh re-runs the view's query so its stored result stays equivalent to that query. Any refresh either recomputes the whole result (full recompute) or processes only changed data (incremental refresh).
 
 
-For a **pipeline-defined** MV that **isn't** refreshing incrementally (unexpected full recompute) and you need to find out why, follow `pipeline-debugging/incrementalization-insights.md` to read its dry-run insights first — don't guess the cause from this reference.
+For a **pipeline-defined** MV that **isn't** refreshing incrementally (unexpected full recompute) and you need to find out why, follow Step 4a of [pipeline-debugging](pipeline-debugging.md) to read the `planning_information` events of the update that recomputed it (usually a completed update, not a failed one) first — don't guess the cause from this reference.
 
 
 **Automatic incremental refresh (serverless pipelines):**
