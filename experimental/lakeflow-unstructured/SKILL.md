@@ -1,6 +1,6 @@
 ---
 name: lakeflow-unstructured
-description: "Create, deploy, and update document-processing workflows from existing Unity Catalog volume files or Delta tables using AI Function tasks. Source ingestion and connector setup are outside scope."
+description: "Create, deploy, and update document-processing workflow folders from existing Unity Catalog volume files or Delta tables using AI Function tasks and a bundled ground-truth evaluation notebook. Hand off to Document Intelligence and Genie Code when available. Source ingestion and connector setup are outside scope."
 compatibility: Requires a current Databricks CLI and the Lakeflow AI Function Task, File type, and Deployment history workspace previews, plus suitable compute and access.
 metadata:
   version: "0.0.1"
@@ -15,8 +15,11 @@ can feed Document Parsing directly; it does not need a new ingestion pipeline or
 bronze table.
 
 This skill is experimental. Functional checks do not establish extraction
-accuracy; assess quality separately. Use the maintained `databricks-ai-functions`
-guidance for extraction configuration.
+accuracy. Measure quality against user-provided ground truth with the bundled
+evaluation notebook (see [Evaluate quality](references/evaluate-quality.md)).
+Use the maintained `databricks-ai-functions` guidance for extraction
+configuration, and the UI and Genie Code for visual debugging and iterative
+improvement only when the workspace provides them.
 
 ## Companion skills
 
@@ -69,6 +72,9 @@ dumps, credential files, or authentication output containing token values.
    rules and handling of missing values with the user. Resolve the output
    catalog/schema as the design takes shape. Show the task chain and the planned
    input/output tables before configuring deployment.
+   Ask early whether the user can supply ground truth for evaluation
+   ([Evaluate quality](references/evaluate-quality.md)); labeled documents
+   take longer to collect than the workflow takes to deploy.
 3. **Check workspace prerequisites.** Before creating sample tables or workflow
    assets, or deploying, read and follow
    [Feature previews](references/feature_previews.md). Check all three previews
@@ -87,7 +93,9 @@ dumps, credential files, or authentication output containing token values.
    settings. When a test run is authorized, state how much input it will process,
    inspect task outputs and errors, and record the result. Return the workspace
    folder, Job, run, and output-table locations as applicable. Report extraction
-   quality separately from functional results.
+   quality separately from functional results. Offer the ground-truth evaluation
+   notebook for quality measurement, and the UI/Genie Code handoff for visual
+   debugging and improvements when the workspace provides them.
 
 Honor authorization already given. Obtain missing design decisions before
 implementing them, and get approval for production deployment, scheduling, or
@@ -102,6 +110,13 @@ replacing existing data or resources.
   sources. If documents are not yet accessible in a volume or table, explain the
   required starting point rather than creating connectors or ingestion pipelines.
 - Perform functional checks on schemas, outputs, errors, and repeat runs.
-  Extraction accuracy requires separate quality evaluation.
+  Measure extraction accuracy against user-provided ground truth with the
+  bundled evaluation notebook (see
+  [Evaluate quality](references/evaluate-quality.md)). The notebook produces
+  metrics and failure lists; it does not provide managed visual evaluation or
+  automated hill climbing.
 - Report authoring, deployment, execution, and quality verification separately.
   A successful deploy does not establish extraction accuracy.
+- Do not assume the Document Intelligence UI or Genie Code is available in the
+  user's workspace. Recommend those handoffs only after feature availability
+  is confirmed, and make no availability promises.

@@ -100,7 +100,12 @@ Inspect task-level failures, function errors, row counts, raw responses, and
 projected values. Confirm missing fields stay empty, required source identity
 is preserved, and a repeat run behaves as intended. Record evidence in AGENTS.md.
 
-Functional execution checks do not establish extraction accuracy. Assess
-quality separately and carry forward the inputs, confirmed schema, sample
-locations, and outstanding quality questions. Refer to the maintained
-`databricks-ai-functions` guidance for extraction configuration.
+Functional execution checks do not establish extraction accuracy. For
+extraction-quality measurement, use the ground-truth evaluation notebook
+described in [Evaluate quality](evaluate-quality.md): configure it with the
+user, who supplies labels and runs it. Carry over the workflow's inputs,
+confirmed schema, sample locations, and outstanding quality questions. Refer
+to the maintained `databricks-ai-functions` guidance for extraction
+configuration. For visual debugging and iterative improvements, open the
+workflow in Document Intelligence and continue with Genie Code only after
+confirming the workspace provides them.
