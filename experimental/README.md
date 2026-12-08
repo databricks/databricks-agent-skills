@@ -47,7 +47,7 @@ See the root [README](../README.md) for details on the stable install path.
 
 ### Document processing
 
-- **[lakeflow-unstructured](lakeflow-unstructured/SKILL.md)** - Create and deploy document-processing workflows from existing volume files or Delta tables, with AI Function tasks. Source ingestion and connector setup are outside scope.
+- **[lakeflow-unstructured](lakeflow-unstructured/SKILL.md)** - Create and deploy document-processing workflows from existing volume files or Delta tables, with AI Function tasks and a ground-truth evaluation notebook. Source ingestion and connector setup are outside scope.
 
 ### 🔧 Data Engineering
 - **spark-python-data-source** - Python data sources for Spark (custom connectors)

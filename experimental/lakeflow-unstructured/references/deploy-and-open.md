@@ -126,10 +126,15 @@ that key changes. Provide the returned run link. Check task states and their
 output tables before reporting execution success. Record validation results
 and actual table names in the workflow files and deploy their updates.
 
-Distinguish functional results from extraction quality in the handoff. Include
-the current schema, input and output locations, test evidence, and outstanding
-quality questions. Refer to the maintained `databricks-ai-functions` guidance
-for extraction configuration.
+Distinguish functional results from extraction quality in the handoff. For
+quality measurement, point the user to the ground-truth evaluation notebook in
+[Evaluate quality](evaluate-quality.md) and help configure it; the user supplies
+labels, runs the notebook, and approves any judge costs. For visual debugging
+and iterative improvements, direct the user to the workflow page and Genie
+Code only after confirming the workspace provides them. Include the current
+schema, input and output locations, test evidence, and outstanding quality
+questions. Refer to the maintained `databricks-ai-functions` guidance for
+extraction configuration.
 
 ## Production promotion
 
