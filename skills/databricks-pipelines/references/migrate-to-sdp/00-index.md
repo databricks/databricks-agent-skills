@@ -6,9 +6,9 @@ Validate-Repair phase docs are source-agnostic; per-source knowledge lives under
 
 ## Detect the source
 
-Inspect the project root the user provided with `readAssetById` (`assetType: "directory"` to list,
-`assetType: "file"` to read) — it works for both Workspace and UC Volume paths. Do not execute
-project code merely to detect its source type.
+Inspect the project root the user provided by listing and reading it directly (local files, or
+`databricks workspace` / `databricks fs` commands for Workspace and UC Volume paths; see
+*Reading project files* in `references/migrate-to-sdp.md`). Do not execute project code merely to detect its source type.
 
 | Marker                                                                                                                                                        | source_type   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |

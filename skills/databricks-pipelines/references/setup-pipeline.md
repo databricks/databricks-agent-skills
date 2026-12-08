@@ -2,11 +2,11 @@
 
 ## IMPORTANT: Use managed ingestion for connector sources
 
-When a Lakeflow Connect managed connector supports the source (SaaS and database sources such as Salesforce, Workday, ServiceNow, Google Analytics, SQL Server, PostgreSQL, MySQL, or Oracle; and file sources such as Google Drive and SharePoint), prefer managed ingestion over Spark Declarative Pipeline (SDP) code — it handles API rate limiting, incremental sync, and schema changes for the user. Create one with `createAsset` (`ingestion-pipeline`); open an existing one with `openAsset` (`pipeline-editor`). If the `ingestion` skill is available, load it for source-specific setup, permissions, and troubleshooting.
+When a Lakeflow Connect managed connector supports the source (SaaS and database sources such as Salesforce, Workday, ServiceNow, Google Analytics, SQL Server, PostgreSQL, MySQL, or Oracle; and file sources such as Google Drive and SharePoint), prefer managed ingestion over Spark Declarative Pipeline (SDP) code — it handles API rate limiting, incremental sync, and schema changes for the user. Use the `databricks-lakeflow-connect` skill (databases) or the `databricks-lakeflow-connect-saas` skill (SaaS and file sources) for source-specific setup, permissions, and troubleshooting.
 
 ## Overview
 
-This skill guides you through setting up a newly created Spark Declarative Pipeline (SDP) with initial datasets. Use this workflow after the pipeline creation agent hands over a blank SDP pipeline.
+This skill guides you through setting up a newly created Spark Declarative Pipeline (SDP) with initial datasets.
 
 ## Workflow Overview
 
