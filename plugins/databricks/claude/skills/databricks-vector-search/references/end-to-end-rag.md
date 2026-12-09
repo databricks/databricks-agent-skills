@@ -114,6 +114,8 @@ if not status.get("ready") or "FAILED" in state:
 print(f"Ready: {status.get('indexed_row_count')} rows")
 ```
 
+`wait_until_ready()` calls `describe()` on every poll and doesn't retry a 500. A transient `AISearchException` with `status_code == 500` ends the wait early; check the index status and run the wait again. Don't recreate the index.
+
 ## Step 5: Query the Index
 
 ```python
@@ -127,10 +129,12 @@ for row in results["result"]["data_array"]:
     print(row)
 ```
 
-Or via CLI:
+Integer primary keys come back as floats; convert them with `int(...)` before you compare or join them ([Query Index](../SKILL.md#query-index)).
+
+Or via CLI (the REST API, because the `query-index` CLI command fails with "failed to unmarshal response body" on any query that returns rows):
 
 ```bash
-databricks vector-search-indexes query-index catalog.schema.knowledge_base_index \
+databricks api post /api/2.0/vector-search/indexes/catalog.schema.knowledge_base_index/query \
   --json '{"columns": ["doc_id", "title", "content"], "query_text": "How do I govern my data?", "num_results": 3}'
 ```
 

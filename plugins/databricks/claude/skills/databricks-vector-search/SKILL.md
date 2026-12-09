@@ -126,8 +126,8 @@ index = client.create_delta_sync_index(
 
 **An index on an endpoint with no other active indexes can wait for compute even while the endpoint says `ONLINE`.** This typically takes 5-15 minutes, occasionally longer. Its `status.detailed_state` is `PROVISIONING_ENDPOINT` ("pending endpoint provisioning"), and `sync()` is rejected as not ready. The initial sync starts on its own. This also happens when an existing endpoint has released its compute after all indexes were deleted; deleting and recreating the only index can prolong the wait.
 
-- **From an agent's tool calls** (which usually time out within minutes): check once per call with `databricks vector-search-indexes get-index <index> -o json`. Finish when `status.detailed_state` contains `ONLINE` and does not contain `FAILED`; `ready` alone is true even for `ONLINE_PIPELINE_FAILED`. Stop on `ONLINE_PIPELINE_FAILED` or `OFFLINE_FAILED` and report `status.message` and `status.failed_status`. Between checks, tell the user it is still provisioning. After 45 minutes total, report the current status and that provisioning has not finished; do not recreate the index or leave background sleep loops running.
-- **From a notebook, job or long-running script:** use the bounded 45-minute wait and failure diagnostics in [Step 4 of the end-to-end walkthrough](references/end-to-end-rag.md#step-4-wait-for-the-initial-sync).
+- **From an agent's tool calls** (which usually time out within minutes): check once per call with `databricks vector-search-indexes get-index <index> -o json`. Finish when `status.detailed_state` contains `ONLINE` and does not contain `FAILED`; `ready` alone is true even for `ONLINE_PIPELINE_FAILED`. Stop on `ONLINE_PIPELINE_FAILED` or `OFFLINE_FAILED` and report `status.message` and `status.failed_status`. Between checks, tell the user it is still provisioning. A check can fail with a bare `Error: Internal error` (HTTP 500) and no JSON on stdout while the index provisions: treat one as transient and check again on the next call; report it only if it keeps failing for about 5 minutes in a row. After 45 minutes total (failed checks count toward it), report the current status and that provisioning has not finished; do not recreate the index or leave background sleep loops running.
+- **From a notebook, job or long-running script:** use the bounded 45-minute wait and failure diagnostics in [Step 4 of the end-to-end walkthrough](references/end-to-end-rag.md#step-4-wait-for-the-initial-sync). In a shell poll script, check the command's exit status before parsing its output. In Python, the status checks raise `databricks.ai_search.exceptions.AISearchException`, and a transient failure has `status_code == 500`; catch that and check again, so one failed check doesn't end the wait. `wait_until_ready()` doesn't retry a 500 itself (see Step 4).
 
 ### Query Index
 
@@ -147,6 +147,8 @@ results = index.similarity_search(
 for row in results["result"]["data_array"]:
     print(row)
 ```
+
+Integer primary keys always come back as floats (`25517.0`), because the response carries numbers as doubles. Convert them with `int(...)` before you compare or join them with IDs from the source table. `int(...)` restores the value only up to 2^53: a BIGINT key above 2^53 loses precision in the response, so use a STRING primary key for such an index.
 
 ## Common Patterns
 
@@ -366,9 +368,9 @@ Load-test only after all three; a load test before `SCALING_CHANGE_APPLIED` does
 
 [Retrieval quality evaluation](https://docs.databricks.com/aws/en/ai-search/retrieval-quality-eval) generates queries from a managed Delta Sync index, runs them with ANN, hybrid and full-text (each with and without the reranker), scores results with an LLM judge, and reports DCG@10 and other [metrics](https://docs.databricks.com/aws/en/ai-search/retrieval-quality-eval#retrieval-metrics).
 
-- **Start it from the index page in Catalog Explorer.** In the **Search Quality Evaluation** section, click **Evaluate search quality** (or **Start new evaluation** / **Create evaluation** under **Latest evaluation runs** after a run). The built-in Beta evaluation is not configurable. There is no CLI command, SDK method or documented REST API for this built-in evaluation, so don't probe for one. If you can't use the browser, finish the index, then give the user the index page link and these steps, and pick up again from the results.
+- **Start it from the index page in Catalog Explorer.** In the **Search Quality Evaluation** section, click **Evaluate search quality** (or **Start new evaluation** / **Create evaluation** under **Latest evaluation runs** after a run). If a menu appears, pick **Use defaults** for generated queries or **Customize my evaluation…** for your own queryset. The menu only appears when custom querysets are enabled; otherwise the button starts a default run straight away. For self-managed-embedding or direct-access indexes, the button opens the queryset form directly, and the form needs a query-embedding column. A custom queryset table has one row per query, a **Query text column**, and optionally a **Relevant documents column** of the primary keys each query should return (STRING or ARRAY<STRING>, or an integer column or array), which adds recall. Write integer keys as strings without a fractional part (`"19"`, not `19.0`). DOUBLE or FLOAT label columns are rejected. A table with more rows than the run's query count is randomly sampled down to that count. There is no CLI command, SDK method or documented REST API for this built-in evaluation, so don't probe for one. If you can't use the browser, finish the index, then give the user the index page link and these steps, and pick up again from the results.
 - **Requirements:** a workspace admin turns on **AI Search: Quality Evaluation** from the workspace **Previews** page; the person starting a run needs SELECT on the index and may also need CREATE TABLE on its schema, because evaluation writes output tables there. Each run is a job that costs money; its status shows on the index page.
-- **Reading results:** the index page shows the latest runs and their DCG@10; **View results** opens the dashboard, and **What do my results mean?** asks Genie Code to interpret the run. Judged metrics only see the text you indexed: if users search on attributes that live in other columns or tables, also check results against those structured fields, since the judge can't see what's missing.
+- **Reading results:** the index page shows the latest runs and their DCG@10; **View results** opens the dashboard, and **What do my results mean?** asks Genie Code to interpret the run. A strategy's averages cover only the queries it returned results for. If strategies were scored on different numbers of queries, compare them on the per-query results. If recall@k is 0 for every strategy while the judged metrics look reasonable, check that the relevant-document IDs use the same values and format as the index's primary key. Judged metrics only see the text you indexed: if users search on attributes that live in other columns or tables, also check results against those structured fields, since the judge can't see what's missing.
 
 ## Reference Files
 
@@ -393,6 +395,10 @@ databricks vector-search-indexes list-indexes my-endpoint
 
 # Get index status (positional arg: INDEX_NAME)
 databricks vector-search-indexes get-index catalog.schema.my_index
+
+# Query index through the REST API. The `query-index` CLI command fails with "failed to unmarshal response body" on any query that returns rows.
+databricks api post /api/2.0/vector-search/indexes/catalog.schema.my_index/query \
+  --json '{"columns": ["id", "content"], "query_text": "machine learning", "num_results": 5}'
 
 # Sync index (positional arg: INDEX_NAME)
 databricks vector-search-indexes sync-index catalog.schema.my_index

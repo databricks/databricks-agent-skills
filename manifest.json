@@ -755,8 +755,8 @@
       "repo_dir": "skills",
       "version": "0.2.2"
     },
-    "lakeflow-unstructured": {
-      "description": "Create, deploy, and update document-processing workflow folders from existing Unity Catalog volume files or Delta tables using AI Function tasks and a bundled ground-truth evaluation notebook. Hand off to Document Intelligence and Genie Code when available. Source ingestion and connector setup are outside scope.",
+    "lakeflow-extract": {
+      "description": "Create, deploy, and update document-processing workflow folders from existing Unity Catalog volume files or Delta tables using AI Function tasks and a bundled ground-truth evaluation notebook. Source ingestion and connector setup are outside scope.",
       "files": [
         "SKILL.md",
         "agents/openai.yaml",

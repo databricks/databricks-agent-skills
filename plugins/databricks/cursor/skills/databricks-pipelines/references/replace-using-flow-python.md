@@ -124,7 +124,7 @@ Expectations are supported. `expect` (warn) and `expect_or_fail` behave as elsew
 
 **Backfills:**
 
-A REPLACE USING batch only touches keys present in the incoming data, so pointing a new REPLACE USING flow at a table that already holds data is safe — existing keys absent from the stream are left untouched. To seed history that will never re-arrive on the stream, load it once with a one-time append flow (`@dp.append_flow(once=True)`) into the same table.
+A REPLACE USING batch only touches keys present in the incoming data, so pointing a new REPLACE USING flow at a table that already holds data is safe — existing keys absent from the stream are left untouched.
 
 **KEY RULES:**
 
