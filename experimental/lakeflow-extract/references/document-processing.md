@@ -107,5 +107,7 @@ user, who supplies labels and runs it. Carry over the workflow's inputs,
 confirmed schema, sample locations, and outstanding quality questions. Refer
 to the maintained `databricks-ai-functions` guidance for extraction
 configuration. For visual debugging and iterative improvements, open the
-workflow in Document Intelligence and continue with Genie Code only after
-confirming the workspace provides them.
+workflow in Document Intelligence and continue with Genie Code only when the
+optional Lakeflow Extract preview is verified enabled and the workflow is
+published (see [Feature previews](feature_previews.md)); otherwise keep the
+handoff to the local and workspace files, Job, runs, and output tables.

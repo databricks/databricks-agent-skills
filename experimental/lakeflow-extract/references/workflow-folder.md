@@ -66,6 +66,14 @@ Keep dated changes, resource IDs, actual output table names, run/query IDs, and
 validation results in AGENTS.md. Preserve useful notes when reopening a workflow.
 README.md should describe the workflow as it exists now and link to its results.
 
+The starting templates contain no Document Intelligence or Genie Code
+references. Copy them unchanged. Only after the optional Lakeflow Extract
+preview is verified enabled and the workflow is published (see
+[Feature previews](feature_previews.md)), append a short UI handoff note with
+the workflow page link to README.md, and record any visual-debugging follow-up
+in AGENTS.md and SPEC.md at that point. When the preview is disabled or could
+not be verified, leave the files without any UI handoff text.
+
 ## File changes
 
 Use databricks.yml as the source of truth for bundle-managed resources and

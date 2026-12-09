@@ -1,5 +1,5 @@
 interface:
-  display_name: "Lakeflow Unstructured"
+  display_name: "Lakeflow Extract"
   short_description: "Create and deploy document-processing workflows"
   icon_small: "./assets/databricks.svg"
   icon_large: "./assets/databricks.png"

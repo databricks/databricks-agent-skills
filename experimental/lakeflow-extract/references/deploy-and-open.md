@@ -131,10 +131,19 @@ quality measurement, point the user to the ground-truth evaluation notebook in
 [Evaluate quality](evaluate-quality.md) and help configure it; the user supplies
 labels, runs the notebook, and approves any judge costs. For visual debugging
 and iterative improvements, direct the user to the workflow page and Genie
-Code only after confirming the workspace provides them. Include the current
-schema, input and output locations, test evidence, and outstanding quality
-questions. Refer to the maintained `databricks-ai-functions` guidance for
-extraction configuration.
+Code only when the optional Lakeflow Extract preview is verified enabled (see
+[Feature previews](feature_previews.md)), the workflow files are published, and
+the workflow folder's workspace object ID is recorded and verified. The
+workflow page route uses that folder object ID — the same identifier
+[Workflow folder](workflow-folder.md) defines — while the folder, bundle, and
+Job records keep their own IDs. If the preview is disabled or could not be
+verified, skip only the Document Intelligence workflow-page and Genie Code
+handoff. Still provide clickable links to verified, existing Jobs, runs, output
+tables in Catalog Explorer, and the workspace folder. For local-only authoring,
+return local file paths instead; never invent links to resources that do not
+exist. Include the current schema, input and output locations, test evidence,
+and outstanding quality questions. Refer to the maintained
+`databricks-ai-functions` guidance for extraction configuration.
 
 ## Production promotion
 

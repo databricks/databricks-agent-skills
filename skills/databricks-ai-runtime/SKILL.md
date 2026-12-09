@@ -92,11 +92,11 @@ example in Claude Code's `.claude/settings.json`. These rules cover `get`, `list
 
 | Command | What it does |
 |---|---|
-| `databricks air run` | Submit a workload from a YAML file; get the user's approval first, as in step 5 of [Starting a run](#starting-a-run). Add `--watch` to stream logs until it finishes, `--dry-run` to validate without submitting, and `--override <field>=<value>` (repeatable) to change a field without editing the YAML. |
+| `databricks air run` | Submit a workload from a YAML file; get the user's approval first, as in step 5 of [Starting a run](#starting-a-run). Use `--watch` for foreground streaming, `--dry-run` to validate without submitting, and `--override <field>=<value>` (repeatable) to change a field without editing the YAML. |
 | `databricks air get <JOB_RUN_ID>` | Show status, config, timing, and the failure reason for one run. |
 | `databricks air list` | List your **active** runs. A run that just finished drops out of the default view; add `--all-status` to include finished runs. Also `--all-users`, `--filter KEY=VALUE`, `--limit`. |
 | `databricks air cancel <JOB_RUN_ID> [<JOB_RUN_ID>...]` / `... --all` | Cancel one or more runs, or all of your active runs (`--all` prompts; add `--yes` in scripts). |
-| `databricks air logs <JOB_RUN_ID>` | Print a run's logs. Newer CLIs print the logs available now and exit, and stream with `--follow`; older CLIs (no `--follow` in `--help`) stream an active run by default. |
+| `databricks air logs <JOB_RUN_ID>` | Print a run's logs. Newer CLIs print the logs available now and exit, and `--follow` streams until the run finishes; older CLIs (no `--follow` in `--help`) stream an active run by default. |
 | `databricks air pools list` / `pools get <POOL_ID>` | View the provisioned GPU pools available to the workspace. |
 | `databricks air images push` | Push a local or remote container image to Databricks Artifact Registry. See [docker-images.md](docker-images.md). |
 | `databricks air convert-to-dabs <yaml_path>` | Convert a workload YAML into a Databricks Asset Bundle (local only; deploy with `databricks bundle deploy`). |
@@ -540,19 +540,14 @@ databricks air run --file workload.yaml --watch \
 
 5. **Submit.** Before the submit, show the GPU type, GPU count, and node count it bills for, and ask the user to approve it. Use a stable `--idempotency-key` so an accidental re-run does not
    double-submit (compose it from `<user>-<experiment>-<YYYYMMDD>-v<N>` and bump
-   `vN` on each resubmit; avoid dynamic subexpressions like `$(uuidgen)`: they give each call a new key, so a re-run submits a second job). If you want to wait for the run to finish or
-   stream live progress, add `--watch`:
+   `vN` on each resubmit; avoid dynamic subexpressions like `$(uuidgen)`: they give each call a new key, so a re-run submits a second job):
    ```bash
-   databricks air run --file workload.yaml --watch \
+   databricks air run --file workload.yaml \
      --idempotency-key <key> -o json -p <profile>
    ```
-   `--watch` streams logs and status updates until the run finishes and exits 0
-   only if the run succeeds. With `-o json`, it emits JSONL and includes the run
-   ID. To wait for a long run, make one blocking call; see
-   [Checking on a run](#checking-on-a-run). Stopping
-   `--watch` does not cancel the run, so if it exits non-zero after returning a
-   run ID, check `air get` before resubmitting. If the user only wants to submit
-   the run, omit `--watch` and return the run ID.
+   This returns the run ID once the run is created. If the user only wants to submit, return the ID; otherwise follow it as in [Monitoring a run](#monitoring-a-run).
+
+   `--watch` is a foreground alternative for short runs that submits and streams in one call; don't add a separate waiter. It exits 0 only if the run succeeds, and emits JSONL with `-o json`. Stopping it does not cancel the run. If it exits non-zero after returning a run ID, check `air get` before resubmitting.
 
 ## Checking on a run
 
@@ -565,62 +560,47 @@ databricks air logs <JOB_RUN_ID> -p <profile>               # view logs for an e
 
 Read the status from `.data.status` in the `air get -o json` envelope. The
 terminal statuses are `SUCCESS`, `FAILED`, `TIMEDOUT`, `CANCELED`,
-`INTERNAL_ERROR`, and `SKIPPED`. An empty `air list` means you have no
+`INTERNAL_ERROR`, `SKIPPED`, `PREEMPTED`, and `TERMINATED`. An empty `air list` means you have no
 **active** runs, not that the run is gone; use `--all-status` or `air get` to
 see a finished run.
 
-**To wait for a run, make one blocking call, not a polling loop.** Run
-`databricks air logs <JOB_RUN_ID> --follow -p <profile>` with your shell tool's
-longest timeout. If the tool times out, the run keeps going; run the same
-command again. To submit with `air run --watch`, first complete the approval
-step in step 5 of [Starting a run](#starting-a-run). If that times out,
-the job may already be running. Use its run ID to check `air get` and follow its logs instead of
-submitting again. If you have no run ID, retry only the identical submission
-with its original idempotency key. If no key was used, identify the run with
-`air list --all-status`; if you can't identify it, ask the user before
-resubmitting.
+**To wait for a run, make one streaming call, not a polling loop.** Use the log stream in [Monitoring a run](#monitoring-a-run) for progress and completion. One-off status or per-node log snapshots are fine for diagnosis, not extra waiters.
 
-Logs appear only once the run starts, which can be right away or much later,
-depending on GPU capacity. Until then, `air logs --follow` shows the run's
-waiting status and keeps waiting. Polling `air get`, `date` or `tail`, or
-starting more watchers, doesn't start the run sooner and only adds tokens and
-context.
+If the submit times out, the job may already exist. Use its run ID to follow it, not submit again. If you have no ID, retry only the identical submission with its original idempotency key. If no key was used, find the run with `air list --all-status`; if you can't identify it, ask the user before resubmitting.
 
-If you can't block and need periodic status snapshots, read `.data.status`,
-sleep at least 60 seconds between calls, set a hard time limit, and stop on any
-terminal status or command error.
+If streaming isn't usable, use one time-limited status poller instead, about once a minute. Read `.data.status` and stop on a terminal status or command error; don't run it alongside a stream.
 
 ## Monitoring a run
 
-**Wait and stream logs.** If you want to wait for a new run and receive live
-updates, use `--watch`. Before submitting, complete the approval step in step 5
-of [Starting a run](#starting-a-run):
+Check `databricks air logs --help` for `--follow`. Current CLIs print available logs and exit unless you add `--follow`. Older CLIs without the flag stream an active run even with `--tail`; use `air get` for snapshots there.
+
+**Make the log stream itself your waiter.** Use one of these:
 
 ```bash
-databricks air run --file workload.yaml --watch \
-  --idempotency-key <key> -o json -p <profile>
+# Stream all logs:
+databricks air logs <JOB_RUN_ID> --follow -p <profile>
+
+# For noisy logs, stream a few milestones, errors, and the script's result:
+databricks air logs <JOB_RUN_ID> --follow -p <profile> 2>&1 \
+  | grep --line-buffered -iE 'Environment setup started|<your milestones>|Traceback|Error|Execution Summary|Completed at'
 ```
 
-For a run that is already going, check whether `databricks air logs` supports
-`--follow` by looking for it in the flags this prints:
+Replace `<your milestones>` with a few lines that mark real progress, such as `Ray cluster ready|METRICS`, not every step. This filter pipe is an exception to the no-chaining guidance above; if it needs approval, ask rather than switching to a file.
 
-```bash
-databricks air logs --help
-```
+Run the stream as a streaming monitor's command (for example, Claude Code's `Monitor`), in the background, or in the foreground with the shell tool's longest timeout. While it runs, carry on or end your turn; its notifications and exit tell you what happened. If it stops while `air get` still shows the run active, start it again.
 
-If `--follow` is listed, `air logs` prints the logs available now and exits,
-which is the right way to check progress, and `--follow` streams:
+The stream waits through PENDING, so silence is not completion. While it's pending, `air get -o json` shows why in `.data.status_message`. The log ends with an `Execution Summary` (`Completed at ...` or `ERROR: Script failed with exit code N after Ns`), even when there's no `Traceback`. When the stream exits, check `air get` for the final status.
 
-```bash
-databricks air logs <JOB_RUN_ID> --tail 100 -p <profile>   # print the last 100 lines and exit
-databricks air logs <JOB_RUN_ID> --follow -p <profile>     # stream until the run finishes
-# --node N (one node), --tail N (last N lines), --minutes N (last N minutes),
-# --retry N (one retry attempt, 0-indexed), --download-to DIR (save all nodes' logs)
-```
+These waits don't end with the run, so avoid them:
 
-If the check fails, the CLI is older: `air logs <JOB_RUN_ID>` streams an active
-run until it finishes, and `--follow` is rejected. To check progress without
-blocking on an older CLI, use `databricks air get <JOB_RUN_ID>`.
+- A file written by the stream and followed with `tail -f`/`-F`: the follower outlives its writer.
+- `pgrep -f` or `ps | grep` on the CLI: the search can match its own shell.
+- A loop until one log line appears (`until ... | grep -q ...`): the run can end without printing it.
+- A second waiter, sleep loop, wakeup, or Monitor polling `air get` or a file: it repeats the stream and can keep the session open after you answer.
+
+For a progress snapshot on a current CLI, use `databricks air logs <JOB_RUN_ID> --tail 100 -p <profile>`; also `--node N`, `--minutes N`, `--retry N` (0-indexed), and `--download-to DIR`.
+
+Before your final answer, stop anything you started to watch the run, unless it's still active and you've agreed to report back. Stopping a log stream does not cancel the workload.
 
 **Loss, GPU utilization, and metric history live in MLflow.** The CLI streams
 logs and status, not training metrics. The submit/status response includes the
