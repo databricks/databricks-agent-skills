@@ -24,5 +24,4 @@ resolved output tables, and any sample or ground truth locations.>
 
 ## Quality follow-up
 
-<Current quality questions, evaluation notebook runs, and next checks. Include
-any UI or Genie Code follow-up only when the workspace provides it.>
+<Current quality questions, evaluation notebook runs, and next checks.>

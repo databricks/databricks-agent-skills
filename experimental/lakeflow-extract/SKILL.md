@@ -1,13 +1,13 @@
 ---
-name: lakeflow-unstructured
-description: "Create, deploy, and update document-processing workflow folders from existing Unity Catalog volume files or Delta tables using AI Function tasks and a bundled ground-truth evaluation notebook. Hand off to Document Intelligence and Genie Code when available. Source ingestion and connector setup are outside scope."
+name: lakeflow-extract
+description: "Create, deploy, and update document-processing workflow folders from existing Unity Catalog volume files or Delta tables using AI Function tasks and a bundled ground-truth evaluation notebook. Source ingestion and connector setup are outside scope."
 compatibility: Requires a current Databricks CLI and the Lakeflow AI Function Task, File type, and Deployment history workspace previews, plus suitable compute and access.
 metadata:
   version: "0.0.1"
 parent: databricks-core
 ---
 
-# Lakeflow Unstructured
+# Lakeflow Extract
 
 Create a local workflow folder that deploys a Lakeflow Job. Start with files
 already in a Unity Catalog volume or content already in a Delta table. A volume
@@ -18,8 +18,10 @@ This skill is experimental. Functional checks do not establish extraction
 accuracy. Measure quality against user-provided ground truth with the bundled
 evaluation notebook (see [Evaluate quality](references/evaluate-quality.md)).
 Use the maintained `databricks-ai-functions` guidance for extraction
-configuration, and the UI and Genie Code for visual debugging and iterative
-improvement only when the workspace provides them.
+configuration, and the Document Intelligence and Genie Code handoff for visual
+debugging and iterative improvement only when the workspace's optional Lakeflow
+extract preview is enabled (see
+[Feature previews](references/feature_previews.md)).
 
 ## Companion skills
 
@@ -77,8 +79,10 @@ dumps, credential files, or authentication output containing token values.
    take longer to collect than the workflow takes to deploy.
 3. **Check workspace prerequisites.** Before creating sample tables or workflow
    assets, or deploying, read and follow
-   [Feature previews](references/feature_previews.md). Check all three previews
-   in the selected workspace; continue planning if they cannot be verified.
+   [Feature previews](references/feature_previews.md). Check all three required
+   previews in the selected workspace; continue planning if they cannot be
+   verified. The same read checks the optional Lakeflow Extract preview, which
+   gates only the Document Intelligence and Genie Code handoff.
 4. **Author the workflow folder.** After the prerequisite check passes, read
    [Workflow folder](references/workflow-folder.md). Start from the bundled
    assets, write the current design to SPEC.md, and keep decisions and validation
@@ -91,11 +95,15 @@ dumps, credential files, or authentication output containing token values.
    enabled from the first deploy.
 6. **Verify and hand off.** Verify the published files and deployed Job's
    settings. When a test run is authorized, state how much input it will process,
-   inspect task outputs and errors, and record the result. Return the workspace
-   folder, Job, run, and output-table locations as applicable. Report extraction
-   quality separately from functional results. Offer the ground-truth evaluation
-   notebook for quality measurement, and the UI/Genie Code handoff for visual
-   debugging and improvements when the workspace provides them.
+   inspect task outputs and errors, and record the result. Always provide
+   clickable links to verified, existing Jobs, runs, output tables in Catalog
+   Explorer, and the workspace folder, regardless of `lakeflow_extract`. For
+   local-only authoring, return local file paths instead; never invent links to
+   resources that do not exist. Report extraction quality separately from
+   functional results. Offer the ground-truth evaluation notebook for quality
+   measurement. Gate only the Document Intelligence workflow-page link and
+   Genie Code handoff on the optional Lakeflow Extract preview being verified
+   enabled and the workflow being published.
 
 Honor authorization already given. Obtain missing design decisions before
 implementing them, and get approval for production deployment, scheduling, or
@@ -117,6 +125,8 @@ replacing existing data or resources.
   automated hill climbing.
 - Report authoring, deployment, execution, and quality verification separately.
   A successful deploy does not establish extraction accuracy.
-- Do not assume the Document Intelligence UI or Genie Code is available in the
-  user's workspace. Recommend those handoffs only after feature availability
-  is confirmed, and make no availability promises.
+- The optional Lakeflow Extract preview gates only the Document Intelligence
+  and Genie Code handoff; it is never required to create, deploy, run, or
+  evaluate a workflow, and its absence never blocks one. Offer that handoff
+  only after the preview is verified enabled and the workflow is published,
+  and make no availability promises.

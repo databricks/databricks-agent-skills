@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the lakeflow-unstructured ground-truth evaluation notebook.
+"""Tests for the lakeflow-extract ground-truth evaluation notebook.
 
 Runs the notebook's own config and helper cells (pure Python) without Spark
 and checks the cell layout of the Databricks-source file. Stdlib-only.
@@ -11,7 +11,7 @@ from pathlib import Path
 
 NOTEBOOK = (
     Path(__file__).resolve().parent.parent
-    / "experimental" / "lakeflow-unstructured" / "scripts"
+    / "experimental" / "lakeflow-extract" / "scripts"
     / "evaluate_ground_truth.py"
 )
 HEADER = "# Databricks notebook source\n"

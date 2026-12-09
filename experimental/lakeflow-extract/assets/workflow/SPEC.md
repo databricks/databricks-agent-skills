@@ -46,8 +46,7 @@ run identity, and Job link. A schedule only when requested.>
 ## Quality review
 
 <Sample or ground truth locations, fields needing evaluation, evaluation
-notebook runs, and outstanding quality questions. Include any Document
-Intelligence or Genie Code follow-up only when the workspace provides it.>
+notebook runs, and outstanding quality questions.>
 
 ## Decisions and open questions
 
