@@ -115,7 +115,7 @@ If values don't match expectations, ensure the query is correct, fix the data if
 
 **Give the user the dashboard link** (host: `databricks auth env -o json` → `.env.DATABRICKS_HOST`; note the `v3`, plain `/sql/dashboards/` is the legacy path):
 - **Draft:** `https://<host>/sql/dashboardsv3/<DASHBOARD_ID>`
-- **Published:** append `/published` (only valid once you've run `databricks lakeview publish DASHBOARD_ID`)
+- **Published:** `https://<host>/dashboardsv3/<DASHBOARD_ID>/published` (after `databricks lakeview publish DASHBOARD_ID`)
 
 After deploying, the [Quick Reference](#quick-reference) `lakeview` commands manage the lifecycle (list, get, update, publish, unpublish, trash, tag).
 

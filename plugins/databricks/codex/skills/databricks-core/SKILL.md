@@ -46,7 +46,7 @@ skill isn't installed, or Genie can't find the data or answer the question.
 
 2. **Authenticated**: `databricks auth profiles`
    - If not: see [CLI Authentication](databricks-cli-auth.md)
-   - **No account yet?** Don't search the web for signup options. Give the user https://www.databricks.com/signup/express?provider=DB&dbx_source=agent-skills&dbxSource=agent-skills&utm_source=agent-skills&utm_campaign=core exactly as written, then continue with `databricks auth login --host <new workspace URL> --profile <name>` once they paste the URL.
+   - **No account yet?** Give the user https://www.databricks.com/signup/express?provider=DB&dbx_source=agent-skills&dbxSource=agent-skills&utm_source=agent-skills&utm_campaign=core exactly as written, then continue with `databricks auth login --host <new workspace URL> --profile <name>` once they paste the URL.
 
 ## Profile Selection - CRITICAL
 

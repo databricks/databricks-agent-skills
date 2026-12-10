@@ -221,7 +221,7 @@ TYPE SNOWFLAKE
 OPTIONS (
   'host' = '<account>.snowflakecomputing.com',
   'user' = '<username>',
-  'password' = '<password>',
+  password secret('<scope>', '<key>'),
   'sfWarehouse' = '<warehouse-name>'
 );
 ```

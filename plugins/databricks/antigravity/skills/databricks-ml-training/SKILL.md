@@ -40,10 +40,10 @@ Use this path when a caller needs a prediction for each request: an app, service
 
 1. Choose the online store. Reuse a suitable existing store, and ask the user when more than one fits. If none fits, ask the user before you create one, because it bills while it exists, and use the name and capacity they approve. Start it first, because it provisions while you work.
 2. Build the spine (keys, prediction time, label) and pass its gates.
-3. Register the features and materialize them right away. The materialization jobs run in the background for minutes.
+3. Register the features, then ask the user before materializing them. The materialization jobs run in the background for minutes.
 4. Train and log with `fe.log_model` while materialization runs.
 5. Gate on online sync for every looked-up feature, one at a time, before creating the endpoint. `RequestSource` features come from the request and have no online copy.
-6. Create the endpoint with automatic feature lookup. Wait for it to be ready, and stop on failure.
+6. Ask the user before creating the endpoint with automatic feature lookup. Wait for it to be ready, and stop on failure.
 7. Verify with a request that carries only the keys, the timestamps and the request fields.
 
 Don't tune accuracy before the endpoint answers correctly, unless the user asks. Use an SDP only when the logic needs one, because each pipeline refresh adds minutes to training and materialization.

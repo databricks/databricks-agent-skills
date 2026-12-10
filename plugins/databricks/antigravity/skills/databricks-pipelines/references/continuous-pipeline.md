@@ -29,6 +29,7 @@ continuous schedule is driving it, and `cause: "JOB_TASK"` confirms a job starte
 
 ## Creating a continuous schedule
 
+Ask the user before creating an always-on job, and tell them it keeps running until it is stopped.
 Create a job whose only task runs the pipeline (a `pipeline_task` with its `pipeline_id`) and whose
 settings have a top-level `continuous` block, for example `"continuous": {"pause_status": "UNPAUSED"}`.
 Use `databricks jobs create --json`, or add the job to the bundle in a bundle project.

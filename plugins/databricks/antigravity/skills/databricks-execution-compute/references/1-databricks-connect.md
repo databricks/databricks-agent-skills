@@ -19,7 +19,7 @@
 
 **Python 3.12 required.** If not available, install it (uv or other). If install fails, ask user—don't auto-switch modes.
 
-Use default profile, if not setup you can add it `~/.databrickscfg` (never overwrite it without conscent)
+Use the default profile. Ask the user before adding to or overwriting `~/.databrickscfg`:
 ```ini
 [DEFAULT]
 host = https://your-workspace.cloud.databricks.com/
@@ -50,7 +50,7 @@ df.write.mode('overwrite').saveAsTable("catalog.schema.table")
 | Issue | Solution |
 |-------|----------|
 | `Python 3.12 required` | create venv with correct python version |
-| `serverless_compute_id` error | Add `serverless_compute_id = auto` to ~/.databrickscfg |
+| `serverless_compute_id` error | Ask the user before adding or overwriting `serverless_compute_id` in `~/.databrickscfg`; set it to `auto` |
 | `ModuleNotFoundError` inside UDF | Install the package locally: `uv pip install <package>` |
 | `PERSIST TABLE not supported` | Don't use `.cache()` or `.persist()` with serverless |
 | `broadcast` is used | Don't broadcast small DF using spark connect, have a small python list instead or join small DF |

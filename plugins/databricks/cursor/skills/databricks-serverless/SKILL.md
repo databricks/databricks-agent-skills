@@ -103,7 +103,7 @@ settings; pinned dependencies in the environment, never init scripts.
 
 ## 5. Existing code: a quick check, not a migration
 
-The user is waiting for the deployment. Spend one short pass, then deploy.
+Spend one short pass. Ask the user before editing their code and before deploying.
 
 1. **Scan only the files the job runs** (a text search such as `grep` or `rg`; do not read the whole
    repo) for: `sc.`, `sparkContext`,
@@ -112,7 +112,7 @@ The user is waiting for the deployment. Spend one short pass, then deploy.
    `writeStream`, `hive_metastore.`, `GLOBAL TEMP`, `hivevar`, `init_scripts`, `apt-get`, `docker`,
    and other languages: `%scala` or `%r` as the whole magic (`# MAGIC %r`, not `%run`), `.r` files
    and R notebooks, `SparkR` and `sparklyr`. R and Scala cells go to classic (section 1).
-2. **Minor blockers: fix them and deploy on serverless** if every fix is mechanical and local, keeps
+2. **Minor blockers: ask before fixing them and deploying on serverless** if every fix is mechanical and local, keeps
    the logic, needs no new infrastructure, and there are about 5 small edits or fewer in total:
    - delete `.cache()`, `.persist()`, `.unpersist()`, `setLogLevel`, executor/driver/AQE `spark.conf.set` lines
    - move `pip install`s or `requirements.txt` into the environment, pinned
@@ -128,7 +128,7 @@ The user is waiting for the deployment. Spend one short pass, then deploy.
      table (for example the job's default catalog); a table in `hive_metastore` is a step 4 blocker
 
    List every edit you made in your reply.
-3. **RDD or SparkContext code: translate it to DataFrames and deploy on serverless** only if all of
+3. **RDD or SparkContext code: ask before translating it to DataFrames and deploying on serverless** only if all of
    these hold:
    - it is one file of about 200 lines or fewer;
    - the change is a pure API translation: the same logic, expressed with DataFrame or SQL;
@@ -150,7 +150,7 @@ The user is waiting for the deployment. Spend one short pass, then deploy.
    stream does (an always-on `processingTime` or `continuous` stream), or more than about 5 edits
    besides a step 3 translation.
 
-Do not stop to ask whether to migrate. Deploy, then report what you did.
+Ask the user before editing their code and before deploying. Report what you did.
 
 ## Common Issues
 

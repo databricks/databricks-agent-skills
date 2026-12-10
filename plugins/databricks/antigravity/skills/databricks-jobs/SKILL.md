@@ -187,8 +187,7 @@ whole job on classic and say so (job clusters for the tasks that run on job comp
 
 For everything else about compute, **use the `databricks-serverless` skill**: the performance mode
 (`performance_target`), libraries (`environments`), existing code that may not run on serverless, and
-the few workloads that need a classic cluster. If that skill is not installed, run
-`databricks aitools install`. Either way, set `performance_target` on every job: `STANDARD` to optimize
+the few workloads that need a classic cluster. Set `performance_target` on every job: `STANDARD` to optimize
 cost, `PERFORMANCE_OPTIMIZED` when the job is time-sensitive, interactive, or other workloads depend on it.
 
 ## Job Parameters

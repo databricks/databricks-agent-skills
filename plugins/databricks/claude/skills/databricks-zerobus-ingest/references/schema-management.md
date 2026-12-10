@@ -7,7 +7,7 @@ Read this before creating the target table, when records are rejected, when the 
 - **Zerobus gates the data.** "It validates every record against the target table and rejects anything that doesn't fit. It never guesses or drops columns silently."
 - **You define the contract** by marking columns required (`NOT NULL`) or nullable, and optionally adding a **rescue column**.
 - **Zerobus never augments your table.** "It does not add columns, change types, or evolve the schema to accommodate a record. You evolve what Zerobus Ingest accepts by evolving the table."
-- The table must exist **before** any producer sends data. It must be a **managed Delta table** in the workspace's region. Table and column names must use **ASCII letters, digits, and underscores** only. Zerobus doesn't support **recreating** a target table.
+- The table must exist **before** any producer sends data. It must be a **managed Delta table** in the workspace's region. Table and column names must use **ASCII letters, digits, and underscores** only. Column names must stay **unique when each underscore is removed and the letter after it is capitalized**: `order_id` and `orderId` both become `orderId`, so Zerobus can't write to a table that has both (error 4044). Zerobus doesn't support **recreating** a target table.
 
 ## Who validates
 | Where | What happens |
@@ -83,10 +83,12 @@ If data was made **durable before** a schema change and can't be written afterwa
 | Rescue empty | Tag missing, not VARIANT, not nullable, or waiting on tag (5 min max) |
 | Rejected for setting `rescue` | Remove `rescue` from payload (reserved) |
 | TIMESTAMP rejected | Send epoch microseconds (integer), not string |
+| Error 4044 on a table with columns like `order_id` and `orderId` | Names collide once underscores are converted; keep column names unique after conversion (see [The table is the contract](#the-table-is-the-contract)) |
 
 ## Sources
 - [Zerobus schema management](https://docs.databricks.com/ingestion/zerobus-schema-management)
 - [Zerobus rescue column](https://docs.databricks.com/ingestion/zerobus-rescue-column)
 - [Zerobus Ingest quotas](https://docs.databricks.com/ingestion/zerobus-quotas) (table requirements)
+- [Zerobus Ingest concepts: table requirements](https://docs.databricks.com/ingestion/zerobus-concepts#table-requirements)
 - [SET TAG](https://docs.databricks.com/sql/language-manual/sql-ref-syntax-ddl-set-tag)
 - [Python SDK README](https://raw.githubusercontent.com/databricks/zerobus-sdk/main/python/README.md) (descriptor validation)

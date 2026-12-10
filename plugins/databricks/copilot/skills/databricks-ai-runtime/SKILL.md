@@ -512,6 +512,9 @@ databricks air run --file workload.yaml --watch \
    `$CODE_SOURCE_PATH`. **Total GPUs = nodes x accelerators-per-node**; see
    [Accelerator types](#accelerator-types).
 
+   AIR runs `command:` with `bash -euo pipefail`: a failing command, unset
+   variable, or pipe stage (such as a writer cut off by `head`) stops the run.
+
 3. **Pre-flight the referenced resources** so the job does not die on startup:
    - Every package the script imports is in the chosen
      [environment](#python-environment), in its `dependencies`, or installed by
