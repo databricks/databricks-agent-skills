@@ -35,9 +35,10 @@ like accuracy but are not.
 
 `ai_decide` can resolve differences in free-text fields the user lists in
 `judge_fields`, such as summaries. Keep amounts, dates, and IDs out of that
-list. The judge is off by default and capped by `judge_max_calls`. Before the
-user enables it, explain that each judged field is one billable call and get
-consent. Fields the judge skips or fails on stay `pending_judge`.
+list. The judge uses `ai_decide` version 2.0. It is off by default and capped
+by `judge_max_calls`. Before the user enables it, explain that each judged
+field is one billable call and get consent. Fields the judge skips or fails on
+stay `pending_judge`.
 
 ## Read the results
 

@@ -28,7 +28,7 @@ spark = DatabricksSession.builder.serverless(True).getOrCreate()
 
 **Problem:** Missing serverless configuration.
 
-**Solution:** Add to `~/.databrickscfg`:
+**Solution:** Ask the user before adding to `~/.databrickscfg`:
 
 ```ini
 [DEFAULT]

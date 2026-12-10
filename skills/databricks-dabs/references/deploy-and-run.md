@@ -52,7 +52,7 @@ Deploy:
 - `bundle deploy --auto-approve`
 - `bundle deploy --force`
 
-For dev targets you can deploy without user consent. This allows you to run resources on the workspace too!
+Ask the user before any deploy, including dev targets and deploys with `--auto-approve` or `--force`.
 
 **Skip validation before deployment for dev targets.** Deployment itself will surface any issues, so a separate validation step is unnecessary.
 
