@@ -34,7 +34,7 @@
 # MAGIC
 # MAGIC The defaults run the built-in synthetic example. To evaluate your own data,
 # MAGIC set `use_sample_data` to `False` and fill in both table names. This
-# MAGIC notebook only reads tables; it never writes or overwrites anything.
+# MAGIC notebook only reads tables; the optional judge creates or replaces a temporary view.
 
 # COMMAND ----------
 
@@ -130,11 +130,12 @@ def normalize(value):
 
 
 def score_row(document_id, field, expected, has_prediction, actual, judge_fields):
+    normalized_expected, normalized_actual = normalize(expected), normalize(actual)
     if not has_prediction:
         status = MISSING_PREDICTION
-    elif normalize(expected) == normalize(actual):
+    elif normalized_expected == normalized_actual:
         status = MATCH
-    elif field in judge_fields and expected is not None and actual is not None:
+    elif field in judge_fields and normalized_expected is not None and normalized_actual is not None:
         status = PENDING_JUDGE
     else:
         status = MISMATCH
@@ -154,7 +155,7 @@ def parse_judge_decision(decision_json):
         choice = decision["response"]["answers"]["same_value"]["choice"]
     except (TypeError, ValueError, KeyError):
         return PENDING_JUDGE
-    if decision.get("error_message"):
+    if decision.get("error_message") or not isinstance(choice, str):
         return PENDING_JUDGE
     return {"equivalent": JUDGE_MATCH, "different": MISMATCH}.get(choice, PENDING_JUDGE)
 
@@ -215,6 +216,8 @@ for name, df, value_column in (("labels", labels_df, "expected"), ("predictions"
     if duplicates:
         raise ValueError(f"{name} has duplicate (document_id, field) keys, e.g. {[tuple(r[:2]) for r in duplicates]}")
 
+labels_df = labels_df.select("document_id", "field", "expected")
+predictions_df = predictions_df.select("document_id", "field", "actual")
 keys = ["document_id", "field"]
 labeled_documents = labels_df.select("document_id").distinct()
 total_labeled_documents = labeled_documents.count()

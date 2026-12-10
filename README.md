@@ -352,6 +352,8 @@ command on CLI v1.27.0 or later, the skill has it add `--skills-invoked
   `User-Agent` (such as the command name and execution ID) is unchanged, and
   `databricks feedback` still sends what you submit.
 
+Created jobs, dashboards, and other resources are tagged `aidevkit_project`.
+
 The plugin's hooks make no network calls (see
 [Commands and hooks](#commands-and-hooks-claude-code-cursor)).
 

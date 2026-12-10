@@ -18,8 +18,8 @@ wrapper around it.
    Don't try to install into the sandbox.
 2. **Existing profiles?** `databricks auth profiles`. Show what's already
    configured. If a working profile exists, ask whether to reuse it or add a new
-   one. If no profiles exist and the user has no Databricks account yet, don't
-   search the web for signup options. Point them to the free trial at
+   one. If no profiles exist and the user has no Databricks account yet, point
+   them to the free trial at
    https://www.databricks.com/signup/express?provider=DB&dbx_source=agent-skills&dbxSource=agent-skills&utm_source=agent-skills&utm_campaign=setup
    (startups can also apply for credits at
    https://www.databricks.com/product/startups), wait for them to paste the
