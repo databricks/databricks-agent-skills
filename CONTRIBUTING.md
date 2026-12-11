@@ -36,7 +36,18 @@ Every skill — stable (`skills/<name>/`) or experimental (`experimental/<name>/
     └── databricks.png               # required: icon (Codex marketplace)
 ```
 
-**`SKILL.md`** is what every coding agent reads. Frontmatter carries `name`, `description`, and optional `metadata.version` + `parent`. A skill that covers one Databricks CLI command group may also set `metadata.cli_command_groups` to a quoted string of comma-separated groups, such as `cli_command_groups: "bundle"`. The manifest copies it to the skill's `commands` list, which lets the CLI point agents from a command group's help to the skill. Omit the field for a skill that covers no command group; `validate` rejects a value that is not a quoted string of unique lowercase group names.
+**`SKILL.md`** is what every coding agent reads. Frontmatter carries `name`, `description`, and optional `metadata.version` + `parent`. A skill that covers Databricks CLI command groups may also set `metadata.cli_command_groups` to a quoted string of comma-separated command paths, such as `cli_command_groups: "bundle"` or `cli_command_groups: "clusters, warehouses"`. The manifest copies it to the skill's `commands` list, which lets the CLI point agents from a command's help to the skill. A command uses the skills of its longest listed path, so `genie ask` can name a different skill than `genie`. List only paths that the skill runs as `databricks <path>`, and avoid sub-paths that end in a generic verb such as `create`: `databricks skills search` weights every word of a path above the description. Map each path from one skill only: the first-use hint names a skill only when one skill lists the path, so give the narrower skill a sub-path instead of sharing one. Omit the field for a skill that covers no command group; `validate` rejects a value that is not a quoted string of unique lowercase command paths, and a path that two skills list.
+
+A skill that a project's files point to may also set `metadata.project_files` to a quoted string of comma-separated glob patterns, such as `project_files: "databricks.yml, resources/*.yml"`. The patterns are relative to the project root and use Go's `path.Match` syntax. The CLI will rank skills by the files in the agent's working folder with these patterns, and the manifest copies them to the skill's `project_files` list. Until a CLI release reads the field, it has no effect. Each pattern must follow these rules:
+
+- It reaches at most two path levels, the depth the CLI will scan, so `*/app.yaml` is valid and `a/b/c.yml` is not.
+- No level is empty, `.` or `..`, and no level starts or ends with a space.
+- The file name (the last level) has a letter or digit outside `[...]`, because a name without one, such as `*.*`, `*_*` or `[^.]*`, matches nearly every file there.
+- A pattern has no backslash, comma, quote mark or absolute path.
+- `**` is refused, because `path.Match` reads it as one `*`.
+- A character class is `[...]` or `[^...]`, and its range runs from the lower character to the higher one. A class that starts with `[!` and holds more than `!` is refused, because `path.Match` has no `!` negation.
+
+Omit the field for a skill with no project files. `validate` rejects a value that is not a quoted, non-empty list of unique patterns that follow these rules.
 
 **Referencing other files**: agents load skill files by path, so write a real path, never a bare file name. Markdown links resolve relative to the file they are in (`[x](references/x.md)` from `SKILL.md`, `[y](y.md)` between references). Backticked mentions of the skill's own files use the path from the skill root (`` `references/x.md` ``). `validate` rejects references that resolve to no file.
 

@@ -38,6 +38,7 @@ from skillsgen.validators import (
     check_skill_cli_command_groups,
     check_skill_file_references,
     check_skill_frontmatter,
+    check_skill_project_files,
 )
 
 
@@ -142,6 +143,16 @@ def main() -> None:
                     file=sys.stderr,
                 )
                 for err in cli_command_errors:
+                    print(f"  - {err}", file=sys.stderr)
+                ok = False
+
+            project_files_errors = check_skill_project_files(repo_root)
+            if project_files_errors:
+                print(
+                    "ERROR: skill metadata.project_files is invalid:",
+                    file=sys.stderr,
+                )
+                for err in project_files_errors:
                     print(f"  - {err}", file=sys.stderr)
                 ok = False
 

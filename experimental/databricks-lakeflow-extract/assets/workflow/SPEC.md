@@ -12,7 +12,8 @@ design here and record its history in AGENTS.md.*
 
 <Exact volume directory or fully qualified Delta table and content column.
 Document types, processing unit, stable identity, and expected input size.
-Source access is already configured.>
+Unsupported files and the agreed handling: exclusion, upstream conversion,
+or separately scoped work. Source access is already configured.>
 
 ## Processing design
 
@@ -34,7 +35,8 @@ instructions. Include classification labels only when required.>
 
 ## Validation
 
-<Required fields, types, missing/conflicting-value handling, and business checks.
+<Acceptance criteria agreed with the user for the output's consumer: required
+fields, types, missing/conflicting-value handling, and business checks.
 Sample inputs and observed results. Separate functional verification from
 extraction-quality evaluation.>
 

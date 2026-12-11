@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the lakeflow-extract ground-truth evaluation notebook.
+"""Tests for the databricks-lakeflow-extract ground-truth evaluation notebook.
 
 Runs the notebook's own cells with a fake external Spark dependency and checks
 the cell layout of the Databricks-source file. Stdlib-only.
@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, patch
 
 NOTEBOOK = (
     Path(__file__).resolve().parent.parent
-    / "experimental" / "lakeflow-extract" / "scripts"
+    / "experimental" / "databricks-lakeflow-extract" / "scripts"
     / "evaluate_ground_truth.py"
 )
 HEADER = "# Databricks notebook source\n"

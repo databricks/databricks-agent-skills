@@ -2,9 +2,11 @@
 
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from skillsgen.common import _norm_rel_path
+from skillsgen.digest import digest_files
 from skillsgen.discovery import (
     EXPERIMENTAL_REPO_DIR,
     STABLE_REPO_DIR,
@@ -14,7 +16,9 @@ from skillsgen.discovery import (
     iter_experimental_skill_dirs,
     iter_skill_dirs,
     iter_skill_files,
+    project_files_error,
     read_cli_command_groups,
+    read_project_files,
     synthesize_short_description,
 )
 
@@ -85,19 +89,42 @@ def _add_skill(skills: dict, entry: tuple[str, dict]) -> None:
     skills[name] = skill
 
 
-def _with_commands(entry: dict, skill_dir: Path) -> dict:
-    """Add `commands` (the CLI command groups the skill covers) when non-empty.
+def _with_metadata_list(
+    entry: dict,
+    skill_dir: Path,
+    read: Callable[[Path], list[str]],
+    manifest_key: str,
+) -> dict:
+    """Add `manifest_key` (the list that a SKILL.md metadata field holds) when non-empty.
 
-    Additive: a skill without `metadata.cli_command_groups` gets no key at all, so
-    existing entries are unchanged and CLIs that do not read the key ignore it.
+    Additive: a skill without the field gets no key at all, so existing entries are
+    unchanged and CLIs that do not read the key ignore it.
     """
     try:
-        commands = read_cli_command_groups(skill_dir)
+        values = read(skill_dir)
     except ValueError as exc:
-        # Name the skill: the manifest build is the one place every skill is read.
+        # The reader's error does not say which skill it came from, so name the skill.
         raise ValueError(f"skill '{skill_dir.name}': {exc}") from exc
-    if commands:
-        entry["commands"] = commands
+    if values:
+        entry[manifest_key] = values
+    return entry
+
+
+def _with_commands(entry: dict, skill_dir: Path) -> dict:
+    """Add `commands` (the CLI command groups the skill covers) when non-empty."""
+    return _with_metadata_list(entry, skill_dir, read_cli_command_groups, "commands")
+
+
+def _with_project_files(entry: dict, skill_dir: Path) -> dict:
+    """Add `project_files` (the glob patterns that point to the skill's project) when set."""
+    return _with_metadata_list(entry, skill_dir, read_project_files, "project_files")
+
+
+def _with_digests(entry: dict, skill_dir: Path) -> dict:
+    """Add the skill's content `digest` and each file's `file_digests` (additive: readers that
+    do not know the keys ignore them). See skillsgen/digest.py for the algorithm."""
+    contents = {path: (skill_dir / path).read_bytes() for path in entry["files"]}
+    entry["digest"], entry["file_digests"] = digest_files(contents)
     return entry
 
 
@@ -110,7 +137,10 @@ def _build_stable_entry(skill_dir: Path) -> tuple[str, dict]:
         "repo_dir": STABLE_REPO_DIR,
         "files": files,
     }
-    return skill_dir.name, _with_commands(entry, skill_dir)
+    _with_digests(entry, skill_dir)
+    _with_commands(entry, skill_dir)
+    _with_project_files(entry, skill_dir)
+    return skill_dir.name, entry
 
 
 # Experimental skills have a looser contract than stable: no agents/openai.yaml
@@ -125,7 +155,10 @@ def _build_experimental_entry(skill_dir: Path) -> tuple[str, dict]:
         "repo_dir": EXPERIMENTAL_REPO_DIR,
         "files": files,
     }
-    return skill_dir.name, _with_commands(entry, skill_dir)
+    _with_digests(entry, skill_dir)
+    _with_commands(entry, skill_dir)
+    _with_project_files(entry, skill_dir)
+    return skill_dir.name, entry
 
 
 # ---------------------------------------------------------------------------
@@ -212,8 +245,12 @@ def check_manifest_file_references(repo_root: Path) -> list[str]:
         if "commands" in entry and cli_command_groups_error(entry["commands"]) is not None:
             errors.append(
                 f'manifest.json skills["{name}"].commands must be a list of '
-                "unique lowercase command group names."
+                "unique lowercase command paths."
             )
+        if "project_files" in entry:
+            reason = project_files_error(entry["project_files"])
+            if reason is not None:
+                errors.append(f'manifest.json skills["{name}"].project_files {reason}')
 
         skill_root = repo_root / repo_dir / name
         if not skill_root.is_dir():

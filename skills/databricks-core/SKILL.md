@@ -4,6 +4,7 @@ description: "Databricks CLI operations and the parent/entry-point skill for Dat
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
   version: "0.2.2"
+  cli_command_groups: "auth, experimental aitools"
 ---
 
 # Databricks

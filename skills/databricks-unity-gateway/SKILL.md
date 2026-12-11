@@ -14,6 +14,7 @@ description: >-
 compatibility: Requires databricks CLI (>= v1.11.0)
 metadata:
   version: "0.1.0"
+  cli_command_groups: "ai-gateway, account budgets"
 parent: databricks-core
 ---
 

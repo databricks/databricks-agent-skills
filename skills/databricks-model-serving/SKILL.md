@@ -4,6 +4,7 @@ description: "Databricks Model Serving endpoint lifecycle and ops. Use when aske
 compatibility: Requires databricks CLI (>= v0.294.0)
 metadata:
   version: "0.6.0"
+  cli_command_groups: "serving-endpoints"
 parent: databricks-core
 ---
 
@@ -206,22 +207,7 @@ Run `databricks serving-endpoints <subcommand> -h` for usage details.
 
 After creating a serving endpoint, wire it into a Databricks App.
 
-**Step 1 — Check if the `serving` plugin is available** in the AppKit template:
-
-```bash
-databricks apps manifest --profile <PROFILE>
-```
-
-If the output includes a `serving` plugin, scaffold with:
-
-```bash
-databricks apps init --name <APP_NAME> \
-  --features serving \
-  --set "serving.serving-endpoint.name=<ENDPOINT_NAME>" \
-  --run none --profile <PROFILE>
-```
-
-**Step 2 — If no `serving` plugin**, add the endpoint resource manually to an existing app's `databricks.yml`:
+Add the endpoint resource to the app's `databricks.yml`:
 
 ```yaml
 resources:
@@ -238,11 +224,13 @@ And inject the endpoint name as an environment variable in `app.yaml`:
 
 ```yaml
 env:
-  - name: SERVING_ENDPOINT
-    valueFrom: serving-endpoint
+  - name: DATABRICKS_SERVING_ENDPOINT_NAME
+    valueFrom: my-model-endpoint
 ```
 
-Then wire the endpoint into your app via the `serving()` plugin or a custom route in `onPluginsReady`. For the full app integration pattern, use the **`databricks-apps`** skill and read the [Model Serving Guide](../databricks-apps/references/appkit/model-serving.md).
+Use the env var name the reading code expects: `agents()` reads `DATABRICKS_SERVING_ENDPOINT_NAME`; the custom-route example reads `FORECAST_ENDPOINT`.
+
+Then wire the endpoint into your app: an endpoint that streams chat responses through the `agents()` plugin, or one that returns a single JSON response (such as a `pyfunc` or `sklearn` model without `predict_stream`) from a custom route in `onPluginsReady` ([Custom model endpoints](../databricks-apps/references/appkit/model-serving.md#custom-model-endpoints)). Call foundation models through a [Unity Catalog model service](../databricks-apps/references/appkit/model-serving.md#unity-catalog-model-services) instead: under Enforce Unity Gateway, direct calls to pay-per-token foundation-model endpoints, and to provisioned-throughput endpoints marked Unity Gateway-only, return 403. On Azure Government, Azure China and AWS GovCloud/DoD, where `system.ai.*` names aren't available yet, call the `databricks-<model>` endpoints. For the full app integration pattern, use the **`databricks-apps`** skill and read the [Agents Guide](../databricks-apps/references/appkit/agents.md).
 
 ### Develop & deploy new models
 
@@ -266,7 +254,7 @@ databricks serving-endpoints list \
 
 ## Off-platform streaming
 
-For apps deployed **outside** Databricks Apps (Vercel, AWS, standalone Node.js) hitting Databricks legacy AI Gateway with Vercel AI SDK v6, see [references/off-platform-streaming.md](references/off-platform-streaming.md). Off-platform apps should be updated to hit Databricks Unity Gateway (databricks-unity-gateway). For AppKit-based apps, use the `databricks-apps` skill's built-in serving plugin instead.
+For apps deployed **outside** Databricks Apps (Vercel, AWS, standalone Node.js) hitting Databricks legacy AI Gateway with Vercel AI SDK v6, see [references/off-platform-streaming.md](references/off-platform-streaming.md). Off-platform apps should be updated to hit Databricks Unity Gateway (databricks-unity-gateway). For AppKit-based apps, use the `databricks-apps` skill's `agents()` plugin instead.
 
 ## Troubleshooting
 

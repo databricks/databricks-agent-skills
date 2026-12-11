@@ -13,7 +13,6 @@ Before scaffolding, decide which data pattern the app needs:
 | **Lakebase synced tables** (low-latency reads) | Point lookups, entity search, catalogs from lakehouse data | `--features lakebase` (no `--set` flags needed) + sync Delta table via `databricks-lakebase` skill |
 | **Lakebase (OLTP)** (read/write) | CRUD forms, persistent state, user data | `--features lakebase --set lakebase.postgres.branch=<BRANCH> --set lakebase.postgres.database=<DB>` |
 | **Genie** (NL queries) | Chat interface over Unity Catalog tables | `--features genie --set genie.<resourceKey>.<field>=<value>` (check manifest) |
-| **Model Serving** (ML inference) | Chat, AI features, model predictions | `--features serving --set serving.serving-endpoint.name=<NAME>` (check manifest) |
 | **Agents** (tool-using LLM, **beta**) | AI assistant that calls tools (SQL, files, Genie, MCP), delegates to sub-agents, streamed chat + HITL approval | `--features agents` (+ tool-provider plugins like analytics/files/genie); backend A also `--set agents.agents-serving-endpoint.name=<STREAMING_ENDPOINT>` (check manifest), backend B needs none — see [Agents](agents.md) |
 | **Jobs** (trigger Lakeflow Jobs) | Kick off and monitor pre-existing notebooks / Python / SQL / dbt jobs | `--features jobs --set jobs.<resourceKey>.<field>=<JOB_ID>` (check manifest) |
 | **Multiple** | Combine plugins as needed (e.g. dashboard + CRUD, analytics + Genie) | `--features analytics,lakebase,genie,...` with all required `--set` flags per plugin |
@@ -141,8 +140,8 @@ Do not guess paths — run without args first, then pick from the index.
 | Add API mutation endpoints | [Custom Endpoints](custom-endpoints.md) — only if you need server-side logic |
 | Use Lakebase for CRUD / persistent state | [Lakebase](lakebase.md) — Lakebase plugin API, `onPluginsReady` patterns, schema init |
 | Add Genie chat | [Genie](genie.md) — space creation, plugin setup, frontend components |
-| Call ML model serving endpoints | [Model Serving](model-serving.md) — serving plugin, frontend hooks |
-| Host a tool-using AI agent (**beta**) | [Agents](agents.md) — `agents()` plugin, model backends, `useAgentChat`, tools opt-in, HITL |
+| Call a foundation model by Unity Catalog name | [Model Serving](model-serving.md) — Unity Catalog model services from server code |
+| Chat and streaming model calls, or a tool-using AI agent (**beta**) | [Agents](agents.md) — `agents()` plugin, model backends, `useAgentChat`, tools opt-in, HITL |
 | Trigger / monitor Lakeflow Jobs from the app | [Jobs](jobs.md) — env discovery, JobHandle API, SSE streaming |
 
 ## Critical Rules
@@ -151,7 +150,7 @@ Do not guess paths — run without args first, then pick from the index.
 2. **Numeric types**: SQL numbers may return as strings. Always convert: `Number(row.amount)`
 3. **Type imports**: Use `import type { ... }` (verbatimModuleSyntax enabled).
 4. **Charts are ECharts**: No Recharts children — use props (`xKey`, `yKey`, `colors`). `xKey`/`yKey` auto-detect from schema if omitted.
-5. **Two data modes**: Charts support query mode (`queryKey` + `parameters`) and data mode (static `data` prop). `DataTable` supports query mode only. Use `Table` for static rows.
+5. **Two data modes**: Charts and `DataTable` support query mode (`queryKey`, optional `parameters`) and data mode (static `data` prop).
 6. **Conditional queries**: Use `autoStart: Boolean(selectedId)` with `{ id: sql.string(selectedId ?? '') }` parameters, or conditional rendering. The query runs when `autoStart` becomes true.
 
 ## Decision Tree

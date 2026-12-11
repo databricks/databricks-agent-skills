@@ -47,7 +47,7 @@ See the root [README](../README.md) for details on the stable install path.
 
 ### Document processing
 
-- **[lakeflow-extract](lakeflow-extract/SKILL.md)** - Create and deploy document-processing workflows from existing volume files or Delta tables, with AI Function tasks and a ground-truth evaluation notebook. Source ingestion and connector setup are outside scope.
+- **[databricks-lakeflow-extract](databricks-lakeflow-extract/SKILL.md)** - Create and deploy document-processing workflows from existing volume files or Delta tables, with AI Function tasks and a ground-truth evaluation notebook. Source ingestion and connector setup are outside scope.
 
 ### 🔧 Data Engineering
 - **spark-python-data-source** - Python data sources for Spark (custom connectors)
@@ -91,5 +91,5 @@ reference and ships with that skill (no separate install).
 **Source SHA**: [`20a92a3`](https://github.com/databricks-solutions/ai-dev-kit/commit/20a92a38144ca5228f1dfe4cc0be46da40ec9177)
 on the `experimental` branch of `databricks-solutions/ai-dev-kit`.
 
-`lakeflow-extract` is authored in this repository. Experimental skills are
+`databricks-lakeflow-extract` is authored in this repository. Experimental skills are
 maintained here; changes are not automatically re-synced from `ai-dev-kit`.

@@ -36,6 +36,8 @@ from skillsgen.discovery import (
     iter_experimental_skill_dirs,
     extract_version_from_skill,
     read_cli_command_groups,
+    read_project_files,
+    project_files_error,
     iter_skill_files,
     iter_all_skill_dirs,
     BLOCK_SCALAR_INDICATORS,
@@ -46,6 +48,12 @@ from skillsgen.discovery import (
     synthesize_openai_yaml,
     ensure_codex_metadata,
     check_codex_metadata,
+)
+from skillsgen.digest import (
+    DIGEST_PREFIX,
+    digest_files,
+    file_sha256,
+    skill_digest,
 )
 from skillsgen.manifest import (
     generate_manifest,
@@ -139,6 +147,7 @@ from skillsgen.validators import (
     _description_from_frontmatter,
     check_skill_frontmatter,
     check_skill_cli_command_groups,
+    check_skill_project_files,
     _MD_LINK_RE,
     _MD_CODE_REF_RE,
     check_skill_file_references,

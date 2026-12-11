@@ -1,6 +1,6 @@
-# Model Serving: Calling ML Endpoints from Apps
+# Model Serving: Calling Models from Apps
 
-Use Model Serving when your app needs **AI features** — chat, inference, embeddings, or predictions from a Databricks Model Serving endpoint. For analytics dashboards, use `config/queries/` instead. For persistent storage, use Lakebase.
+Use this guide when your app calls a model. For chat, streaming model calls and tool-using agents, use the [`agents()` plugin](agents.md). To call a foundation model by its Unity Catalog name (`system.ai.<model>`), use a Unity Catalog model service from server code, as described below. To call a custom model endpoint that returns one JSON response (`pyfunc`, `sklearn`), use a custom server route, as in [Custom model endpoints](#custom-model-endpoints). For analytics dashboards, use `config/queries/` instead. For persistent storage, use Lakebase.
 
 ## When to Use
 
@@ -8,209 +8,12 @@ Use Model Serving when your app needs **AI features** — chat, inference, embed
 |---------|----------|-------------|
 | Analytics | Read-only dashboards, charts, KPIs | SQL Warehouse |
 | Lakebase | CRUD operations, persistent state, forms | PostgreSQL (Lakebase) |
-| Model Serving | Chat, AI features, model inference | Serving Endpoint |
+| Agents | Chat, streaming model calls, tool-using agents | Streaming serving endpoint or Supervisor API |
+| Model service | Server-side call to a foundation model by UC name | Unity Catalog model service |
+| Custom model endpoint | Predictions, classification, embeddings from one JSON request | Custom model serving endpoint |
 | Multiple | Dashboard with AI features or persistent state | Combine as needed |
 
-## Scaffolding
-
-Check if the `serving` plugin is available in the AppKit template:
-
-```bash
-databricks apps manifest --profile <PROFILE>
-```
-
-**If the manifest includes a `serving` plugin:**
-
-```bash
-databricks apps init --name <APP_NAME> --features serving \
-  --set "serving.serving-endpoint.name=<ENDPOINT_NAME>" \
-  --run none --profile <PROFILE>
-```
-
-**If adding to an existing app**, see *Adding Model Serving to an Existing App* below.
-
-Use the `databricks-model-serving` skill to create a serving endpoint first if one doesn't exist yet.
-
-## Adding Model Serving to an Existing App
-
-**`databricks.yml`** — add serving endpoint resource and user_api_scopes:
-
-```yaml
-resources:
-  apps:
-    app:
-      user_api_scopes:
-        # ... existing scopes ...
-        - model-serving
-      resources:
-        # ... existing resources ...
-        - name: serving-endpoint
-          serving_endpoint:
-            name: <ENDPOINT_NAME>
-            permission: CAN_QUERY
-```
-
-**`app.yaml`** — add env injection:
-
-```yaml
-env:
-  # ... existing env vars ...
-  - name: DATABRICKS_SERVING_ENDPOINT_NAME
-    valueFrom: serving-endpoint
-```
-
-The injected value is the endpoint **name** (not a URL). Use it in server-side code to call the endpoint.
-
-**`server/server.ts`** — register the plugin:
-
-```typescript
-import { createApp, server, analytics, serving } from "@databricks/appkit";
-
-createApp({
-  plugins: [server(), analytics(), serving()],
-}).catch(console.error);
-```
-
-Preserve existing plugins and add `serving()` to the array.
-
-**`server/.env`** — for local development:
-
-```dotenv
-DATABRICKS_SERVING_ENDPOINT_NAME=<your-endpoint-name>
-```
-
-Update smoke tests if headings or routes changed, then `databricks apps validate`.
-
-## Serving Plugin API
-
-Access model serving through the plugin handle returned by `createApp()`:
-
-```typescript
-import { createApp, server, serving } from "@databricks/appkit";
-
-const appkit = await createApp({
-  plugins: [server(), serving()],
-});
-
-// Non-streaming invocation
-const result = await appkit.serving().invoke({
-  messages: [{ role: "user", content: "Hello" }],
-});
-
-// Streaming invocation
-for await (const chunk of appkit.serving().stream({
-  messages: [{ role: "user", content: "Hello" }],
-})) {
-  console.log(chunk);
-}
-
-// On-behalf-of user (OBO) — uses the requesting user's identity
-const result = await appkit.serving().asUser(req).invoke({
-  messages: [{ role: "user", content: prompt }],
-});
-```
-
-All serving routes execute on behalf of the authenticated user (OBO) by default. For programmatic access via `exports()`, use `.asUser(req)` to run in user context.
-
-## Named Endpoints
-
-Use endpoint aliases to reference multiple serving endpoints by name:
-
-```typescript
-serving({
-  endpoints: {
-    llm: { env: "DATABRICKS_SERVING_ENDPOINT_NAME" },
-    classifier: { env: "DATABRICKS_SERVING_ENDPOINT_CLASSIFIER" },
-  },
-  timeout: 120000, // optional, default 2 min
-})
-```
-
-Each alias maps to an environment variable holding the actual endpoint name. Access by alias:
-
-```typescript
-const result = await appkit.serving("llm").invoke({ messages });
-const classification = await appkit.serving("classifier").invoke({ inputs: ["text"] });
-```
-
-If an endpoint serves multiple models, use `servedModel` to target a specific model directly:
-
-```typescript
-serving({
-  endpoints: {
-    llm: { env: "DATABRICKS_SERVING_ENDPOINT_NAME", servedModel: "llama-v2" },
-  },
-})
-```
-
-## HTTP Endpoints
-
-The plugin auto-registers routes under `/api/serving`:
-
-| Route | Method | Purpose |
-|-------|--------|---------|
-| `/api/serving/invoke` | `POST` | Non-streaming (default mode) |
-| `/api/serving/stream` | `POST` | Streaming SSE (default mode) |
-| `/api/serving/:alias/invoke` | `POST` | Non-streaming (named mode) |
-| `/api/serving/:alias/stream` | `POST` | Streaming SSE (named mode) |
-
-## Frontend
-
-Use the built-in React hooks from `@databricks/appkit-ui/react` — do NOT call serving endpoints directly from the client.
-
-**Streaming** (chat, real-time inference):
-
-```tsx
-import { useServingStream } from "@databricks/appkit-ui/react";
-
-function ChatStream() {
-  const { stream, chunks, streaming, error, reset } = useServingStream(
-    { messages: [{ role: "user", content: "Hello" }] },
-    {
-      alias: "llm",
-      onComplete: (finalChunks) => console.log("Done:", finalChunks.length, "chunks"),
-    },
-  );
-
-  return (
-    <>
-      <button onClick={stream} disabled={streaming}>Send</button>
-      <button onClick={reset}>Reset</button>
-      {chunks.map((chunk, i) => <pre key={i}>{JSON.stringify(chunk)}</pre>)}
-      {error && <p>{error}</p>}
-    </>
-  );
-}
-```
-
-**Non-streaming** (one-shot inference, classification):
-
-```tsx
-import { useServingInvoke } from "@databricks/appkit-ui/react";
-
-function Classify() {
-  const { invoke, data, loading, error } = useServingInvoke(
-    { inputs: ["sample text"] },
-    { alias: "classifier" },
-  );
-
-  return (
-    <>
-      <button onClick={() => invoke()} disabled={loading}>Classify</button>
-      {data && <pre>{JSON.stringify(data)}</pre>}
-      {error && <p>{error}</p>}
-    </>
-  );
-}
-```
-
-Both hooks accept `autoStart: true` to invoke automatically on mount.
-
-For the full hook API and type generation details, see `npx @databricks/appkit docs ./docs/plugins/model-serving.md`.
-
 For off-platform streaming (AI SDK v6 with Databricks AI Gateway), see the **`databricks-model-serving`** skill.
-
-AppKit integrates with **Model Serving endpoints**. AI Gateway (beta) endpoints are not directly supported — use the underlying Model Serving endpoint name instead. AI Gateway features (rate limits, usage tracking) can be configured on Model Serving endpoints via the `databricks-model-serving` skill.
 
 ## Unity Catalog model services
 
@@ -243,7 +46,7 @@ env:
     valueFrom: model   # e.g. system.ai.claude-sonnet-4-5
 ```
 
-`serving()` and its endpoint aliases take Model Serving endpoint names only — do not pass a model-service name to `serving()`. Call the model service from server code instead, passing the injected full name as `model` on the `/ai-gateway/mlflow/v1` path with the app service principal's credentials. From Python:
+Call the model service from server code, passing the injected full name as `model` on the `/ai-gateway/mlflow/v1` path with the app service principal's credentials. From Python:
 
 ```python
 import os
@@ -270,31 +73,66 @@ print(response.json()["choices"][0]["message"]["content"])
 From a Node.js server route (TypeScript), mint an OAuth token for the app service principal from the injected `DATABRICKS_CLIENT_ID` / `DATABRICKS_CLIENT_SECRET`:
 
 ```typescript
-const host = process.env.DATABRICKS_HOST!.replace(/^(?!https?:\/\/)/, 'https://').replace(/\/$/, '');
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing required environment variable ${name}`);
+  return value;
+}
 
-async function getAppToken(): Promise<string> {
-  const res = await fetch(`${host}/oidc/v1/token`, {
+const rawHost = requireEnv('DATABRICKS_HOST').replace(/\/$/, '');
+const host = `https://${rawHost.replace(/^https?:\/\//, '')}`; // HTTPS only: the token request carries the client secret
+const clientId = requireEnv('DATABRICKS_CLIENT_ID');
+const clientSecret = requireEnv('DATABRICKS_CLIENT_SECRET');
+
+// One token is shared by all requests until a minute before it expires.
+let cachedToken: { token: Promise<string>; expiresAt: number } | undefined;
+
+function getAppToken(): Promise<string> {
+  if (cachedToken && Date.now() < cachedToken.expiresAt) return cachedToken.token;
+  const entry = { token: Promise.resolve(''), expiresAt: Infinity };
+  entry.token = fetch(`${host}/oidc/v1/token`, {
     method: 'POST',
     headers: {
-      Authorization: `Basic ${Buffer.from(`${process.env.DATABRICKS_CLIENT_ID}:${process.env.DATABRICKS_CLIENT_SECRET}`).toString('base64')}`,
+      Authorization: `Basic ${Buffer.from(`${clientId}:${clientSecret}`).toString('base64')}`,
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     body: 'grant_type=client_credentials&scope=all-apis',
+    signal: AbortSignal.timeout(10_000),
+  }).then(async (res) => {
+    if (!res.ok) throw new Error(`token request failed: ${res.status}`);
+    const body = await res.json();
+    entry.expiresAt = Date.now() + (body.expires_in - 60) * 1000;
+    return body.access_token;
   });
-  if (!res.ok) throw new Error(`token request failed: ${res.status}`);
-  return (await res.json()).access_token;
+  entry.token.catch(() => {
+    if (cachedToken === entry) cachedToken = undefined;
+  });
+  cachedToken = entry;
+  return entry.token;
 }
 
+// Skips a token another request has already replaced.
+function dropAppToken(token: Promise<string>) {
+  if (cachedToken?.token === token) cachedToken = undefined;
+}
+
+const modelService = requireEnv('MODEL_SERVICE');
+const appToken = getAppToken();
 const res = await fetch(`${host}/ai-gateway/mlflow/v1/chat/completions`, {
   method: 'POST',
-  headers: { Authorization: `Bearer ${await getAppToken()}`, 'Content-Type': 'application/json' },
+  headers: { Authorization: `Bearer ${await appToken}`, 'Content-Type': 'application/json' },
   body: JSON.stringify({
-    model: process.env.MODEL_SERVICE,
+    model: modelService,
     messages: [{ role: 'user', content: 'Summarize this support case.' }],
     max_tokens: 256,
   }),
+  // Plus the 10s token limit, stays under the Apps proxy's 60s limit.
+  signal: AbortSignal.timeout(45_000),
 });
-if (!res.ok) throw new Error(`model service call failed: ${res.status}`);
+if (!res.ok) {
+  if (res.status === 401) dropAppToken(appToken);
+  throw new Error(`model service call failed: ${res.status}`);
+}
 const data = await res.json();
 console.log(data.choices[0].message.content);
 ```
@@ -303,12 +141,68 @@ To migrate a retired built-in endpoint, look up the matching model service with 
 
 > **Sovereign clouds:** On Azure Government, Azure China (Mooncake), and AWS GovCloud/DoD, the `system.ai.<model>` names are not available yet — keep using the legacy `databricks-<model>` endpoint names there.
 
+## Custom model endpoints
+
+A custom model endpoint (`pyfunc`, `sklearn`) answers one request with one JSON response, so call it from a custom route in `onPluginsReady` (see [Custom Endpoints Guide](custom-endpoints.md)). Declare the endpoint as a `serving_endpoint` app resource with `CAN_QUERY`:
+
+```yaml
+# databricks.yml
+resources:
+  apps:
+    my_app:
+      resources:
+        - name: forecast-endpoint
+          serving_endpoint:
+            name: <ENDPOINT_NAME>
+            permission: CAN_QUERY
+```
+
+```yaml
+# app.yaml
+env:
+  - name: FORECAST_ENDPOINT
+    valueFrom: forecast-endpoint
+```
+
+Post the model's input to `/serving-endpoints/<name>/invocations`, with `requireEnv`, `host`, `getAppToken()` and `dropAppToken()` from the TypeScript example above. The body follows the model's signature. This route sends `dataframe_records` (one object per row); for a model that takes `dataframe_split` or `inputs`, change the check on `req.body` and the upstream body key to match.
+
+```typescript
+const forecastEndpoint = requireEnv('FORECAST_ENDPOINT');
+
+appkit.server.extend((app) => {
+  app.post('/api/forecast', async (req, res) => {
+    const rows = req.body?.rows;
+    if (!Array.isArray(rows)) {
+      res.status(400).json({ error: 'rows must be an array' });
+      return;
+    }
+    try {
+      const appToken = getAppToken();
+      const response = await fetch(`${host}/serving-endpoints/${forecastEndpoint}/invocations`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${await appToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataframe_records: rows }),
+        signal: AbortSignal.timeout(45_000),
+      });
+      if (!response.ok) {
+        if (response.status === 401) dropAppToken(appToken);
+        console.error('forecast endpoint failed', response.status, response.headers.get('x-request-id'));
+        res.status(502).json({ error: 'forecast failed' });
+        return;
+      }
+      res.json(await response.json()); // e.g. { "predictions": [...] }
+    } catch (err) {
+      // Express 4 doesn't catch rejections from async handlers.
+      console.error('forecast request failed', err);
+      res.status(502).json({ error: 'forecast failed' });
+    }
+  });
+});
+```
+
 ## Troubleshooting
 
 | Error | Cause | Solution |
 |-------|-------|---------|
-| `PERMISSION_DENIED` on query | SP missing CAN_QUERY | Declare `serving_endpoint` resource in `databricks.yml` with `permission: CAN_QUERY` |
-| `DATABRICKS_SERVING_ENDPOINT_NAME` env var empty | Missing env injection | Add `valueFrom: serving-endpoint` to `app.yaml` env section |
-| 502 / 504 Gateway Timeout | Inference exceeds the proxy timeout (60s without response headers on Spaces apps, 300s total) | Stream the response or reduce `max_tokens` — see [Platform Guide](../platform-guide.md) |
-| Unknown serving endpoint alias | Alias not configured or env var not set | Check `serving()` config in `server.ts` and `DATABRICKS_SERVING_ENDPOINT_*` in `app.yaml` / `.env` |
+| 502 / 504 Gateway Timeout | Inference exceeds the proxy timeout (60s without response headers on Spaces apps, 300s total) | Reduce the work per request (`max_tokens`). For long chat responses, stream through the [agents plugin](agents.md) — see [Platform Guide](../platform-guide.md) |
 | `403` / `PERMISSION_DENIED` on a foundation model: `"...is disabled for this workspace. Please use Unity Gateway."` (console UI: `"...is no longer available. Use Unity Catalog model services."`) | The workspace enabled Enforce Unity Gateway, so a built-in `databricks-*` pay-per-token endpoint is retired, or a provisioned-throughput foundation-model endpoint can no longer be queried directly (`"...provisioned throughput ... directly is disabled..."`); the UC model service needs `EXECUTE` (+ `USE CATALOG`/`USE SCHEMA`), not `CAN_QUERY` | For an app, declare a `uc_securable` (`MODEL_SERVICE`, `EXECUTE`) resource and call the model-service full name — see *Unity Catalog model services* above. For a PT endpoint, first create a model service that references it. For non-app callers, use the **`databricks-unity-gateway`** skill. |
