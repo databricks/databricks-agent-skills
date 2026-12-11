@@ -4,6 +4,7 @@ description: "Create, manage, and query Databricks Genie Agents (formerly Genie 
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
   version: "0.2.0"
+  cli_command_groups: "genie, knowledge-assistants, supervisor-agents"
 ---
 
 # Databricks Genie Agents

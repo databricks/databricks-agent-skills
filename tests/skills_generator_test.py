@@ -912,6 +912,16 @@ class CatalogRulesTest(unittest.TestCase):
         self.assertTrue(any("not a safe relative path" in e for e in errors), errors)
 
 
+def _write_metadata_skill(root: Path, name: str, metadata_lines: str) -> None:
+    """Write a test skill whose `metadata:` block holds `metadata_lines` after its version."""
+    skill_dir = root / "skills" / name
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        f"---\nname: {name}\ndescription: Test skill.\nmetadata:\n"
+        f"  version: \"1.0.0\"\n{metadata_lines}---\n\n# {name}\n"
+    )
+
+
 class CliCommandsTest(unittest.TestCase):
     """`metadata.cli_command_groups` maps a skill to CLI command groups.
 
@@ -921,12 +931,7 @@ class CliCommandsTest(unittest.TestCase):
     """
 
     def _make_skill(self, root: Path, name: str, metadata_lines: str) -> None:
-        skill_dir = root / "skills" / name
-        skill_dir.mkdir(parents=True)
-        (skill_dir / "SKILL.md").write_text(
-            f"---\nname: {name}\ndescription: Test skill.\nmetadata:\n"
-            f"  version: \"1.0.0\"\n{metadata_lines}---\n\n# {name}\n"
-        )
+        _write_metadata_skill(root, name, metadata_lines)
 
     def test_field_becomes_commands_key(self):
         with tempfile.TemporaryDirectory() as d:
@@ -952,7 +957,7 @@ class CliCommandsTest(unittest.TestCase):
             self.assertNotIn("commands", entry)
             self.assertEqual(
                 set(entry),
-                {"version", "description", "repo_dir", "files"},
+                {"version", "description", "repo_dir", "files", "digest", "file_digests"},
             )
 
     def test_empty_list_omits_commands_key(self):
@@ -961,6 +966,28 @@ class CliCommandsTest(unittest.TestCase):
             self._make_skill(root, "databricks-empty", '  cli_command_groups: ""\n')
             entry = skills.generate_manifest(root)["skills"]["databricks-empty"]
             self.assertNotIn("commands", entry)
+            self.assertEqual(skills.check_skill_cli_command_groups(root), [])
+
+    def test_multi_word_command_paths_become_commands(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(
+                root,
+                "databricks-compute",
+                '  cli_command_groups: "clusters, jobs submit, account network-connectivity"\n',
+            )
+            entry = skills.generate_manifest(root)["skills"]["databricks-compute"]
+            self.assertEqual(
+                entry["commands"], ["clusters", "jobs submit", "account network-connectivity"]
+            )
+            self.assertEqual(skills.check_skill_cli_command_groups(root), [])
+
+    def test_group_and_its_sub_path_on_different_skills_pass(self):
+        # The CLI picks the longest listed prefix, so a sub-path is not a shared group.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(root, "databricks-jobs", '  cli_command_groups: "jobs"\n')
+            self._make_skill(root, "databricks-compute", '  cli_command_groups: "jobs submit"\n')
             self.assertEqual(skills.check_skill_cli_command_groups(root), [])
 
     def test_group_claimed_by_two_skills_is_rejected(self):
@@ -983,6 +1010,10 @@ class CliCommandsTest(unittest.TestCase):
             "uppercase": '  cli_command_groups: "Bundle"\n',
             "duplicate": '  cli_command_groups: "bundle, bundle"\n',
             "underscore": '  cli_command_groups: "my_group"\n',
+            "double space": '  cli_command_groups: "jobs  submit"\n',
+            "word starts with a digit": '  cli_command_groups: "jobs 2submit"\n',
+            "tab between words": '  cli_command_groups: "jobs\tsubmit"\n',
+            "uppercase sub-path": '  cli_command_groups: "jobs Submit"\n',
             "trailing comma": '  cli_command_groups: "bundle,"\n',
             "mismatched quote": "  cli_command_groups: \"bundle'\n",
         }
@@ -1088,11 +1119,11 @@ class CliCommandsTest(unittest.TestCase):
         self.assertEqual(skills.check_skill_cli_command_groups(_REPO), [])
         dabs = _REPO / "skills" / "databricks-dabs"
         self.assertEqual(skills.read_cli_command_groups(dabs), ["bundle"])
-        core = _REPO / "skills" / "databricks-core"
-        self.assertEqual(skills.read_cli_command_groups(core), [])
+        docs = _REPO / "skills" / "databricks-docs"
+        self.assertEqual(skills.read_cli_command_groups(docs), [])
         manifest = skills.generate_manifest(_REPO)["skills"]
         self.assertEqual(manifest["databricks-dabs"]["commands"], ["bundle"])
-        self.assertNotIn("commands", manifest["databricks-core"])
+        self.assertNotIn("commands", manifest["databricks-docs"])
 
     def test_key_text_in_prose_is_not_a_field(self):
         # `cli_command_groups:` inside a description, plain or in a block scalar, is
@@ -1131,6 +1162,240 @@ class CliCommandsTest(unittest.TestCase):
             self.assertFalse((root / "manifest.json").exists())
             self.assertFalse((root / "plugins").exists())
             self.assertFalse((root / "skills" / "databricks-bad" / "assets").exists())
+
+
+class ProjectFilesTest(unittest.TestCase):
+    """`metadata.project_files` lists the glob patterns that point to a skill's project.
+
+    The manifest copies the list to `project_files` only when the field is set. The
+    reader fails closed the same way `metadata.cli_command_groups` does.
+    """
+
+    def _make_skill(self, root: Path, name: str, metadata_lines: str) -> None:
+        _write_metadata_skill(root, name, metadata_lines)
+
+    def test_field_becomes_project_files_list(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(
+                root, "databricks-dabs", '  project_files: "databricks.yml, resources/*.yml"\n'
+            )
+            entry = skills.generate_manifest(root)["skills"]["databricks-dabs"]
+            self.assertEqual(entry["project_files"], ["databricks.yml", "resources/*.yml"])
+            self.assertEqual(skills.check_skill_project_files(root), [])
+
+    def test_skill_without_field_has_no_project_files_key(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(root, "databricks-plain", "")
+            entry = skills.generate_manifest(root)["skills"]["databricks-plain"]
+            self.assertNotIn("project_files", entry)
+
+    def test_valid_patterns_pass(self):
+        valid = {
+            "single level": '  project_files: "*.sql"\n',
+            "one subfolder": '  project_files: "*/app.yaml, */app.yml"\n',
+            "character classes": '  project_files: "[a-z]?.yml, [^x]*.py"\n',
+            "trailing comment": '  project_files: "*.sql"  # dbsql\n',
+        }
+        for label, metadata_lines in valid.items():
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                self._make_skill(root, "databricks-ok", metadata_lines)
+                self.assertEqual(skills.check_skill_project_files(root), [])
+                skills.generate_manifest(root)
+
+    def test_invalid_values_are_rejected(self):
+        bad_values = {
+            "list form": "  project_files: [databricks.yml]\n",
+            "unquoted": "  project_files: databricks.yml\n",
+            "block list": "  project_files:\n    - databricks.yml\n",
+            "mismatched quote": "  project_files: \"databricks.yml'\n",
+            "empty": '  project_files: ""\n',
+            "blank": '  project_files: "  "\n',
+            "trailing comma": '  project_files: "databricks.yml,"\n',
+            "empty entry": '  project_files: "a.yml,,b.yml"\n',
+            "duplicate": '  project_files: "a.yml, a.yml"\n',
+            "absolute": '  project_files: "/etc/app.yaml"\n',
+            "parent folder": '  project_files: "../app.yaml"\n',
+            "dot level": '  project_files: "./app.yaml"\n',
+            "empty level": '  project_files: "resources//x.yml"\n',
+            "three levels": '  project_files: "a/b/c.yml"\n',
+            "backslash": '  project_files: "resources\\x.yml"\n',
+            "double star": '  project_files: "**/*.yml"\n',
+            "unclosed class": '  project_files: "[a.yml"\n',
+            "only wildcards": '  project_files: "*/*"\n',
+            "space at level start": '  project_files: "resources/ *.yml"\n',
+            "quote mark": "  project_files: 'it''s.yml'\n",
+            "trailing slash": '  project_files: "resources/"\n',
+        }
+        for label, metadata_lines in bad_values.items():
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                self._make_skill(root, "databricks-bad", metadata_lines)
+                errors = skills.check_skill_project_files(root)
+                self.assertEqual(len(errors), 1, errors)
+                self.assertIn("databricks-bad", errors[0])
+                with self.assertRaises(ValueError):
+                    skills.generate_manifest(root)
+
+    def test_unplaceable_key_fails_closed(self):
+        frontmatter = {
+            "top level": 'project_files: "databricks.yml"\n',
+            "flow mapping": 'metadata: {project_files: "databricks.yml"}\n',
+            "nested under a sub-key": (
+                'metadata:\n  version: "1.0.0"\n  extra:\n    project_files: "databricks.yml"\n'
+            ),
+            "typo'd parent": 'meta:\n  project_files: "databricks.yml"\n',
+            "list item": 'metadata:\n  version: "1.0.0"\n  - project_files: "databricks.yml"\n',
+        }
+        for label, text in frontmatter.items():
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                skill_dir = root / "skills" / "databricks-odd"
+                skill_dir.mkdir(parents=True)
+                (skill_dir / "SKILL.md").write_text(
+                    f"---\nname: databricks-odd\ndescription: Test skill.\n{text}---\n\n# x\n"
+                )
+                with self.assertRaises(ValueError):
+                    skills.read_project_files(skill_dir)
+
+    def test_quoted_key_is_read(self):
+        for key in ('"project_files"', "'project_files'"):
+            with self.subTest(key=key), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                self._make_skill(root, "databricks-quoted", f'  {key}: "*.sql"\n')
+                self.assertEqual(
+                    skills.read_project_files(root / "skills" / "databricks-quoted"), ["*.sql"]
+                )
+
+    def test_key_text_in_prose_is_not_a_field(self):
+        plain = (
+            "---\nname: databricks-prose\n"
+            'description: Use project_files: "*.sql" for SQL projects.\n'
+            "metadata:\n  version: \"1.0.0\"\n---\n\n# x\n"
+        )
+        block = (
+            "---\nname: databricks-prose\n"
+            "description: >-\n  Covers the field.\n  project_files: \"*.sql\"\n"
+            "metadata:\n  version: \"1.0.0\"\n---\n\n# x\n"
+        )
+        for label, text in {"plain": plain, "block scalar": block}.items():
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                skill_dir = root / "skills" / "databricks-prose"
+                skill_dir.mkdir(parents=True)
+                (skill_dir / "SKILL.md").write_text(text)
+                self.assertEqual(skills.read_project_files(skill_dir), [])
+                self.assertEqual(skills.check_skill_project_files(root), [])
+                entry = skills.generate_manifest(root)["skills"]["databricks-prose"]
+                self.assertNotIn("project_files", entry)
+
+    def test_glob_levels_follow_go_path_match(self):
+        # Each expectation is what the field accepts for one entry. Where Go's path.Match
+        # accepts a pattern the field does not, the field refuses it on purpose: `[!...]`
+        # (path.Match has no `!` negation), a reversed range, `**` (path.Match reads it as
+        # one `*`), and a file name with no letter or digit outside `[...]` (it matches
+        # nearly every file). The values for the other entries come from running Go's
+        # path.Match (go1.27) on each one.
+        expected = {
+            "*": False,
+            "?": False,
+            "**": False,
+            "[**]": False,
+            "[!": False,
+            "[z-a]": False,
+            "*.yml": True,
+            "*.*": False,
+            "[^.]*": False,
+            "*_*": False,
+            "*-*": False,
+            "[a-z]*": False,
+            "x[!a": False,
+            "..env": True,
+            "a..yml": True,
+            "[!]": False,
+            "a,b.yml": False,
+            " a.yml": False,
+            "it's.yml": False,
+            "[a-z]?.yml": True,
+            "[^x]*.py": True,
+            "[a]": False,
+            "[a]]": False,
+            "a]b": True,
+            "[^^]": False,
+            "[^!]": False,
+            "[a!]": False,
+            "[^!a]": False,
+            "[*]": False,
+            "[?]": False,
+            "[!a]": False,
+            "[!_]*.yml": False,
+            "[a": False,
+            "[": False,
+            "x[": False,
+            "[ab": False,
+            "[]": False,
+            "[]a]": False,
+            "[^]": False,
+            "[^]a]": False,
+            "[-a]": False,
+            "[a-]": False,
+            "[a-b-c]": False,
+            "[a-z": False,
+            "[a-]b]": False,
+            "[a-c-]": False,
+            "x[]y": False,
+            "[a--]": False,
+            "[--a]": False,
+        }
+        for level, accepted in expected.items():
+            with self.subTest(level=level):
+                error = skills.project_files_error([level])
+                self.assertEqual(error is None, accepted, error)
+
+    def test_repo_skills_map_their_project_files(self):
+        self.assertEqual(skills.check_skill_project_files(_REPO), [])
+        manifest = skills.generate_manifest(_REPO)["skills"]
+        self.assertEqual(
+            manifest["databricks-dabs"]["project_files"],
+            [
+                "databricks.yml",
+                "databricks.yaml",
+                "bundle.yml",
+                "bundle.yaml",
+                "resources/*.yml",
+                "resources/*.yaml",
+            ],
+        )
+        self.assertEqual(
+            manifest["databricks-apps"]["project_files"],
+            ["app.yaml", "app.yml", "*/app.yaml", "*/app.yml"],
+        )
+        self.assertEqual(manifest["databricks-dbsql"]["project_files"], ["*.sql", "*/*.sql"])
+        # Pipeline projects are found by a `pipelines:` key inside YAML, which a file glob
+        # cannot express, so the pipelines skill maps no project files.
+        self.assertNotIn("project_files", manifest["databricks-pipelines"])
+
+    def test_committed_manifest_rejects_invalid_project_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            skill_dir = root / "skills" / "databricks-bad"
+            skill_dir.mkdir(parents=True)
+            (skill_dir / "SKILL.md").write_text("---\nname: databricks-bad\n---\n")
+            manifest = {
+                "version": "2",
+                "skills": {
+                    "databricks-bad": {
+                        "repo_dir": "skills",
+                        "files": ["SKILL.md"],
+                        "project_files": ["../app.yaml"],
+                    }
+                },
+            }
+            (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+            errors = skills.check_manifest_file_references(root)
+            self.assertTrue(any("project_files" in e for e in errors), errors)
 
 
 if __name__ == "__main__":

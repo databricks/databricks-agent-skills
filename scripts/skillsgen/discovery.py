@@ -2,6 +2,7 @@
 
 import re
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 
 from skillsgen.common import _read_frontmatter
@@ -91,70 +92,108 @@ def extract_version_from_skill(skill_path: Path) -> str:
 
 # CLI command groups a skill covers, read from `metadata.cli_command_groups`. The value
 # is a quoted string of comma-separated groups (`cli_command_groups: "bundle, air"`),
-# because the Agent Skills spec gives `metadata` string values only.
-CLI_COMMAND_NAME_RE = re.compile(r"^[a-z][a-z0-9-]*$")
-_CLI_COMMAND_GROUPS_DIRECT_RE = re.compile(
-    r"(?:\"cli_command_groups\"|'cli_command_groups'|cli_command_groups)[ \t]*:(.*)"
-)
-# A line that starts with the key (quoted or not), so prose that merely mentions
-# `cli_command_groups:` in the middle of a line is not a key.
-_CLI_KEY_START_RE = re.compile(r"[\"']?cli_command_groups[\"']?[ \t]*:")
-# The key inside a flow mapping, such as `metadata: {cli_command_groups: bundle}`.
-_CLI_FLOW_KEY_RE = re.compile(r"[{,][ \t]*[\"']?cli_command_groups[\"']?[ \t]*:")
-# The top-level `metadata:` key, quoted or not, that the field must sit under.
-_CLI_METADATA_KEY_RE = re.compile(r"[\"']?metadata[\"']?[ \t]*:")
+# because the Agent Skills spec gives `metadata` string values only. An entry is a
+# command path below the root command, one or more words separated by single spaces
+# (`account budgets`, `genie ask`): the CLI maps a command to the skills of its
+# longest listed prefix, so a sub-path can point to a narrower skill than its group.
+CLI_COMMAND_NAME_RE = re.compile(r"^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)*$")
+# The top-level `metadata:` key, quoted or not, that a metadata field must sit under.
+_METADATA_KEY_RE = re.compile(r"[\"']?metadata[\"']?[ \t]*:")
 # A `key: |` or `key: >-` line; the indented lines under it are text, not keys.
 _BLOCK_SCALAR_HEADER_RE = re.compile(r"[^\s#][^:]*:[ \t]*[|>][0-9+-]*(?:[ \t]+#.*)?")
 # A quoted value, with an optional YAML comment after the closing quote.
 _QUOTED_VALUE_RE = re.compile(r"([\"'])(.*?)\1(?:[ \t]+#.*)?")
 
 
+def _metadata_key_regexes(key: str) -> tuple[re.Pattern[str], re.Pattern[str], re.Pattern[str]]:
+    """Return the regexes that find `key` under `metadata:`.
+
+    The first matches the key line, quoted or not. The second matches the key at the
+    start of a line, or after a list dash, so prose that merely mentions `key:` mid-line
+    is not a key. The third matches the key inside a flow mapping, such as
+    `metadata: {key: bundle}`.
+    """
+    name = re.escape(key)
+    return (
+        re.compile(rf"(?:\"{name}\"|'{name}'|{name})[ \t]*:(.*)"),
+        re.compile(rf"(?:-[ \t]+)?[\"']?{name}[\"']?[ \t]*:"),
+        re.compile(rf"[{{,][ \t]*[\"']?{name}[\"']?[ \t]*:"),
+    )
+
+
 def cli_command_groups_error(names: object) -> str | None:
-    """Return why `names` is not a list of unique lowercase command group names.
+    """Return why `names` is not a list of unique lowercase command paths.
 
     Returns None when it is valid. The frontmatter reader and the committed-manifest
     check both call this, so they share one rule.
     """
     if not isinstance(names, list):
-        return "must be a list of command group names."
+        return "must be a list of command paths."
     for name in names:
         if not isinstance(name, str) or not CLI_COMMAND_NAME_RE.fullmatch(name):
             return (
-                f"entry {name!r} is not a lowercase command group name (letters, "
-                "digits and hyphens, starting with a letter)."
+                f"entry {name!r} is not a lowercase command path (words of letters, "
+                "digits and hyphens, each starting with a letter, separated by single "
+                "spaces)."
             )
     if len(set(names)) != len(names):
         return f"lists a duplicate entry: {names!r}."
     return None
 
 
-def _parse_cli_command_groups_value(raw: str) -> list[str]:
-    """Parse the quoted string value of `cli_command_groups` into command group names."""
+def _parse_quoted_list(
+    raw: str,
+    key: str,
+    noun: str,
+    example: str,
+    list_error: Callable[[list[str]], str | None],
+    allow_empty: bool,
+) -> list[str]:
+    """Parse the quoted, comma-separated value of `metadata.<key>` into its entries.
+
+    `list_error` returns why the entries are invalid, or None. An empty value means no
+    entries when `allow_empty` is set, and an error otherwise.
+    """
     quoted = _QUOTED_VALUE_RE.fullmatch(raw)
     if quoted is None:
         raise ValueError(
-            "metadata.cli_command_groups must be a quoted string of command group names, "
-            f'such as "bundle" or "bundle, air"; got {raw!r}.'
+            f"metadata.{key} must be a quoted string of {noun}, such as {example}; got {raw!r}."
         )
     inner = quoted.group(2)
-    names = [part.strip() for part in inner.split(",")] if inner.strip() else []
-    error = cli_command_groups_error(names)
+    if not inner.strip():
+        if allow_empty:
+            return []
+        raise ValueError(f"metadata.{key} is empty; omit the field instead.")
+    entries = [part.strip() for part in inner.split(",")]
+    error = list_error(entries)
     if error is not None:
-        raise ValueError(f"metadata.cli_command_groups {error}")
-    return names
+        raise ValueError(f"metadata.{key} {error}")
+    return entries
 
 
-def read_cli_command_groups(skill_path: Path) -> list[str]:
-    """Return the CLI command groups in `metadata.cli_command_groups`, or [] if absent.
+def _parse_cli_command_groups_value(raw: str) -> list[str]:
+    """Parse the quoted string value of `cli_command_groups` into command paths."""
+    return _parse_quoted_list(
+        raw=raw,
+        key="cli_command_groups",
+        noun="command paths",
+        example='"bundle" or "bundle, air"',
+        list_error=cli_command_groups_error,
+        allow_empty=True,
+    )
 
-    Raises ValueError when the field is present but is not a quoted string of
-    unique lowercase command group names, or sits anywhere other than a direct
-    child of a plain `metadata:` key. Fails closed: a `cli_command_groups` key the
-    reader cannot place is an error, never a silently missing mapping.
+
+def _read_metadata_value(skill_path: Path, key: str) -> str | None:
+    """Return the raw text of `key` in the `metadata:` block of SKILL.md, or None.
+
+    Raises ValueError when the key is set more than once, or sits anywhere other than
+    a direct child of a plain `metadata:` key. Fails closed: a key the reader cannot
+    place is an error, never a silently missing field.
     """
     frontmatter = _read_frontmatter(skill_path / "SKILL.md")
     if frontmatter is None:
-        return []
+        return None
+    direct_re, key_start_re, flow_key_re = _metadata_key_regexes(key)
     raw = None
     in_metadata = False
     child_indent = None
@@ -169,7 +208,7 @@ def read_cli_command_groups(skill_path: Path) -> list[str]:
                 continue  # text of a block scalar, such as a description
             block_indent = None
         if indent == 0:
-            in_metadata = _CLI_METADATA_KEY_RE.match(stripped) is not None
+            in_metadata = _METADATA_KEY_RE.match(stripped) is not None
             child_indent = None
         elif in_metadata and child_indent is None:
             child_indent = indent
@@ -177,21 +216,167 @@ def read_cli_command_groups(skill_path: Path) -> list[str]:
             block_indent = indent
         direct = None
         if in_metadata and indent == child_indent:
-            direct = _CLI_COMMAND_GROUPS_DIRECT_RE.match(stripped)
-        misplaced_key = _CLI_KEY_START_RE.match(stripped) and (indent == 0 or in_metadata)
-        flow_key = in_metadata and _CLI_FLOW_KEY_RE.search(stripped)
+            direct = direct_re.match(stripped)
+        # A key at any depth that is not the direct child is misplaced, including one
+        # under a typo'd parent such as `meta:`, so it cannot be silently dropped.
+        misplaced_key = key_start_re.match(stripped)
+        flow_key = in_metadata and flow_key_re.search(stripped)
         if direct:
             if raw is not None:
-                raise ValueError("metadata.cli_command_groups is set more than once.")
+                raise ValueError(f"metadata.{key} is set more than once.")
             raw = direct.group(1).strip()
         elif misplaced_key or flow_key:
             raise ValueError(
-                "metadata.cli_command_groups must be a direct child of a plain `metadata:` "
+                f"metadata.{key} must be a direct child of a plain `metadata:` "
                 "key, on its own line."
             )
+    return raw
+
+
+def read_cli_command_groups(skill_path: Path) -> list[str]:
+    """Return the CLI command groups in `metadata.cli_command_groups`, or [] if absent.
+
+    Raises ValueError when the field is present but is not a quoted string of
+    unique lowercase command paths, or sits anywhere other than a direct child of a
+    plain `metadata:` key. Fails closed: a `cli_command_groups` key the reader cannot
+    place is an error, never a silently missing mapping.
+    """
+    raw = _read_metadata_value(skill_path, "cli_command_groups")
     if raw is None:
         return []
     return _parse_cli_command_groups_value(raw)
+
+
+# The deepest path a `project_files` pattern may reach. The CLI reader must scan this
+# many levels and match with Go's `path.Match`, or these rules are wrong.
+PROJECT_FILES_MAX_LEVELS = 2
+_CHARACTER_CLASS_RE = re.compile(r"\[[^\]]*\]")
+_LETTER_OR_DIGIT_RE = re.compile(r"[A-Za-z0-9]")
+
+
+def _glob_level_error(level: str) -> str | None:
+    """Return why one path level is not a glob that Go's `path.Match` accepts, or None.
+
+    The CLI reader will match with `path.Match`, so a pattern it rejects would never
+    match. `*` and `?` match within a level. `**` is refused, because `path.Match` reads
+    it as one `*`. A `[...]` class must close, must not be empty or start with `-` or
+    `]`, and its range must run from the lower character to the higher one. A class that
+    starts with `!` and holds more than that character is refused too: `path.Match` has
+    no `!` negation, so the author almost always means `[^...]`.
+    """
+    i = 0
+    n = len(level)
+    while i < n:
+        char = level[i]
+        i += 1
+        if char == "*" and i < n and level[i] == "*":
+            return "uses **; each * matches within one path level"
+        if char != "[":
+            continue
+        if i < n and level[i] == "!" and level[i + 1 : i + 2] != "]":
+            if "]" not in level[i + 1 :]:
+                return "has an unclosed [...] character class"
+            return "uses [!...] to negate; path.Match negates a class with [^...]"
+        if i < n and level[i] == "^":
+            i += 1
+        ranges = 0
+        while True:
+            if i < n and level[i] == "]" and ranges > 0:
+                i += 1
+                break
+            if i >= n:
+                return "has an unclosed [...] character class"
+            if level[i] in "-]":
+                return "has an invalid [...] character class"
+            low = level[i]
+            i += 1
+            if i < n and level[i] == "-":
+                i += 1
+                if i >= n:
+                    return "has an unclosed [...] character class"
+                if level[i] in "-]":
+                    return "has an invalid [...] character class"
+                if level[i] < low:
+                    return "has a reversed range; write the lower character first"
+                i += 1
+            if i >= n:
+                return "has an unclosed [...] character class"
+            ranges += 1
+    return None
+
+
+def _project_file_pattern_error(pattern: object) -> str | None:
+    """Return why one `project_files` entry is not a relative glob, or None if valid."""
+    if not isinstance(pattern, str) or not pattern:
+        return "is not a non-empty string."
+    if "\\" in pattern:
+        return "has a backslash; use / between path levels."
+    if "," in pattern:
+        return "has a comma; commas separate patterns."
+    if "'" in pattern or '"' in pattern:
+        return "has a quote mark; quote marks are not supported in a pattern."
+    if pattern.startswith("/"):
+        return "is absolute; give a path relative to the project root."
+    levels = pattern.split("/")
+    if len(levels) > PROJECT_FILES_MAX_LEVELS:
+        return f"has more than {PROJECT_FILES_MAX_LEVELS} path levels."
+    for level in levels:
+        if level in ("", ".", ".."):
+            return "has an empty, '.' or '..' path level."
+        if level != level.strip():
+            return "has a space at the start or end of a path level."
+        error = _glob_level_error(level)
+        if error is not None:
+            return f"is not a valid glob: {error}."
+    # A folder level of only `*` is fine (`*/app.yaml`). The file name needs a literal
+    # letter or digit outside `[...]`. Without one, `*.*`, `*_*` and `[a-z]*` match
+    # nearly every file in the folders the pattern reaches.
+    if not _LETTER_OR_DIGIT_RE.search(_CHARACTER_CLASS_RE.sub("", levels[-1])):
+        return (
+            "has a file name with no letter or digit outside [...]; "
+            "it would match nearly every file there."
+        )
+    return None
+
+
+def project_files_error(patterns: object) -> str | None:
+    """Return why `patterns` is not a non-empty list of unique, relative glob patterns.
+
+    Returns None when it is valid.
+    """
+    if not isinstance(patterns, list) or not patterns:
+        return "must be a non-empty list of glob patterns."
+    for pattern in patterns:
+        error = _project_file_pattern_error(pattern)
+        if error is not None:
+            return f"entry {pattern!r} {error}"
+    if len(set(patterns)) != len(patterns):
+        return f"lists a duplicate entry: {patterns!r}."
+    return None
+
+
+def _parse_project_files_value(raw: str) -> list[str]:
+    """Parse the quoted string value of `project_files` into glob patterns."""
+    return _parse_quoted_list(
+        raw=raw,
+        key="project_files",
+        noun="glob patterns",
+        example='"databricks.yml, resources/*.yml"',
+        list_error=project_files_error,
+        allow_empty=False,
+    )
+
+
+def read_project_files(skill_path: Path) -> list[str]:
+    """Return the glob patterns in `metadata.project_files`, or [] if absent.
+
+    Raises ValueError when the field is set more than once, sits outside `metadata:`,
+    or is not a quoted, non-empty list of relative glob patterns.
+    """
+    raw = _read_metadata_value(skill_path, "project_files")
+    if raw is None:
+        return []
+    return _parse_project_files_value(raw)
 
 
 def iter_skill_files(skill_path: Path):

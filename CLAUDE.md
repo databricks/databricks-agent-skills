@@ -22,6 +22,9 @@ Hierarchy: `databricks-core` (core) → `databricks-apps` (product) → `databri
 
 ### Adding Skills
 
+For new skills, use the `databricks-` prefix for both the directory name and the
+`SKILL.md` frontmatter `name`, including experimental skills. Keep both names identical.
+
 Create subskills that reference parent:
 
 ```markdown

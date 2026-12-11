@@ -9,5 +9,5 @@
 
 See [SPEC.md](SPEC.md) for the current requirements and design. Assess
 extraction quality separately from functional checks using the
-lakeflow-extract ground-truth evaluation notebook. Refer to the maintained
+databricks-lakeflow-extract ground-truth evaluation notebook. Refer to the maintained
 `databricks-ai-functions` guidance for extraction configuration.

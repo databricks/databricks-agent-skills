@@ -1,5 +1,5 @@
 ---
-name: lakeflow-extract
+name: databricks-lakeflow-extract
 description: "Create, deploy, and update document-processing workflow folders from existing Unity Catalog volume files or Delta tables using AI Function tasks and a bundled ground-truth evaluation notebook. Source ingestion and connector setup are outside scope."
 compatibility: Requires a current Databricks CLI and the Lakeflow AI Function Task, File type, and Deployment history workspace previews, plus suitable compute and access.
 metadata:
@@ -68,8 +68,14 @@ dumps, credential files, or authentication output containing token values.
    workspace, and deployed changes. Preserve the user's source, destinations,
    and existing assets.
 2. **Design the document processing.** Read
-   [Document processing](references/document-processing.md). Inspect a small
-   representative sample when authorized. Reuse the user's extraction schema or
+   [Document processing](references/document-processing.md). When sample
+   inspection is authorized, inspect a small sample that includes typical
+   documents and difficult examples: long files, poor scans, mixed document
+   types, and pages where charts or images contain required values. Check the
+   inputs against the current supported formats and limits before proposing
+   a native task chain. Clarify what consumes the results and what one output row
+   means (a document or a line item); use that to agree field names, types,
+   and acceptance criteria. Reuse the user's extraction schema or
    propose typed fields with descriptions from the samples. Confirm business
    rules and handling of missing values with the user. Resolve the output
    catalog/schema as the design takes shape. Show the task chain and the planned

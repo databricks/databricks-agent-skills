@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 from skillsgen.common import BUNDLE_DIR, _norm_rel_path, _read_frontmatter
-from skillsgen.discovery import iter_all_skill_dirs, read_cli_command_groups
+from skillsgen.discovery import iter_all_skill_dirs, read_cli_command_groups, read_project_files
 
 
 # ---------------------------------------------------------------------------
@@ -291,12 +291,14 @@ def check_skill_frontmatter(repo_root: Path) -> list[str]:
 
 def check_skill_cli_command_groups(repo_root: Path) -> list[str]:
     """Flag a `metadata.cli_command_groups` value that is not a quoted string of unique,
-    lowercase command group names, comma-separated.
+    lowercase command paths, comma-separated.
 
     The manifest copies the value to each skill's `commands` key, which the CLI
-    reads to point agents from a command group's help to its skill. A malformed
+    reads to point agents from a command's help to its skill. A malformed
     value would be silently dropped or mis-routed there, so reject it here. A
-    group claimed by two skills is ambiguous for that routing, so it is rejected too.
+    path claimed by two skills is ambiguous for that routing (the CLI's first-use
+    hint names a skill only when one skill lists the path), so it is rejected too;
+    give the narrower skill a sub-path (`genie ask` under `genie`) instead.
     """
     errors: list[str] = []
     owners: dict[str, str] = {}
@@ -311,9 +313,25 @@ def check_skill_cli_command_groups(repo_root: Path) -> list[str]:
             owner = owners.setdefault(group, str(rel))
             if owner != str(rel):
                 errors.append(
-                    f"Skill '{rel}': command group '{group}' is already mapped by "
-                    f"'{owner}'; map each command group from exactly one skill."
+                    f"Skill '{rel}': command path '{group}' is already mapped by "
+                    f"'{owner}'; map each command path from exactly one skill."
                 )
+    return errors
+
+
+def check_skill_project_files(repo_root: Path) -> list[str]:
+    """Flag a `metadata.project_files` value that does not follow the rules in CONTRIBUTING.md.
+
+    The manifest copies the patterns to each skill's `project_files` key, which the CLI
+    will match against the agent's project folder.
+    """
+    errors: list[str] = []
+    for skill_dir in iter_all_skill_dirs(repo_root):
+        rel = (skill_dir / "SKILL.md").relative_to(repo_root)
+        try:
+            read_project_files(skill_dir)
+        except ValueError as exc:
+            errors.append(f"Skill '{rel}': {exc}")
     return errors
 
 

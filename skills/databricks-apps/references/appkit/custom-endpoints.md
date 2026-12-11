@@ -48,7 +48,6 @@ databricks apps manifest --profile <PROFILE>
 - **lakebase** — provides Lakebase plugin for PostgreSQL CRUD (use plugin in routes, don't create raw connections)
 - **genie** — provides Genie AI-powered data exploration (check before building custom natural-language-to-SQL routes)
 - **files** — provides file storage and retrieval helpers (check before writing custom file upload/download routes)
-- **serving** — provides model serving endpoint proxy with invoke/stream (do NOT reimplement with custom endpoints)
 - **jobs** — provides Lakeflow Job triggering and monitoring (do NOT reimplement with custom endpoints)
 
 If a plugin already covers your use case, use the plugin's API instead of writing a custom route.
@@ -140,7 +139,8 @@ function MyComponent() {
    - **Never** add custom endpoints for SQL SELECT statements against the warehouse
 
 2. **Need to call a Databricks API?**
-   - Serving endpoints → use `serving()` plugin (see [Model Serving Guide](model-serving.md))
+   - Chat and streaming model calls → use `agents()` plugin (see [Agents Guide](agents.md))
+   - Custom model endpoint with one JSON response → custom endpoint via `onPluginsReady` (see [Custom model endpoints](model-serving.md#custom-model-endpoints))
    - Jobs → use `jobs()` plugin (see [Jobs Guide](jobs.md))
    - MLflow, Workspace API, other APIs → custom endpoint via `onPluginsReady`
 

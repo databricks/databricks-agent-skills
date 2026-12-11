@@ -12,21 +12,20 @@ These mistakes appear frequently — check the official docs for actual prop nam
 | `yAxisKeys`, `yKeys` on charts | Recharts naming | Use `yKey` (string or string[]) |
 | `config` on charts | Not a valid prop name | Use `options` for ECharts overrides |
 | `<XAxis>`, `<YAxis>` children | AppKit charts are ECharts-based, NOT Recharts wrappers — configure via props only |  |
-| `columns` on DataTable | DataTable auto-generates columns from data | Use `queryKey` + `parameters`; use `transform` for formatting |
 | Double-fetching with `useAnalyticsQuery` + chart component | Components handle their own fetching | Just pass `queryKey` to the component |
 
 **Always verify props against docs before using a component.**
 
 ## Chart Data Modes
 
-Charts support two modes. `DataTable` supports query mode only. Use `Table` for static rows:
+Charts and `DataTable` support two modes:
 
-- **Query mode**: pass `queryKey` + `parameters` — component fetches data automatically. `parameters` is REQUIRED even if empty (`parameters={{}}`).
+- **Query mode**: pass `queryKey`, plus `parameters` when the query takes any. The component fetches the data itself.
 - **Data mode**: pass static data via `data` prop (JSON array or Arrow Table) — no `queryKey`/`parameters` needed.
 
 ```tsx
 // Query mode (recommended for Databricks SQL)
-<BarChart queryKey="sales_by_region" parameters={{}} />
+<BarChart queryKey="sales_by_region" />
 
 // Data mode (static/pre-fetched data)
 <BarChart data={myData} xKey="category" yKey="count" />
@@ -37,9 +36,11 @@ Charts support two modes. `DataTable` supports query mode only. Use `Table` for 
 All charts accept these core props (verify full list via `npx @databricks/appkit docs`):
 
 ```tsx
+import { sql } from "@databricks/appkit-ui/js";
+
 <BarChart
-  queryKey="sales_by_region"   // SQL query filename without .sql
-  parameters={{}}              // query params — REQUIRED in query mode, even if empty
+  queryKey="sales_by_region_for_year" // SQL query filename without .sql
+  parameters={{ year: sql.number(2025) }} // optional; each key is a :name in the SQL
   xKey="region"                // X axis field (auto-detected from schema if omitted)
   yKey="revenue"               // Y axis field(s) — string or string[] (auto-detected if omitted)
   format="auto"                // "json_array" | "arrow_stream" | "auto" (default: "auto")
@@ -54,62 +55,65 @@ All charts accept these core props (verify full list via `npx @databricks/appkit
   stacked                      // stack bars/areas (BarChart/AreaChart)
 />
 
-<LineChart queryKey="monthly_trend" parameters={{}} xKey="month" yKey={["revenue", "expenses"]}
+<LineChart queryKey="monthly_trend" xKey="month" yKey={["revenue", "expenses"]}
   smooth showSymbol={false} />
 ```
 
 Charts are **ECharts-based** — configure via props, not Recharts-style children. Components handle data fetching, loading, and error states internally.
 
-> ⚠️ **`parameters` is REQUIRED on all data components**, even when the query has no params. Always include `parameters={{}}`.
-
 ```typescript
 // ❌ Don't double-fetch
 const { data } = useAnalyticsQuery('sales_data', {});
-return <BarChart queryKey="sales_data" parameters={{}} />;  // fetches again!
+return <BarChart queryKey="sales_data" />;  // fetches again!
 ```
 
 ## DataTable
 
-DataTable auto-generates columns from data and handles fetching, loading, error, and empty states.
+DataTable fetches the data (query mode) or takes rows you already have (data mode), and handles loading, error and empty states. Without `columns` it shows every key of the first row, with formats inferred from the values.
 
 **For full props**: `npx @databricks/appkit docs "DataTable"`.
 
 ```tsx
-// ❌ WRONG - missing required `parameters` prop
+// Query mode
 <DataTable queryKey="my_query" />
 
-// ✅ CORRECT - minimal
-<DataTable queryKey="my_query" parameters={{}} />
+// Data mode — Lakebase rows, a result already fetched with useAnalyticsQuery, or stub rows
+<DataTable data={rows} loading={loading} error={error} />
 
-// ✅ CORRECT - with filtering and pagination
+// Columns (DataTableColumn[]) — order, label, format, alignment and custom cells
+<DataTable
+  queryKey="products"
+  columns={[
+    { key: "name", label: "Product" },
+    { key: "price", format: (v) => `$${Number(v).toFixed(2)}`, align: "right" },
+    { key: "created_at", format: "date" },
+    { key: "id", label: "", cell: (v) => <a href={`/product?id=${encodeURIComponent(String(v))}`}>Open</a> },
+  ]}
+/>
+
+// With filtering and pagination
 <DataTable
   queryKey="my_query"
-  parameters={{}}
   filterColumn="name"
   filterPlaceholder="Filter by name..."
   pageSize={10}
   pageSizeOptions={[10, 25, 50]}
 />
 
-// ✅ CORRECT - with row selection
+// With row selection
 <DataTable
   queryKey="my_query"
-  parameters={{}}
   enableRowSelection
   onRowSelectionChange={(selection) => console.log(selection)}
 />
 ```
 
-**Custom column formatting** — use the `transform` prop or format in SQL:
+`format` takes `"number"`, `"text"`, `"boolean"`, `"date"`, `"timestamp"`, `"json"`, or a function returning the cell text. Per-column formats and cells go in `columns`; `transform` reshapes the rows before the table is built:
 
 ```typescript
 <DataTable
   queryKey="products"
-  parameters={{}}
-  transform={(data) => data.map(row => ({
-    ...row,
-    price: `$${Number(row.price).toFixed(2)}`,
-  }))}
+  transform={(data) => data.map((row) => ({ ...row, total: Number(row.price) * Number(row.quantity) }))}
 />
 ```
 
@@ -117,7 +121,7 @@ DataTable auto-generates columns from data and handles fetching, loading, error,
 
 **For full prop details**: `npx @databricks/appkit docs "appkit-ui API reference"`.
 
-Charts support both query mode (`queryKey` + `parameters`) and data mode (static `data` prop). `DataTable` supports query mode only. Use `Table` for static rows. Common props across all charts: `format`, `transformer`, `colors`, `colorPalette`, `title`, `showLegend`, `height`, `options`, `ariaLabel`, `testId`.
+Charts and `DataTable` support query mode (`queryKey`, optional `parameters`) and data mode (static `data` prop). Common props across all charts: `format`, `transformer`, `colors`, `colorPalette`, `title`, `showLegend`, `height`, `options`, `ariaLabel`, `testId`.
 
 ### Data Components (`@databricks/appkit-ui/react`)
 
@@ -131,7 +135,7 @@ Charts support both query mode (`queryKey` + `parameters`) and data mode (static
 | `ScatterChart` | `xKey`, `yKey`, `symbolSize` | Correlation, distribution |
 | `HeatmapChart` | `xKey`, `yKey`, `yAxisKey`, `min`, `max`, `showLabels` | Matrix-style data |
 | `RadarChart` | `xKey`, `yKey`, `showArea` | Multi-dimensional comparison |
-| `DataTable` | `filterColumn`, `filterPlaceholder`, `transform`, `pageSize`, `enableRowSelection`, `children` | Tabular data display |
+| `DataTable` | `data`, `columns`, `filterColumn`, `filterPlaceholder`, `transform`, `pageSize`, `enableRowSelection`, `children` | Tabular data display |
 
 ### UI Components (`@databricks/appkit-ui/react`)
 
@@ -145,8 +149,6 @@ Charts support both query mode (`queryKey` + `parameters`) and data mode (static
 | `Skeleton` | `className` — use for loading states |
 | `Separator` | Visual divider |
 | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | Tabbed interface |
-
-All data components **require `parameters={{}}`** even when the query has no params.
 
 ## Layout Structure
 

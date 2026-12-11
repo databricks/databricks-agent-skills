@@ -118,6 +118,7 @@ Stable skills shipped from [`skills/`](./skills/):
 - **databricks-lakebase** — Lakebase Postgres: projects, branching, autoscaling, synced tables, Data API.
 - **databricks-model-serving** — Model Serving endpoint management, AI Gateway, traffic config.
 - **databricks-pipelines** — Lakeflow Spark Declarative Pipelines (formerly DLT) for batch and streaming.
+- **databricks-genie-migrate** — Convert SQL source files with Genie Migrate, manage migration projects, and improve results using conversion skills.
 - **databricks-serverless-migration** — Migrate classic-compute workloads to serverless compute.
 - **databricks-serverless-migration-api** — Start, review, and approve managed job migrations through the Compute Migrations API and CLI.
 - **databricks-vector-search** — AI Search (formerly Vector Search) endpoints + indexes for RAG and semantic search.

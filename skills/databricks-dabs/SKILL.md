@@ -3,6 +3,7 @@ name: databricks-dabs
 description: 'Create, configure, validate, deploy, run, and manage Declarative Automation Bundles (DABs, formerly Databricks Asset Bundles). Use when working with Databricks resources via DABs including dashboards, jobs, pipelines, alerts, volumes, and apps. Use whenever you read or edit a databricks.yml or a job, pipeline, or app it defines (job parameters and dynamic value references such as `{{job.start_time}}`, run_as, libraries and private wheels, lifecycle settings), or fix bundle validate or deploy errors (for example resource name conflicts between users in a shared workspace).'
 metadata:
   cli_command_groups: "bundle"
+  project_files: "databricks.yml, databricks.yaml, bundle.yml, bundle.yaml, resources/*.yml, resources/*.yaml"
 ---
 
 # Declarative Automation Bundles (DABs)

@@ -23,6 +23,13 @@ table for files that are already in a volume. For table input, confirm the
 fully qualified name, content column, and stable row identity. Distinguish
 reference material from the documents the user wants processed.
 
+When the chain includes Document Parsing, check the inputs against the current
+supported formats and limits in the `ai_parse_document` section of the
+`databricks-ai-functions` skill's `references/1-task-functions.md` before
+proposing a native task chain. For
+unsupported files, agree with the user on exclusion, upstream conversion, or
+separately scoped work, and record the decision in SPEC.md.
+
 When adapting the starting bundle to a table, replace the parsing task's
 `volume` source with `delta_table`, or remove parsing and point extraction at
 the existing text/parsed-content table. Set merge keys from verified input
