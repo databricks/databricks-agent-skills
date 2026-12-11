@@ -34,6 +34,8 @@
     "docs",
     "execution-compute",
     "genie-agents",
+    "genie-agents-geospatial",
+    "genie-migrate",
     "iceberg",
     "lakeflow-connect",
     "lakeflow-connect-saas",

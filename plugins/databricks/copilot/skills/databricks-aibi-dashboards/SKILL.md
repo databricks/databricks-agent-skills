@@ -4,6 +4,7 @@ description: "Create Databricks AI/BI dashboards. Must use when creating, updati
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
   version: "0.2.3"
+  cli_command_groups: "lakeview"
 parent: databricks-core
 ---
 

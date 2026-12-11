@@ -464,18 +464,25 @@ Your `command:` runs **once per node**, so per-process ranks (`RANK`,
 
 ## Starting a run
 
-**Start from a cookbook recipe when one fits.** The
-[AI Runtime Cookbook](https://github.com/databricks-solutions/ai-runtime-cookbook)
-has runnable recipes, each a `workload.yaml` plus source code, grouped by domain
-(`language-models/`, `computer-vision/`, `recommendation-and-ranking/`,
-`time-series/`, `multimodal/`, `serving/`, and more; Ray recipes live in these
-domain folders with a `ray-` prefix). `getting-started/air-cli/` is the
-minimal first run. Adapting the closest recipe is usually faster and less
-error-prone than writing a workload from scratch:
+Before writing a new training or inference script, find the closest recipe in the
+[AI Runtime Cookbook](https://github.com/databricks-solutions/ai-runtime-cookbook).
+If GitHub isn't reachable or the user asks for a different approach, skip this
+and follow the steps below. Recipes are grouped into domain folders, and Ray
+recipes use a `ray-` prefix. Each is a runnable `workload.yaml` plus source code
+in a folder named `<task>-<model>-<framework>-<hardware>`;
+`getting-started/air-cli/` is the minimal first run. List them all and pick the
+closest match. Adapting a recipe is usually faster and less error-prone than
+starting from scratch: take its setup (such as sharding, precision, process
+group, and launch command), but use the user's value for any setting they
+specified. If no recipe matches the task, start from a similar recipe using the
+same framework (for example FSDP2, DDP, DeepSpeed, or Ray), adapt its setup as
+needed, and write the task-specific parts (such as data processing, model, loss,
+and evaluation) yourself instead of copying the recipe's:
 
 ```bash
 git clone https://github.com/databricks-solutions/ai-runtime-cookbook.git
 git -C ai-runtime-cookbook checkout 38ff2b7a063f61523787c56a143f2a87acc90793
+ls -d ai-runtime-cookbook/*/*/    # all recipe folders
 cd ai-runtime-cookbook/<domain>/<recipe>     # e.g. getting-started/air-cli
 # Review workload.yaml (and the recipe README) for values to configure, then:
 databricks air run --file workload.yaml --dry-run -o json -p <profile>
@@ -508,9 +515,10 @@ databricks air run --file workload.yaml --watch \
    | DeepSpeed | `deepspeed --num_gpus=$LOCAL_WORLD_SIZE train.py` |
    | Composer / MosaicML | `composer train.py` |
 
-   Multi-line commands go under `command: |-`. Access uploaded code via
-   `$CODE_SOURCE_PATH`. **Total GPUs = nodes x accelerators-per-node**; see
-   [Accelerator types](#accelerator-types).
+   Adapt the closest [cookbook recipe](#starting-a-run) for a new training or
+   inference script. Multi-line commands go under `command: |-`. Access uploaded
+   code via `$CODE_SOURCE_PATH`. **Total GPUs = nodes x accelerators-per-node**;
+   see [Accelerator types](#accelerator-types).
 
    AIR runs `command:` with `bash -euo pipefail`: a failing command, unset
    variable, or pipe stage (such as a writer cut off by `head`) stops the run.

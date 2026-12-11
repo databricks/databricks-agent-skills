@@ -24,10 +24,12 @@ const [me, setMe] = useState<{ email?: string } | null>(null);
 useEffect(() => { fetch("/api/whoami").then(r => (r.ok ? r.json() : null)).then(setMe).catch(() => {}); }, []);
 <Badge variant="secondary">{me?.email ?? "Signed in"}</Badge>
 ```
-**Whether queries actually run as that user (OBO) depends on config:** a default `genie()` runs as the
-app's *service principal*. To run on-behalf-of the user, declare `user_api_scopes: [dashboards.genie]`
-in `databricks.yml` (see the parent skill's [genie.md](../../databricks-apps/references/appkit/genie.md)). Only claim OBO in the UI when that's
-wired — otherwise disclose service-principal execution (see #5).
+**Queries run as that user (OBO).** `genie()` runs every route on behalf of the signed-in user and rejects
+requests without a user token (in local development, `NODE_ENV=development`, such a request can run as your local
+credentials instead), so the app needs the `genie` user API scope (see the parent
+skill's [genie.md](../../databricks-apps/references/appkit/genie.md)). When the workspace admin restricts the
+allowed app user API scopes, `genie` must be on that list; an allowed `dashboards.genie` entry does not cover it,
+and deploy fails with `PERMISSION_DENIED` ("The scope genie is not allowed in this workspace").
 
 Register the plugin with `genie()` (no args); it reads `DATABRICKS_GENIE_SPACE_ID` from the env, per the
 parent skill's [genie.md](../../databricks-apps/references/appkit/genie.md). (Multi-space config: `npx @databricks/appkit docs ./docs/plugins/genie.md`.)
@@ -69,8 +71,8 @@ Persistent, low-key, near the chat — AI-generated, may be wrong, verify agains
 ```
 
 ## 5. Governance + empty/ambiguous states
-- **Match the disclosure to the real execution identity (per #1):** if `user_api_scopes: [dashboards.genie]` is wired, state that access is governed by the user's own permissions (OBO); if not, disclose that queries run as the app's service principal. Never render an OBO claim the config doesn't back.
+- **State the execution identity (per #1):** in the deployed app, answers come from data the signed-in user's own permissions allow.
 - If results are empty/ambiguous, say so with `Empty` — never render a blank table or imply a wrong answer.
 
 **Required checklist (all five):** identity shown · generated SQL inspectable · streaming/status surfaced ·
-per-answer disclaimer · execution identity disclosed truthfully (OBO only when `user_api_scopes` is wired, else service principal) + empty/error states. A Genie page missing any of these is incomplete.
+per-answer disclaimer · execution identity stated (the signed-in user's permissions) + empty/error states. A Genie page missing any of these is incomplete.

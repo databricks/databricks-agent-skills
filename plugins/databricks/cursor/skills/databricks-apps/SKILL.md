@@ -4,6 +4,8 @@ description: "Build apps on Databricks Apps platform. Use when asked to create d
 compatibility: Requires databricks CLI (>= v0.294.0)
 metadata:
   version: "0.1.6"
+  cli_command_groups: "apps"
+  project_files: "app.yaml, app.yml, */app.yaml, */app.yml"
 parent: databricks-core
 ---
 
@@ -42,9 +44,9 @@ Build apps that deploy to Databricks Apps platform.
 | Adding API endpoints | [Custom Endpoints Guide](references/appkit/custom-endpoints.md) |
 | Using Lakebase (OLTP database) | [Lakebase Guide](references/appkit/lakebase.md) |
 | Adding Genie chat / Genie-powered apps | [Genie Guide](references/appkit/genie.md) — follow the Genie agent workflow below |
-| Using Model Serving (ML inference) | [Model Serving Guide](references/appkit/model-serving.md) |
+| Calling a foundation model by Unity Catalog name (model services), or a custom model endpoint | [Model Serving Guide](references/appkit/model-serving.md) |
 | Generating or editing images (text-to-image, image-to-image) | [Image Generation Guide](references/appkit/image-generation.md) |
-| Hosting an AI agent (tool-using chatbot, **beta**) | [Agents Guide](references/appkit/agents.md) — import from `@databricks/appkit/beta` |
+| Hosting an AI agent, or chat and streaming model calls (**beta**) | [Agents Guide](references/appkit/agents.md) — import from `@databricks/appkit/beta` |
 | Typed data contracts (proto-first design) | [Proto-First Guide](references/appkit/proto-first.md) and [Plugin Contracts](references/appkit/proto-contracts.md) |
 | Managing files in UC Volumes | [Files Guide](references/appkit/files.md) |
 | Triggering / monitoring Lakeflow Jobs from the app | [Jobs Guide](references/appkit/jobs.md) |
@@ -73,7 +75,7 @@ Build apps that deploy to Databricks Apps platform.
 ## Project Structure (after `databricks apps init --features lakebase`)
 - `server/server.ts` — backend with Lakebase pool + Express routes
 - `client/src/App.tsx` — React frontend
-- `app.yaml` — manifest with `database` resource declaration
+- `app.yaml` — runtime config: the start command and `env` entries (`LAKEBASE_ENDPOINT` with `valueFrom: postgres` receives the Lakebase endpoint path; `postgres` is the app resource declared in `databricks.yml`, and the platform injects the `PG*` connection variables for it)
 - `package.json` — includes `@databricks/lakebase` dependency
 - Note: **No `config/queries/`** — Lakebase apps use `appkit.lakebase.query()` in Express routes, not SQL files
 
@@ -138,10 +140,10 @@ After completing the decision gate above, use this routing table:
 - **Read lakehouse data at low latency (lookups, search, catalogs)**: Use Lakebase synced tables — see [Lakebase Guide](references/appkit/lakebase.md)
 - **Read/write persistent data (users, orders, CRUD state)**: Use Lakebase via Express routes in `onPluginsReady` — see [Lakebase Guide](references/appkit/lakebase.md)
 - **Natural language query interface over tables (Genie)**: Use `genie()` plugin — see [Genie Guide](references/appkit/genie.md)
-- **Call ML model endpoint**: Use `serving()` plugin — see [Model Serving Guide](references/appkit/model-serving.md)
-- **Call a foundation model / UC model service (`system.ai.*`)**: Declare a `uc_securable` (`MODEL_SERVICE`) resource and call the service name on `/ai-gateway/mlflow/v1` — see [Unity Catalog model services](references/appkit/model-serving.md#unity-catalog-model-services) and the `databricks-unity-gateway` skill (not `serving()`, which takes serving-endpoint names)
+- **Call a foundation model / UC model service (`system.ai.*`)**: Declare a `uc_securable` (`MODEL_SERVICE`) resource and call the service name on `/ai-gateway/mlflow/v1` — see [Unity Catalog model services](references/appkit/model-serving.md#unity-catalog-model-services) and the `databricks-unity-gateway` skill
 - **Generate or edit images from a prompt**: streaming Express route (or an `agents` tool for chat UIs) + native `fetch` to an image-capable Foundation Model — see [Image Generation Guide](references/appkit/image-generation.md)
-- **AI agent that *calls tools* (SQL, files, Genie, MCP), delegates to sub-agents, or streams a multi-turn chat with human-in-the-loop approval**: Use the `agents()` plugin (import from `@databricks/appkit/beta`, **beta**) — see [Agents Guide](references/appkit/agents.md)
+- **Call a custom model endpoint that returns one JSON response (`pyfunc`, `sklearn`: predictions, classification, embeddings)**: custom Express route in `onPluginsReady` that posts to `/serving-endpoints/<name>/invocations` — see [Custom model endpoints](references/appkit/model-serving.md#custom-model-endpoints)
+- **Chat or streaming model calls on a streaming custom or external-model endpoint, or an AI agent that *calls tools* (SQL, files, Genie, MCP), delegates to sub-agents, or streams a multi-turn chat with human-in-the-loop approval**: Use the `agents()` plugin (import from `@databricks/appkit/beta`, **beta**) — see [Agents Guide](references/appkit/agents.md)
 - **Trigger or monitor a Lakeflow Job from the app**: Use the `jobs()` plugin — see [Jobs Guide](references/appkit/jobs.md)
 - **⚠️ NEVER add custom endpoints to run SELECT queries against the warehouse** — always use SQL files in `config/queries/`
 - **⚠️ NEVER use `useAnalyticsQuery` for Lakebase data** — it queries the SQL warehouse only

@@ -118,8 +118,6 @@ Pick the path by UI:
 | Button or form: one prompt, one image | **[5a. Streaming route](#5a-streaming-route-default)** (default) |
 | Chat with conversational edits ("now make it stormy") | **[5b. Agent tool](#5b-agent-tool-chat-uis)** on the `agents` plugin |
 
-Don't use the deprecated `serving()` plugin. It targets chat/streaming, not image output.
-
 **Why stream: the Apps proxy limits.** Measured on E2 Dogfood with an app that sleeps before responding:
 
 | | Plain JSON response | Streamed response (headers first, heartbeat every 10s) |

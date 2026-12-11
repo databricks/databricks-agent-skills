@@ -4,6 +4,7 @@ description: "Make direct code and configuration changes to migrate Databricks w
 compatibility: Requires databricks CLI (>= v0.292.0)
 metadata:
   version: "0.1.1"
+  cli_command_groups: "account network-connectivity"
 parent: databricks-core
 ---
 

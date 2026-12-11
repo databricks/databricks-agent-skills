@@ -1,0 +1,7 @@
+interface:
+  display_name: "Databricks Genie Migrate"
+  short_description: "Bulk code conversion with feedback through skills"
+  icon_small: "./assets/databricks.svg"
+  icon_large: "./assets/databricks.png"
+  brand_color: "#FF3621"
+  default_prompt: "Use $databricks-genie-migrate to convert my files and iterate using my feedback and selected conversion skills."

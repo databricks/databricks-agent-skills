@@ -1,11 +1,11 @@
-Auto CDC in Spark Declarative Pipelines processes change data capture (CDC) events from streaming sources or snapshots.
+Auto CDC in Spark Declarative Pipelines processes change data capture (CDC) events from streaming sources.
 
 **API Reference:**
 
 **dp.create_auto_cdc_flow() / dlt.create_auto_cdc_flow()**
 Applies CDC operations (inserts, updates, deletes) from a streaming source to a target table. Supports SCD Type 1 (latest) and Type 2 (history). Does NOT return a value - call at top level without assignment.
 
-`apply_changes()` and `apply_changes_from_snapshot()` are the older, deprecated names for these functions. Write every new flow with `create_auto_cdc_*`, including in files that `import dlt` or already call `apply_changes()` (use `dlt.create_auto_cdc_flow()` there). Leave existing calls unchanged unless asked.
+`apply_changes()` is the older, deprecated name for this function. Write every new flow with `create_auto_cdc_*`, including in files that `import dlt` or already call `apply_changes()` (use `dlt.create_auto_cdc_flow()` there). Leave existing calls unchanged unless asked.
 
 ```python
 dp.create_auto_cdc_flow(
@@ -41,49 +41,19 @@ Parameters:
 - `apply_as_truncates` (str or Column): Expression identifying truncate operations. Use `expr("op = 'TRUNCATE'")` (Column) or `"op = 'TRUNCATE'"` (string).
 - `column_list` (list): Columns to include (mutually exclusive with `except_column_list`)
 - `except_column_list` (list): Columns to exclude
-- `stored_as_scd_type` (int or str): `1` for latest values (default), `2` for full history with `__START_AT`/`__END_AT` columns, or `"bitemporal"` for two-axis history — see Pattern 8
+- `stored_as_scd_type` (int or str): `1` for latest values (default), `2` for full history with `__START_AT`/`__END_AT` columns, or `"bitemporal"` for two-axis history — see Pattern 6
 - `system_sequence_by` (str): System-time sequencing column. **Required when `stored_as_scd_type="bitemporal"`**; ignored for SCD Type 1/2
 - `track_history_column_list` (list): For SCD Type 2, columns to track history for (others use Type 1)
 - `track_history_except_column_list` (list): For SCD Type 2, columns to exclude from history tracking
-- `columns_to_update` (str | Column): Name of a source column (type `ARRAY<STRING>`) that lists, per change record, exactly which columns to write — for partial updates where events carry only the columns that changed. Listed columns are written from the source (including explicit NULLs); unlisted columns keep their existing target value. Mutually exclusive with `ignore_null_updates*`. Not supported with `stored_as_scd_type="bitemporal"`. See Pattern 9.
+- `columns_to_update` (str | Column): Name of a source column (type `ARRAY<STRING>`) that lists, per change record, exactly which columns to write — for partial updates where events carry only the columns that changed. Listed columns are written from the source (including explicit NULLs); unlisted columns keep their existing target value. Mutually exclusive with `ignore_null_updates*`. Not supported with `stored_as_scd_type="bitemporal"`. See Pattern 7.
 - `ignore_null_updates_column_list` (list): Subset of columns for which NULLs are ignored (keep the existing value); all other columns apply NULLs. SQL: `IGNORE NULL UPDATES ON (...)`.
 - `ignore_null_updates_except_column_list` (list): Inverse of the above — every column except these ignores NULLs. SQL: `IGNORE NULL UPDATES ON * EXCEPT (...)`.
 - `name` (str): Flow name (for multiple flows to same target)
 - `once` (bool): Process once and stop (default: False)
 
-**dp.create_auto_cdc_from_snapshot_flow() / dlt.create_auto_cdc_from_snapshot_flow()**
-Applies CDC from full snapshots by comparing to previous state. Automatically infers inserts, updates, deletes.
-
-```python
-dp.create_auto_cdc_from_snapshot_flow(
-  target="<target-table>",
-  source=<source-table-name-or-callable>,
-  keys=["key1", "key2"],
-  stored_as_scd_type=1,
-  track_history_column_list=None,
-  track_history_except_column_list=None
-)
-```
-
-Parameters:
-
-- `target` (str): Target table name (must exist). **Required.**
-- `source` (str or callable): **Required.** Can be one of:
-  - **String**: Source table name containing the full snapshot (most common)
-  - **Callable**: Function for processing historical snapshots with type `SnapshotAndVersionFunction = Callable[[SnapshotVersion], SnapshotAndVersion]`
-    - `SnapshotVersion = Union[int, str, float, bytes, datetime.datetime, datetime.date, decimal.Decimal]`
-    - `SnapshotAndVersion = Optional[Tuple[DataFrame, SnapshotVersion]]`
-    - Function receives the latest processed snapshot version (or None for first run)
-    - Must return `None` when no more snapshots to process
-    - Must return tuple of `(DataFrame, SnapshotVersion)` for next snapshot to process
-    - Snapshot version is used to track progress and must be comparable/orderable
-- `keys` (list): Primary key columns. **Required.**
-- `stored_as_scd_type` (int): `1` for latest (default), `2` for history
-- `track_history_column_list` (list): Columns to track history for (SCD Type 2)
-- `track_history_except_column_list` (list): Columns to exclude from history tracking
+When each input is a complete copy of the table, not a feed of changes (a timestamp column doesn't decide it), use `create_auto_cdc_from_snapshot_flow`: read `auto-cdc-from-snapshot-python.md`.
 
 **Use create_auto_cdc_flow when:** Processing streaming CDC events from transaction logs, Kafka, Delta change feeds
-**Use create_auto_cdc_from_snapshot_flow when:** Processing periodic full snapshots (daily dumps, batch extracts)
 
 **Common Patterns:**
 
@@ -161,44 +131,7 @@ dp.create_auto_cdc_flow(
 # Target will include __START_AT and __END_AT columns
 ```
 
-**Pattern 5: Snapshot-based CDC (Simple - table source)**
-
-```python
-dp.create_streaming_table(name="products")
-
-@dp.materialized_view(name="product_snapshot")
-def product_snapshot():
-    return spark.read.table("source.daily_product_dump")
-
-dp.create_auto_cdc_from_snapshot_flow(
-    target="products",
-    source="product_snapshot",  # String table name - most common
-    keys=["product_id"],
-    stored_as_scd_type=1
-)
-```
-
-**Pattern 6: Snapshot-based CDC (Advanced - callable for historical snapshots)**
-
-```python
-dp.create_streaming_table(name="products")
-
-# Define a callable to process historical snapshots sequentially
-def next_snapshot_and_version(latest_snapshot_version: Optional[int]) -> Optional[Tuple[DataFrame, int]]:
-    if latest_snapshot_version is None:
-        return (spark.read.load("products.csv"), 1)
-    else:
-        return None
-
-dp.create_auto_cdc_from_snapshot_flow(
-    target="products",
-    source=next_snapshot_and_version,  # Callable function for historical processing
-    keys=["product_id"],
-    stored_as_scd_type=1
-)
-```
-
-**Pattern 7: Selective column tracking**
+**Pattern 5: Selective column tracking**
 
 ```python
 dp.create_streaming_table(name="accounts")
@@ -214,7 +147,7 @@ dp.create_auto_cdc_flow(
 )
 ```
 
-**Pattern 8: Bitemporal CDC (two time axes)**
+**Pattern 6: Bitemporal CDC (two time axes)**
 
 ```python
 # Tracks BOTH business time (when the fact was true) and
@@ -236,7 +169,7 @@ dp.create_auto_cdc_flow(
 
 See [bitemporal](bitemporal.md) for a worked correction, where the system time comes from, and corrections and deletes (SQL names: `SYSTEM SEQUENCE BY` = `system_sequence_by`).
 
-**Pattern 9: Partial updates (only update the changed columns; apply explicit NULLs)**
+**Pattern 7: Partial updates (only update the changed columns; apply explicit NULLs)**
 
 ```python
 # When change events carry only the columns that changed (the rest arrive NULL),

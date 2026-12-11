@@ -4,6 +4,7 @@ description: "Unity Catalog governance, access control, and observability. Use t
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
   version: "0.4.2"
+  cli_command_groups: "catalogs, schemas, tables, volumes, grants, fs, external-locations, storage-credentials, system-schemas, external-lineage, connections"
 parent: databricks-core
 ---
 

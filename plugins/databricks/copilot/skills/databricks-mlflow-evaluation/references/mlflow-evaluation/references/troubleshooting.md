@@ -30,7 +30,7 @@ proof.
 | Missing inputs/schema error | Use nested `inputs` and optional `expectations`; preserve multi-key/nested values. See [dataset preparation](dataset-preparation.md). |
 | Unexpected predictor keyword / missing argument | MLflow invokes `predict_fn(**inputs)`. Match wrapper keyword names and bind project configuration separately. |
 | Existing-output task invokes predictor | Omit `predict_fn`, retain stored `inputs`/`outputs`, and reuse the selected dataset unchanged. |
-| UC dataset unsupported fields / Spark error | Inspect backend/version support for constructor, tags, `experiment_ids`, search, and Spark requirements; use the [UC requirements](dataset-preparation.md#databricks-unity-catalog-considerations). |
+| UC dataset unsupported fields / Spark error | Inspect backend/version support for constructor, tags, `experiment_ids`, search, and Spark requirements; use the [UC requirements](dataset-preparation.md#databricks-unity-catalog-compatibility). |
 | UC table missing | Check the intended fully qualified name, catalog/schema existence, and permissions. Do not default to an arbitrary accessible schema. |
 | Dataset creation appeared to succeed | Read it back from the intended backend; verify identity, count, records, and supported experiment association. |
 | Missing/empty agent response | Inspect predictor/tool errors, auth, timeouts, and retrieval results. Do not launch the full rerun until fixed. Preserve empty precomputed outputs as observed data. |

@@ -4,6 +4,7 @@ description: "Databricks AI Search (formerly Vector Search) endpoints and indexe
 compatibility: Requires databricks-ai-search >= 0.79 (Python); >= 0.80 for start_endpoint/stop_endpoint; 0.82+ for the databricks-ai-search CLI
 metadata:
   version: "0.2.0"
+  cli_command_groups: "vector-search-endpoints, vector-search-indexes"
 parent: databricks-core
 ---
 

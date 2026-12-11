@@ -4,6 +4,7 @@ description: Develop and deploy Lakeflow Jobs on Databricks via DABs, Python SDK
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
   version: "0.3.0"
+  cli_command_groups: "jobs"
 parent: databricks-core
 ---
 

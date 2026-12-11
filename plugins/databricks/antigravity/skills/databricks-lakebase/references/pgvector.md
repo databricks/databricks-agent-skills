@@ -145,5 +145,5 @@ For higher recall without tuning, use HNSW instead: `USING hnsw (embedding vecto
 
 ## Cross-references
 
-- For generating embeddings, see the `databricks-apps` skill's [model-serving.md](../../databricks-apps/references/appkit/model-serving.md) → Embeddings Pattern
+- For generating embeddings, see the `databricks-model-serving` skill (embedding endpoints and how to discover their request shape)
 - For Lakebase connection patterns, see [connectivity.md](connectivity.md)

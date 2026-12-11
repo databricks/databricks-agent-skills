@@ -42,11 +42,11 @@ Design advice that doesn't name a real component is incomplete. Always end at a 
 ## AI / Genie surfaces (the "AI" half)
 **Gate:** this section applies **only** if the app has a Genie / chat / natural-language / "ask your data" surface. For a pure dashboard / KPI / report app with no conversational input, **skip this section and `references/genie-ai-trust.md` entirely.** When it does apply, implement ALL five (code in `references/genie-ai-trust.md`):
 A Genie/chat/NL answer is only trustworthy if the user can see how it was produced and who it ran as. "Use `GenieChat` + a spinner" is NOT enough — for ANY Genie/chat surface, ship all five (copy the exact snippets from the reference):
-1. **Identity** — a `/api/whoami` route (real `x-forwarded-email`/`x-forwarded-user` headers) + the signed-in user in a `Badge`. Claim OBO **only if `user_api_scopes: [dashboards.genie]` is wired**; otherwise disclose the query runs as the app's service principal.
+1. **Identity** — a `/api/whoami` route (real `x-forwarded-email`/`x-forwarded-user` headers) + the signed-in user in a `Badge`. When the app uses `genie()`: in the deployed app it runs every query as the signed-in user (OBO), so the app needs the `genie` user API scope (`user_api_scopes: [genie]`). A workspace that restricts its allowed app user API scopes must list `genie` itself: an allowed `dashboards.genie` entry does not cover it, and deploy fails with `PERMISSION_DENIED`.
 2. **Generated SQL** — render `attachments[].query` in an inspectable "Generated SQL" `Card`; never hide how the answer was computed.
 3. **Streaming/status** — reflect `useGenieChat().status` (`streaming`/`error`), never a frozen spinner.
 4. **Disclaimer** — a persistent "AI-generated — verify" note per answer.
-5. **Governance + states** — `genie()` space config + a truthful execution-identity note (OBO when user-scoped, else service principal) + empty/error/ambiguous handling (`Empty`, `Alert`).
+5. **Governance + states** — `genie()` space config + an execution-identity note (in the deployed app, Genie answers reflect the signed-in user's own permissions) + empty/error/ambiguous handling (`Empty`, `Alert`).
 
 ## Output formats
 
@@ -69,6 +69,6 @@ findings by impact, each with the concrete fix (which component/token/state to c
 ## Anti-patterns
 - Producing a design memo with no component plan.
 - "Use semantic color" without naming the token/palette.
-- Naming a component AppKit doesn't export (e.g. a prebuilt `KpiCard`) — compose composites from published primitives instead.
+- Naming a component AppKit doesn't export — compose composites from published primitives instead.
 - Adding interaction, pages, or density the task doesn't need (over-engineering a mock-first app).
 - Forgetting loading/empty/error states, or KPIs with no freshness/source.

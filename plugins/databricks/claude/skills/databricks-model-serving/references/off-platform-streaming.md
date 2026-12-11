@@ -1,6 +1,6 @@
 # Off-Platform Streaming with AI SDK v6
 
-These patterns are for apps deployed **outside** Databricks Apps (e.g., Vercel, AWS, standalone Node.js servers) using direct AI SDK v6 integration with Databricks legacy AI Gateway on model serving endpoints. For AppKit-based apps, use the **`databricks-apps`** skill's built-in serving plugin instead.
+These patterns are for apps deployed **outside** Databricks Apps (e.g., Vercel, AWS, standalone Node.js servers) using direct AI SDK v6 integration with Databricks legacy AI Gateway on model serving endpoints. For AppKit-based apps, use the **`databricks-apps`** skill's `agents()` plugin instead.
 
 ## AI SDK v6 Streaming Pattern
 

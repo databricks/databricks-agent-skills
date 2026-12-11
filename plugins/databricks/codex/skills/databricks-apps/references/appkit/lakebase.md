@@ -127,7 +127,7 @@ my-app/
 ├── client/
 │   └── src/
 │       └── App.tsx     # React frontend
-├── app.yaml            # Manifest with database resource declaration
+├── app.yaml            # Runtime config and env entries
 └── package.json        # Includes @databricks/lakebase dependency
 ```
 

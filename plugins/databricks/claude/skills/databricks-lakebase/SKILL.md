@@ -4,6 +4,7 @@ description: "Databricks Lakebase Postgres: projects, scaling, connectivity, Lak
 compatibility: Requires databricks CLI (>= v0.294.0)
 metadata:
   version: "0.2.0"
+  cli_command_groups: "postgres, database, psql"
 parent: databricks-core
 ---
 

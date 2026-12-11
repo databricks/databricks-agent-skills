@@ -4,6 +4,7 @@ description: "Execute code and manage compute on Databricks: run Python/Scala/SQ
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
   version: "0.1.0"
+  cli_command_groups: "clusters, warehouses"
 parent: databricks-core
 ---
 

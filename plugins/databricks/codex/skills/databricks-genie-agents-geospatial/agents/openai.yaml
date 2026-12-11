@@ -1,0 +1,7 @@
+interface:
+  display_name: "Databricks Genie Agents Geospatial"
+  short_description: "Geospatial add-on for building Databricks Genie Agents (Genie Spaces) over spatial data: tables with GEOMETRY / WKT / WKB / lat-lon / H3 columns, admin boundaries, POIs, buildings, roads, raster gr..."
+  icon_small: "./assets/databricks.svg"
+  icon_large: "./assets/databricks.png"
+  brand_color: "#FF3621"
+  default_prompt: "Use $databricks-genie-agents-geospatial for geospatial add-on for building databricks genie agents (genie spaces) over spatial data: tables with geometry / wkt / wkb / lat-lon / h3 columns, admin boundaries, pois, buildings, roads, raster gr."
