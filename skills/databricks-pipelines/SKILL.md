@@ -142,7 +142,10 @@ Pipelines publish to the default catalog/schema in their settings.
 
 ## CLI workflows
 
+- [HTML/SVG Snapshot](references/pipeline-visualization-html-artifact.md)
 - [Migration Guide: DLT → SDP](references/dlt-migration.md)
+- [Pipeline Visualization](references/pipeline-visualization.md)
 - [Project Initialization with DAB](references/project-initialization.md)
 - [Querying SCD Type 2 Tables](references/scd-2-querying.md)
 - [Rapid Iteration with CLI (no DAB)](references/rapid-iteration.md)
+- [pipeline-graph-renderer](references/pipeline-graph-renderer.py)

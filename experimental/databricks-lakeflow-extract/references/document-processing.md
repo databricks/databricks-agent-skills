@@ -22,6 +22,8 @@ Reuse existing source access. Do not add Auto Loader, a connector, or a bronze
 table for files that are already in a volume. For table input, confirm the
 fully qualified name, content column, and stable row identity. Distinguish
 reference material from the documents the user wants processed.
+If compatible parsed input already exists, offer to reuse it for an
+extraction-only trial. Keep those results separate from end-to-end validation.
 
 When the chain includes Document Parsing, check the inputs against the current
 supported formats and limits in the `ai_parse_document` section of the
@@ -113,8 +115,9 @@ described in [Evaluate quality](evaluate-quality.md): configure it with the
 user, who supplies labels and runs it. Carry over the workflow's inputs,
 confirmed schema, sample locations, and outstanding quality questions. Refer
 to the maintained `databricks-ai-functions` guidance for extraction
-configuration. For visual debugging and iterative improvements, open the
-workflow in Document Intelligence and continue with Genie Code only when the
+configuration. For visual review, offer the
+[workflow page](deploy-and-open.md#workflow-page-link-optional) only when the
 optional Lakeflow Extract preview is verified enabled and the workflow is
-published (see [Feature previews](feature_previews.md)); otherwise keep the
-handoff to the local and workspace files, Job, runs, and output tables.
+published (see [Feature previews](feature_previews.md)). Identify any known
+affected documents, fields, and mismatches. When that gate does not pass, keep
+the handoff to local and workspace files, Job, runs, and output tables.
