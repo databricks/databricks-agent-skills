@@ -129,21 +129,45 @@ and actual table names in the workflow files and deploy their updates.
 Distinguish functional results from extraction quality in the handoff. For
 quality measurement, point the user to the ground-truth evaluation notebook in
 [Evaluate quality](evaluate-quality.md) and help configure it; the user supplies
-labels, runs the notebook, and approves any judge costs. For visual debugging
-and iterative improvements, direct the user to the workflow page and Genie
-Code only when the optional Lakeflow Extract preview is verified enabled (see
-[Feature previews](feature_previews.md)), the workflow files are published, and
-the workflow folder's workspace object ID is recorded and verified. The
-workflow page route uses that folder object ID — the same identifier
-[Workflow folder](workflow-folder.md) defines — while the folder, bundle, and
-Job records keep their own IDs. If the preview is disabled or could not be
-verified, skip only the Document Intelligence workflow-page and Genie Code
-handoff. Still provide clickable links to verified, existing Jobs, runs, output
-tables in Catalog Explorer, and the workspace folder. For local-only authoring,
-return local file paths instead; never invent links to resources that do not
-exist. Include the current schema, input and output locations, test evidence,
-and outstanding quality questions. Refer to the maintained
-`databricks-ai-functions` guidance for extraction configuration.
+labels, runs the notebook, and approves any judge costs. Include the current
+schema, input and output locations, test evidence, and outstanding quality
+questions. Refer to the maintained `databricks-ai-functions` guidance for
+extraction configuration.
+
+## Workflow-page link (optional)
+
+Only when the optional `lakeflow_extract` preview is verified enabled (see
+[Feature previews](feature_previews.md)) and the workflow is published, offer
+its page for visual review and the Genie Code handoff. Identify any affected
+documents, fields, and mismatches rather than promising a particular UI
+capability.
+
+Use the selected profile's workspace origin. Read `workspace_id` from the
+current metastore assignment on that same profile:
+
+```bash
+databricks api get /api/2.1/unity-catalog/current-metastore-assignment --profile <profile> --output json
+```
+
+Combine it with the `object_id` returned by `workspace get-status` above for
+the published workflow **folder**:
+
+```text
+<workspace-origin>/ingestion/document-intelligence/workflows/<folder-object-id>?o=<workspace-id>
+```
+
+For example, `<workspace-origin>` is `https://company-workspace.cloud.databricks.com`,
+without a path or query. Use the folder ID, not the ID of `udp_workflow.yaml`,
+the bundle, or the Job. Obtain it with the read-only `workspace get-status`
+command above; providing the link does not require opening a browser.
+
+If the preview is disabled or cannot be verified, omit this handoff without
+mentioning the UI unless the user asks about availability. If the workspace
+ID or published folder ID cannot be verified, omit the workflow-page link
+rather than guessing it. These conditions do not prevent the core
+workflow or the standard resource links: provide links to relevant, verified
+Jobs, runs, output tables in Catalog Explorer, the workspace folder, and any
+published evaluation notebook. For local-only authoring, return local paths.
 
 ## Production promotion
 

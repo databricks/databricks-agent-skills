@@ -28,6 +28,10 @@ Help the user build them:
 - Leave out label rows for fields nobody labeled. Use `expected = NULL` only
   when the field must be empty.
 
+When preparing scoring tables, check a few document/field pairs against the
+labels and raw extraction output for projection, join, or formatting errors
+before reporting metrics. Preserve genuine extraction mismatches.
+
 Do not invent labels. Synthetic or unreviewed labels produce numbers that look
 like accuracy but are not.
 

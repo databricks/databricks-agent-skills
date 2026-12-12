@@ -40,6 +40,8 @@ the next step. Group related missing details briefly and accept partial answers.
 Inspect authorized sources and samples before asking the user to define a full
 extraction schema. Present proposed fields, tasks, and unresolved business rules
 together for review; retain confirmed choices and existing authorization.
+Report the last verified resource and run state. If evidence is stale or
+progress is unknown, say so rather than inferring that nothing was created.
 
 Ask directly for paths, table or column names, and other text values. Use
 multiple-choice questions only for meaningful decisions with distinct outcomes.
@@ -102,18 +104,22 @@ dumps, credential files, or authentication output containing token values.
 6. **Verify and hand off.** Verify the published files and deployed Job's
    settings. When a test run is authorized, state how much input it will process,
    inspect task outputs and errors, and record the result. Always provide
-   clickable links to verified, existing Jobs, runs, output tables in Catalog
-   Explorer, and the workspace folder, regardless of `lakeflow_extract`. For
+   clickable links in the final handoff to relevant, verified resources:
+   Jobs, runs, output tables in Catalog Explorer, the workspace folder, and
+   any published evaluation notebook, regardless of `lakeflow_extract`. For
    local-only authoring, return local file paths instead; never invent links to
-   resources that do not exist. Report extraction quality separately from
-   functional results. Offer the ground-truth evaluation notebook for quality
-   measurement. Gate only the Document Intelligence workflow-page link and
-   Genie Code handoff on the optional Lakeflow Extract preview being verified
-   enabled and the workflow being published.
+   resources that do not exist. State what remains untested and report
+   extraction quality separately from functional results. Offer the
+   ground-truth evaluation notebook for quality measurement. Gate only the
+   workflow-page link and Genie Code handoff on the optional Lakeflow Extract
+   preview being verified enabled and the workflow being published; use the
+   [documented link recipe](references/deploy-and-open.md#workflow-page-link-optional).
 
-Honor authorization already given. Obtain missing design decisions before
-implementing them, and get approval for production deployment, scheduling, or
-replacing existing data or resources.
+Honor authorization already given. If execution is not already explicitly
+authorized, confirm the input scope and billable operations before starting.
+Approval of design recommendations alone does not authorize a run. Obtain
+missing design decisions before implementing them, and get approval for
+production deployment, scheduling, or replacing existing data or resources.
 
 ## Scope
 
