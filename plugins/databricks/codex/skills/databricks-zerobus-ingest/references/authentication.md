@@ -57,7 +57,7 @@ GRANT MODIFY, SELECT ON TABLE <catalog.schema.table> TO `<application-id>`;
 ```
 **`ALL PRIVILEGES` is not sufficient for Zerobus.** Even if the service principal already has `ALL PRIVILEGES`, grant these four explicitly: `USE CATALOG`, `USE SCHEMA`, `MODIFY`, and `SELECT`.
 
-Grant `MODIFY` and `SELECT` **directly on the table**. Inherited schema-level grants may not satisfy the table-scoped OAuth token Zerobus uses (`authorization_details`), which shows up as **error 4024**.
+Grant `MODIFY` and `SELECT` **directly on the table**. Inherited schema-level grants may not satisfy the table-scoped OAuth token Zerobus uses (`authorization_details`), which shows up as `PERMISSION_DENIED` (HTTP 403).
 
 **Verify:** `SHOW GRANTS ON TABLE <catalog.schema.table>`. **Expected:** the application ID has `MODIFY` and `SELECT` listed explicitly, not only `ALL PRIVILEGES`.
 
@@ -156,8 +156,8 @@ Other SDKs: use OAuth with a service principal.
 |---------|-------|-----|
 | `401 Unauthorized`, or stream creation fails with an auth error | Wrong client ID or secret, or the secret was revoked | Check the env vars; create a new secret if needed |
 | REST calls start failing after about an hour | The REST OAuth token expired (1-hour lifetime) | Fetch a new token before expiry ([rest.md](rest.md)) |
-| **Error 4024** / `authorization_details` | Missing table-level grants | Grant `MODIFY`, `SELECT` directly on the table (Step 4) |
-| Permission or 4024 errors, and the service principal has `ALL PRIVILEGES` | `ALL PRIVILEGES` doesn't satisfy Zerobus | Grant `USE CATALOG`, `USE SCHEMA`, `MODIFY`, and `SELECT` explicitly (Step 4) |
+| `PERMISSION_DENIED: Authorization token is missing <privilege> privilege` (HTTP 403) | Missing grants | Grant the privilege named in the message: `USE CATALOG` on the catalog, `USE SCHEMA` on the schema, or `MODIFY` and `SELECT` directly on the table (Step 4) |
+| Permission errors, and the service principal has `ALL PRIVILEGES` | `ALL PRIVILEGES` doesn't satisfy Zerobus | Grant `USE CATALOG`, `USE SCHEMA`, `MODIFY`, and `SELECT` explicitly (Step 4) |
 | Permission errors despite correct grants | The **Workspace access** entitlement is missing | Enable it on the service principal's Configurations tab |
 | Auth fails against the endpoint | The endpoint's workspace ID or region doesn't match the workspace URL | Recheck Step 1 |
 | Federation: token exchange fails | Identity not synced (account-level) or no federation policy (workload) | Fix the prerequisite; confirm the SDK version supports federation |

@@ -424,10 +424,15 @@ w.jobs.update(
 
 ### Pause via CLI
 
+Copy the job's current cron and time zone (`databricks jobs get 12345`) into the update, so the pause keeps the schedule.
+
 ```bash
-databricks jobs update 12345 --json '{
+databricks jobs update --json '{
+  "job_id": 12345,
   "new_settings": {
     "schedule": {
+      "quartz_cron_expression": "<quartz-cron-expression>",
+      "timezone_id": "<timezone-id>",
       "pause_status": "PAUSED"
     }
   }

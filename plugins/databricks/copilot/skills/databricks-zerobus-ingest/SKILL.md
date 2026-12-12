@@ -3,7 +3,7 @@ name: databricks-zerobus-ingest
 description: "Push records from apps, services, devices, or scripts directly into Unity Catalog Delta tables with Zerobus Ingest: SDKs (Python, TypeScript, Go, Java, Rust, C++, .NET), REST, OTLP, MQTT, Arrow Flight, or Apache Kafka-compatible producer APIs, with no message bus to run. Use to stream events, telemetry, logs, IoT data, CDC, or columnar batches into Databricks in near real time; connect existing collectors and log shippers (OpenTelemetry, Debezium, Vector, Telegraf, Cribl); replace a message bus that only feeds the lakehouse; or debug Zerobus auth, schema, throughput, or delivery issues."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.2.2"
+  version: "0.2.3"
 parent: databricks-core
 ---
 
@@ -142,7 +142,7 @@ Before the user scales up, cover schema evolution, duplicates, throughput, netwo
 
 ## Common issues
 
-Match the symptom in [references/troubleshooting.md](references/troubleshooting.md) (connection, auth and grants, schema, throughput, visibility, duplicates, install / native binaries). Most common: error 4024 = grants not **directly on the table**; REST 401 after about an hour = expired token.
+Match the symptom in [references/troubleshooting.md](references/troubleshooting.md) (connection, auth and grants, schema, throughput, visibility, duplicates, install / native binaries). Most common: `PERMISSION_DENIED: Authorization token is missing <privilege> privilege` = grant that privilege (`USE CATALOG`, `USE SCHEMA`, or `MODIFY` and `SELECT` **directly on the table**); errors 4024 and 4086 = unsupported table kind or default storage (re-granting doesn't help); REST 401 after about an hour = expired token.
 
 ### Debug with system tables
 Zerobus records every commit in `system.lakeflow.zerobus_ingest` (`table_name`, `commit_time`, `committed_records`, `errors`) and every stream in `system.lakeflow.zerobus_stream` (365 days, kept after a table is dropped; needs `USE` and `SELECT` on `system.lakeflow`). When acknowledged records are missing from the table, check there first: an error ending in "Acknowledged records have been written to …" names the durable-fallback file that holds them ([recovery.md](references/recovery.md#advanced-recover-data-from-the-durable-fallback-location)).

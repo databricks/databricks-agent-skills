@@ -522,7 +522,7 @@
         "jobs"
       ],
       "description": "Develop and deploy Lakeflow Jobs on Databricks via DABs, Python SDK, or the CLI.",
-      "digest": "sha256:cbaa1d7c2d39bbc0784c2926f6f9b2889a61da582ebe3b2b29cde7d377242656",
+      "digest": "sha256:dcd38803558295223bebc3e008e8542a5fb24a19d90a2e556ddefc58402fb0ed",
       "file_digests": {
         "SKILL.md": "sha256:65acef3818339a5eb9f836093314078c3ab37c02bed93f17242fde2aa7f8e243",
         "agents/openai.yaml": "sha256:61e879cea71a422e32a5a27b06ea43705db0264cb99e92b62bb8db77f0a5d865",
@@ -532,7 +532,7 @@
         "references/examples.md": "sha256:97dbc80f93bedc4c0b67c18df41692e30cb21646a45b26991f70dcfd9565084b",
         "references/notifications-monitoring.md": "sha256:742b3be99d863d601e3d4a70ccd94abef7fc3aa0f2a6b6c92940c0d8d563065c",
         "references/task-types.md": "sha256:98ee18c813696f1b5d0f35ca086478d321d5780a4cad74905bc8269b0fc63204",
-        "references/triggers-schedules.md": "sha256:6c0b3b9f733e115e1603eb5ede92f5d32bd32f6a9e67366c87deb9c69d44a712"
+        "references/triggers-schedules.md": "sha256:f94edac4fde1723ab37ba3f83361d8c4c496ce7eae6d9b1a35b0bfccb1d326e9"
       },
       "files": [
         "SKILL.md",
@@ -641,9 +641,9 @@
     },
     "databricks-lakeflow-extract": {
       "description": "Create, deploy, and update document-processing workflow folders from existing Unity Catalog volume files or Delta tables using AI Function tasks and a bundled ground-truth evaluation notebook. Source ingestion and connector setup are outside scope.",
-      "digest": "sha256:af550d7c174e8cd13d8ad03fd68d78e0c5daaea0773c50bcf5d3f308f556fde2",
+      "digest": "sha256:dc1d3af94096a493bab823bc3a94fee83ddf906d555bd44f4a5c4a39673ceb49",
       "file_digests": {
-        "SKILL.md": "sha256:0938a8bebe4f73ff58ca44c89b7198e2884545a9dcf475c1decf0c4c52a58a8d",
+        "SKILL.md": "sha256:b26a3c7a04271949ede2c2934254b8d1c5da1f2881100dfb6c70061e4a5048d9",
         "agents/openai.yaml": "sha256:9df902ecf592bdf1d41d47ac1d8744932f89c9cfebf1b4b2419c064c922b3a83",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -653,9 +653,9 @@
         "assets/workflow/databricks.yml": "sha256:3f92f1d8154f9ed533fc6007bd8cd9774642264f4648a79a6f8430519eba2feb",
         "assets/workflow/udp_workflow.schema.json": "sha256:eb8f8c9985225d5514ad00450921871cbd008b45462c9446ca6c76dd463b22a3",
         "assets/workflow/udp_workflow.yaml": "sha256:0c724eeccf0ff50dbcf379a32e9bb324ac20e4129379b4b9bcda2568dd8014b1",
-        "references/deploy-and-open.md": "sha256:fc534f30c02fa19910df20fcd23333ab35d932d84250a8e41f4a8bbd55ef40b9",
-        "references/document-processing.md": "sha256:2ab5628c08141a74204dd0c50d746735ade2884361d403e60ff72d439e80b103",
-        "references/evaluate-quality.md": "sha256:454339efef3647895810619677da13f761b10368fe4b1480b6a4b19e98b30481",
+        "references/deploy-and-open.md": "sha256:94d6a9d7adf9b72cbb23893920776e939ba42d65c77f4ceb20cb27fca704e4fb",
+        "references/document-processing.md": "sha256:f4d2c377130e254f3924c2a8887b8179cb0316bb48043f1bebfa1e1367e36b59",
+        "references/evaluate-quality.md": "sha256:76db29490077c68399182887c561e79d559f6829ec029e56eb764a6033e405ea",
         "references/feature_previews.md": "sha256:f750fa39aeb366a0a9737203608956d085d12f3e64464187ac29b18dfe7c3503",
         "references/sync-edits.md": "sha256:615baff8756c4852437df183ae891e3b0e06546def551034d9b8840dc29d2e7e",
         "references/workflow-folder.md": "sha256:f71225684a47b3eb614165718569ec5fb0a9240c362d3ec4a88fef3c880253fa",
@@ -896,9 +896,9 @@
     },
     "databricks-pipelines": {
       "description": "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, and pipeline settings. Also covers continuous mode, run-as, p...",
-      "digest": "sha256:47b42239bdae5f568573aeeeb7cfa5e6152c9c629bdd88381d3e1011dd3a83a1",
+      "digest": "sha256:a82fd52c0f882572c489b676c6b0e51cf4768f21351f44d4dcc3236057deb3f9",
       "file_digests": {
-        "SKILL.md": "sha256:7084c7a4b1156853a1ad92f8dc84cb7560ed9113f4aed7197f42ca85f49864f1",
+        "SKILL.md": "sha256:02a5ff329d23091d28af1a0361187e954ee3a0590de6ab4f9770acae65081ba1",
         "agents/openai.yaml": "sha256:92845e3f025be5b77b93904fa2b84e1a47636ab92c07e67c29760088b97cdb2a",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -968,7 +968,10 @@
         "references/parameters-sql.md": "sha256:fff7e5c1f72c843abdd447fa5873637793bf64128ce350612be5ddd19da768eb",
         "references/performance-tuning.md": "sha256:a4a3f70dff35f245ae973abf4c64571f7a047249b29e395b201ad6fcd5c12705",
         "references/pipeline-debugging.md": "sha256:e0fa54a6ecd5bafb0435f62d504d736c1ad404a94023cbfa999f6da1cbe536db",
+        "references/pipeline-graph-renderer.py": "sha256:1c49b68b55643417a943d989c6f47c800b6e51412735884fc0f776702fc2fcc9",
         "references/pipeline-settings.md": "sha256:18d50abb2c9c601166fca960d36977710e938039a5eb9b6ad463eaaf788f6f95",
+        "references/pipeline-visualization-html-artifact.md": "sha256:de738e3e199e655b79d4a50718776933158d97fec4fbceedbc4b57ed012a5bc7",
+        "references/pipeline-visualization.md": "sha256:b0b838ba4e81413fa585158c600c53a57d95b249e0ec25c7b2bf387b67c5a6e4",
         "references/project-initialization.md": "sha256:17aaed9378e99010863707a73be9d8e1e6647c37732f20e473cb3fac54111129",
         "references/python-basics.md": "sha256:5fc9ef0a7dfcca7fcb69f030ef1e2ed10176d88b2f7fc5009f2a522dfc7288d9",
         "references/rapid-iteration.md": "sha256:1929c1fcb46112d8e030aca32861b72d6e8a30c9aec3682f2327d71278512896",
@@ -1065,7 +1068,10 @@
         "references/parameters-sql.md",
         "references/performance-tuning.md",
         "references/pipeline-debugging.md",
+        "references/pipeline-graph-renderer.py",
         "references/pipeline-settings.md",
+        "references/pipeline-visualization-html-artifact.md",
+        "references/pipeline-visualization.md",
         "references/project-initialization.md",
         "references/python-basics.md",
         "references/rapid-iteration.md",
@@ -1167,7 +1173,7 @@
         "account network-connectivity"
       ],
       "description": "Make direct code and configuration changes to migrate Databricks workloads from classic compute to serverless. Use for editing notebooks, jobs, pipelines, or Scala JARs (`spark_jar_task`), analyzin...",
-      "digest": "sha256:af1f3595afb070be01ae982423424e522d596426e0609ec4e60810046fc83444",
+      "digest": "sha256:3573a437d9cbc9a5f7e82ac2c95757c79f1c7ea2550fb0d2023b28e91f83e2cb",
       "file_digests": {
         "SKILL.md": "sha256:999b66fd26720ac9e761291df6f43c9eb918423721e34a739c63f5133509095c",
         "agents/openai.yaml": "sha256:593a39dec841d82cf95136c093b7239c53c98e40ec8d4429e79f7b477361cebd",
@@ -1176,7 +1182,7 @@
         "references/analyze-checklist.md": "sha256:e7290869aaef96d40505b98f33de8cf8cc0672aed981f9dc91abdbd8d3b2c9b0",
         "references/code-patterns.md": "sha256:1e6c8c3d1e5f9a1aafd16f7216f608e931bc7ef7f8b8af18958591f40be1c371",
         "references/compatibility-checks.md": "sha256:d2d744488fc850c59c408f453469fde6d41cb17574c4bae9e71bbf315f4fd29c",
-        "references/configuration-guide.md": "sha256:4c664482ab13623ae452f8ad2a39ea37a44cd5b987dc7240804b6d5b5306cbc7",
+        "references/configuration-guide.md": "sha256:25d2312d5f32cce92538477e198299290b25e9a80d38b73785d8efbffe41aff0",
         "references/debugging-errors.md": "sha256:d35ee09adb8cfbfa2c881803bd6253e450d452c167a6fd03addd8803fbc0cf2b",
         "references/failure-reporting.md": "sha256:8fdd0593f77a502d49a0a270a8bf34fa0afcc36faa6ecb630a4494c2555b9375",
         "references/install-in-databricks-genie-code.md": "sha256:1045161768917b4b8bb85d33847f47d52c9a01e8c4fb7d9ca99bbe037037ccda",
@@ -1468,16 +1474,16 @@
     },
     "databricks-zerobus-ingest": {
       "description": "Push records from apps, services, devices, or scripts directly into Unity Catalog Delta tables with Zerobus Ingest: SDKs (Python, TypeScript, Go, Java, Rust, C++, .NET), REST, OTLP, MQTT, Arrow Fli...",
-      "digest": "sha256:f7f5e80e0c8e9556c2e8b33370f8975c47dc31aad91d65e76b174621fc1b8147",
+      "digest": "sha256:89ca46869b5a58814a131811c5fc07bf5546d1768921b14a6d4d43b69af02c66",
       "file_digests": {
-        "SKILL.md": "sha256:ff50631c73efc38facd383811310dbdfac26a0ed0640ca0081c7be0e37bb385a",
+        "SKILL.md": "sha256:393fd1de3829c4ed727960ebb3509a2fa6bc65d9316692536b83db0fd441b573",
         "agents/openai.yaml": "sha256:133f5e2eff82fb8f5ad6de955db7744a352b6bef863bea846c2f199af73e0a47",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
         "examples/grpc_client.py": "sha256:e166c3bda2affb48bc9e90766423fcfbbed3d8fa6e81f47de1e0f00ba0871a6e",
         "examples/mqtt_producer.py": "sha256:f8993d1f3fdbf64d3ea6940d44614856b261d61568b7cb09cf284b46e66caffb",
         "references/arrow-flight.md": "sha256:60068341360ada17132428ef880d1fa866bc9f07e4ddf9d14e98dbd5a45be76e",
-        "references/authentication.md": "sha256:f008e8962a3e1de15c853a9e413ed76dd75eedaf2b6a3e81c1b68cce0fdb3861",
+        "references/authentication.md": "sha256:0585f2dfa8dd7d309f05a237f1f5b1202e29e72c8180d30dde56f860768233e9",
         "references/build-from-source.md": "sha256:464a766f91fa95113e7b1f9a1320ceb210cab8a8c00a27adf0d38ff97b797498",
         "references/choose-an-interface.md": "sha256:bc00d9ed9c851495d119acb04908e4ffb42698ac5c2f8a29557c02a088297292",
         "references/databricks-apps.md": "sha256:939723116425f2710275dec684ddac7571f2cff5f9399584973d5017ef2d7651",
@@ -1496,9 +1502,9 @@
         "references/protobuf-schema.md": "sha256:5826c0119c2fd8fac56553ba7a62941dc8447edb1c101c40aa1c22120c3a21af",
         "references/python-sdk.md": "sha256:067b5a4f3ccee997985a30e5c6054f6c2d00ce8164a4c6ee2beb4d1121e20a56",
         "references/recovery.md": "sha256:935dfd9e73e0fdabb7a2db698f5d5560ed90e1153c3f1a0b1b60774a931a28ad",
-        "references/rest.md": "sha256:e0f6845f03305510c4f78e947315dea767f77a7abc3cb6beedfe479609e63b77",
+        "references/rest.md": "sha256:79f1322f40bf0a4e1dfca770993cdc973ff7cb02225010f971c61ee5ec5d03a3",
         "references/schema-management.md": "sha256:f53c6c48e409c37a59b94fc3626c3c3cfe85cc430c7d4b67f75960348031dd06",
-        "references/troubleshooting.md": "sha256:589b07e15e11d3f557773ea7399e7d3003237d2b519365185c9fd64dbfa4ea45",
+        "references/troubleshooting.md": "sha256:f59418602bf3fa7e40c3efc22968fd7afcea2b2c5f7e8bf75e3a22db51627376",
         "references/typescript-sdk.md": "sha256:d1f461851532c5eb6f7d48479a149570e63dd5a6f03b58cb3b976d3f1edf78b4"
       },
       "files": [
@@ -1534,7 +1540,7 @@
         "references/typescript-sdk.md"
       ],
       "repo_dir": "skills",
-      "version": "0.2.2"
+      "version": "0.2.3"
     },
     "spark-python-data-source": {
       "description": "Build custom Python data sources for Apache Spark using the PySpark DataSource API \u2014 batch and streaming readers/writers for external systems. Use this skill whenever someone wants to connect Spark to an external system (database, API, message queue, custom protocol), build a Spark connector or plugin in Python, implement a DataSourceReader or DataSourceWriter, pull data from or push data to a system via Spark, or work with the PySpark DataSource API in any way. Even if they just say \"read from X in Spark\" or \"write DataFrame to Y\" and there's no native connector, this skill applies.",

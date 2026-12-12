@@ -9,7 +9,11 @@ Read this when **anything fails or data is missing**. Match the symptom to a row
 | `Connection refused` or timeout | Wrong endpoint/port, or blocked egress | Verify: `<workspace-id>.zerobus.<region>.cloud.databricks.com:443` (the endpoint's cloud, region, and workspace ID), then the egress firewall on 443 ([networking.md](networking.md)) |
 | `401 Unauthorized` / auth or token errors | Bad credentials, or the OAuth endpoint is unreachable | Regenerate SP OAuth secret; verify client ID/secret, and that the workspace URL's OAuth endpoint is reachable ([authentication.md](authentication.md)) |
 | REST calls fail with 401 after about an hour | The OAuth token expired | Cache the token and refresh before expiry, and retry once on 401 ([authentication.md](authentication.md#table-scoped-tokens-rest-kafka-mqtt-grpc)) |
-| `Error 4024 / authorization_details` | SP missing grants | Grant `USE CATALOG`, `USE SCHEMA`, `MODIFY` + `SELECT` **directly on the table**; inherited schema grants and `ALL PRIVILEGES` aren't enough |
+| `PERMISSION_DENIED: Authorization token is missing <privilege> privilege` | The SP lacks the named privilege | Grant it: `USE CATALOG` on the catalog, `USE SCHEMA` on the schema, `MODIFY` + `SELECT` **directly on the table**; inherited schema grants and `ALL PRIVILEGES` aren't enough |
+| `PERMISSION_DENIED` that says the table is read-only because its catalog isn't the disaster recovery primary (error 4087) | The table is a DR secondary | Write to it in the primary region; re-granting doesn't help |
+| `PERMISSION_DENIED: Access to table ... is denied` (error 1028) | Zerobus can't write to the table's storage | Check the storage credential and external location behind the table; table grants don't fix it |
+| Error 4024 (`Unsupported table kind "<kind>"`) | The target isn't a managed Delta or streaming table (for example a managed Iceberg table) | Create a managed Delta table with the same columns and point the producer at it ([schema-management.md](schema-management.md)); re-granting doesn't help |
+| Error 4086 (`Unsupported table kind. Tables created in default storage are not supported.`) | The table is on default storage, which the workspace doesn't allow for Zerobus | On AWS or Azure, ask a workspace admin to turn on **Zerobus Ingest Default Storage** on the Previews page. Otherwise create the schema with a `MANAGED LOCATION` and the table in it; another default-storage table fails the same way |
 | `TLS handshake failed` | TLS issue | Use TLS on 443; firewall allows HTTPS |
 
 ## Schema and Data

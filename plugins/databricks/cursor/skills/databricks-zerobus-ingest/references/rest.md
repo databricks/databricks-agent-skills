@@ -83,7 +83,8 @@ Edge runtimes can't load the SDK's native library, so use REST with `fetch`. App
 |------|-------|-----|
 | **401** (after ~1 hour) | Token expired | Refresh it; don't reuse a one-shot token |
 | **401** (right away) | Wrong credentials, `resource`, or `authorization_details` | Check env vars and the token request |
-| **4024** (authorization error) | Missing table-level grants | Grant `USE CATALOG`, `USE SCHEMA`, `MODIFY`, `SELECT` ([authentication.md](authentication.md)) |
+| **403** `PERMISSION_DENIED` | Usually a missing privilege, named in the message | Match the message in [troubleshooting.md](troubleshooting.md#connection-and-authentication) |
+| Error **4024** or **4086** (`Unsupported table kind`) | The table kind or its storage isn't supported | Match the code in [troubleshooting.md](troubleshooting.md#connection-and-authentication) |
 | **Other 4xx** | Schema mismatch or bad JSON | Fix the payload or add a rescue column ([schema-management.md](schema-management.md)) |
 | **429** (throttled) | Over the 10,000 requests/sec quota | Batch records, or move to an SDK |
 

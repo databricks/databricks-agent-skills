@@ -275,9 +275,9 @@ Workload → What type?
 ### Setting Performance Mode
 
 ```bash
-# Via Databricks CLI for a job:
-databricks jobs update <job-id> \
-  --json '{"tasks": [{"task_key": "etl", "environment_key": "default", "compute": {"serverless": {"performance_mode": "STANDARD"}}}]}'
+# Via Databricks CLI for a job (replace 12345 with the job ID):
+databricks jobs update \
+  --json '{"job_id": 12345, "new_settings": {"performance_target": "STANDARD"}}'
 ```
 
 In the Databricks UI:
