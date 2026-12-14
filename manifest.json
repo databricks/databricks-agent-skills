@@ -896,9 +896,9 @@
     },
     "databricks-pipelines": {
       "description": "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, and pipeline settings. Also covers continuous mode, run-as, p...",
-      "digest": "sha256:a82fd52c0f882572c489b676c6b0e51cf4768f21351f44d4dcc3236057deb3f9",
+      "digest": "sha256:4cb5d6a76140b49930a1704d106ff44a47aefa398c2c307e751effb30cb4c680",
       "file_digests": {
-        "SKILL.md": "sha256:02a5ff329d23091d28af1a0361187e954ee3a0590de6ab4f9770acae65081ba1",
+        "SKILL.md": "sha256:e341fd35c5564b5ffbf4384fbbb9b9575b6a2a7e4b68e013dcb75cac37a8b342",
         "agents/openai.yaml": "sha256:92845e3f025be5b77b93904fa2b84e1a47636ab92c07e67c29760088b97cdb2a",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -968,10 +968,11 @@
         "references/parameters-sql.md": "sha256:fff7e5c1f72c843abdd447fa5873637793bf64128ce350612be5ddd19da768eb",
         "references/performance-tuning.md": "sha256:a4a3f70dff35f245ae973abf4c64571f7a047249b29e395b201ad6fcd5c12705",
         "references/pipeline-debugging.md": "sha256:e0fa54a6ecd5bafb0435f62d504d736c1ad404a94023cbfa999f6da1cbe536db",
-        "references/pipeline-graph-renderer.py": "sha256:1c49b68b55643417a943d989c6f47c800b6e51412735884fc0f776702fc2fcc9",
+        "references/pipeline-graph-renderer.py": "sha256:8672929c541de233c544ecc1f84f7ad89a105895b512bf8935073dd29290220a",
+        "references/pipeline-graph-svg.py": "sha256:d5f6250948bf5dc42aa56e3ad2abf77679b9cf1a5b029261147734d6926c77b9",
         "references/pipeline-settings.md": "sha256:18d50abb2c9c601166fca960d36977710e938039a5eb9b6ad463eaaf788f6f95",
-        "references/pipeline-visualization-html-artifact.md": "sha256:de738e3e199e655b79d4a50718776933158d97fec4fbceedbc4b57ed012a5bc7",
-        "references/pipeline-visualization.md": "sha256:b0b838ba4e81413fa585158c600c53a57d95b249e0ec25c7b2bf387b67c5a6e4",
+        "references/pipeline-visualization-html-artifact.md": "sha256:11a93378f2712f10dc3616c148c29d4c6b7deec4bf0a37ba975f5f286c369cb7",
+        "references/pipeline-visualization.md": "sha256:6ab133c149e7b97717105142737167861d7b845802231e16d51b2a4962b9c8b8",
         "references/project-initialization.md": "sha256:17aaed9378e99010863707a73be9d8e1e6647c37732f20e473cb3fac54111129",
         "references/python-basics.md": "sha256:5fc9ef0a7dfcca7fcb69f030ef1e2ed10176d88b2f7fc5009f2a522dfc7288d9",
         "references/rapid-iteration.md": "sha256:1929c1fcb46112d8e030aca32861b72d6e8a30c9aec3682f2327d71278512896",
@@ -1069,6 +1070,7 @@
         "references/performance-tuning.md",
         "references/pipeline-debugging.md",
         "references/pipeline-graph-renderer.py",
+        "references/pipeline-graph-svg.py",
         "references/pipeline-settings.md",
         "references/pipeline-visualization-html-artifact.md",
         "references/pipeline-visualization.md",
@@ -1098,7 +1100,7 @@
         "references/writing-unit-tests/reference-spark-declarative-pipelines.md"
       ],
       "repo_dir": "skills",
-      "version": "0.4.3"
+      "version": "0.4.4"
     },
     "databricks-python-sdk": {
       "description": "Databricks development guidance including Python SDK, Databricks Connect, CLI, and REST API.",

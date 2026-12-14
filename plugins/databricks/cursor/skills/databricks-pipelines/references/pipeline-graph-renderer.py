@@ -4,15 +4,15 @@
 import argparse
 import json
 import shutil
+import runpy
 import subprocess
-import textwrap
 import time
 import unicodedata
-import xml.etree.ElementTree as ET
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Iterator
 from urllib.parse import quote, urlencode, urlsplit
 from uuid import UUID
@@ -189,14 +189,29 @@ def status_lines(progress: dict | None) -> list[str]:
 
 
 class Node:
-    def __init__(self, name: str, kind: str, lines: list[str], full: bool = False):
+    def __init__(self, name: str, kind: str, lines: list[str], full: bool = False, statuses: list | None = None):
         self.name, self.kind = name, kind
-        self.lines = [
-            clean_text(line) if full else line if len(line) <= 57 else line[:28] + "…" + line[-28:] for line in lines
-        ]
-        self.width = max(
-            15, max(sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in line) for line in self.lines) + 4
-        )
+        # One entry per flow writing this node; None means no execution data.
+        self.statuses = statuses or []
+        if full:
+            # SVG cards have the workspace graph's fixed width, so long count lines wrap.
+            self.lines, self.width = [clean_text(line) for line in lines[:2]], 31
+            for line in lines[2:]:
+                rows: list[str] = []
+                for item in clean_text(line).split(" · "):
+                    if item.endswith(" output rows"):
+                        item = "Output records: " + item.removesuffix(" output rows")
+                    if rows and len(rows[-1]) + len(item) <= 27:
+                        rows[-1] += " · " + item
+                    else:
+                        rows.append(item)
+                self.lines += rows
+        else:
+            self.lines = [line if len(line) <= 57 else line[:28] + "…" + line[-28:] for line in lines]
+            self.width = max(
+                15,
+                max(sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in line) for line in self.lines) + 4,
+            )
         self.width += 1 - self.width % 2
         self.height = len(self.lines) + 2
         self.height += 1 - self.height % 2
@@ -227,7 +242,7 @@ def build(data: Events, full: bool = False) -> tuple[dict[str, Node], list[Edge]
     nodes, edges = {}, set()
     display = clean_text if full else terminal_text
     for name, kind in datasets.items():
-        label = name[len(prefix) :] if not full and prefix and name.startswith(prefix) else name
+        label = name[len(prefix) :] if prefix and name.startswith(prefix) else name
         lines = [f"{TYPE_GLYPH.get(kind, '□')} {display(label)}", display(kind.replace("_", " "))]
         flows = output_flows.get(name, [])
         if not flows:
@@ -241,7 +256,8 @@ def build(data: Events, full: bool = False) -> tuple[dict[str, Node], list[Edge]
             elif flow_type not in ("VIEW", kind):
                 lines.append(f"[{display(flow_type)}]")
             lines.extend(status_lines(data.progress.get(flow_name)))
-        nodes[name] = Node(name, kind, lines, full)
+        statuses = [data.progress[f].get("status", "UNKNOWN") if f in data.progress else None for f in sorted(flows)]
+        nodes[name] = Node(name, kind, lines, full, statuses)
     for flow in data.flows.values():
         target = flow_output(flow)
         # Match recorded identifiers; never guess a namespace.
@@ -707,107 +723,23 @@ def pipeline_link(auth: dict, pipeline_id: str) -> str:
     )
 
 
-def render_svg(nodes: dict[str, Node], drawing: Drawing, title: str, provenance: str, link: str) -> str:
-    left, top, right, bottom = drawing.bounds()
-    scale_x, scale_y = 8, 18
-    width = max(800, (right - left + 1) * scale_x + 40)
-    title_lines = textwrap.wrap(clean_text(title), int((width - 40) / 9)) or [""]
-    header_height = 60 + 20 * len(title_lines)
-    notes = textwrap.wrap(provenance + " Generated snapshot; static, not live.", int((width - 40) / 7))
-    height = (bottom - top + 1) * scale_y + header_height + 40 + 18 * len(notes)
-    root = ET.Element(
-        "svg",
-        xmlns="http://www.w3.org/2000/svg",
-        viewBox=f"0 0 {width} {height}",
-        width=str(width),
-        height=str(height),
-        attrib={"font-family": "DejaVu Sans Mono, monospace"},
-    )
-
-    def element(tag: str, text: str | None = None, **attrs: Any) -> ET.Element:
-        el = ET.SubElement(root, tag, {k.replace("_", "-"): str(v) for k, v in attrs.items()})
-        el.text = clean_text(text) if text is not None else None
-        return el
-
-    def xy(p: Point) -> Point:
-        return (p[0] - left) * scale_x + 20, (p[1] - top) * scale_y + header_height
-
-    element("rect", width=width, height=height, fill="#f5f6f8")
-    for i, line in enumerate(title_lines):
-        element("text", line, x=20, y=28 + 20 * i, font_size=15, font_weight=600, fill="#17222b")
-    anchor = element("a", href=link)
-    ET.SubElement(
-        anchor, "text", x="20", y=str(header_height - 30), fill="#2272b4", attrib={"font-size": "12"}
-    ).text = "Open pipeline in Databricks"
-    for b in drawing.boxes.values():
-        x, y = xy((b.x, b.y))
-        element(
-            "rect",
-            x=x + 2,
-            y=y + 2,
-            width=(b.width - 1) * scale_x,
-            height=(b.height - 1) * scale_y,
-            rx=8,
-            fill="#e3e6ea",
-        )
-    envelopes = {
-        edge: (min(x for x, _ in path), min(y for _, y in path), max(x for x, _ in path), max(y for _, y in path))
-        for edge, path in drawing.routes.items()
+def render_svg(
+    nodes: dict[str, Node], drawing: Drawing, title: str, provenance: str, link: str, namespace: str = ""
+) -> str:
+    # A sibling reference keeps each skill file within its size limit; run_path writes no __pycache__.
+    svg = runpy.run_path(str(Path(__file__).with_name("pipeline-graph-svg.py")))
+    edges, lr = list(drawing.routes), drawing.orientation == "lr"
+    # Same layering and ordering as the terminal, in pixels with the workspace graph's spacing. place() keeps
+    # 4 units between neighbors, so the box is padded by the rest of NODE_SEP and the card centered in it.
+    pad = svg["NODE_SEP"] - 4
+    sizes = {name: svg["node_size"](node) for name, node in nodes.items()}
+    padded = {
+        name: SimpleNamespace(width=w + (0 if lr else pad), height=h + (pad if lr else 0))
+        for name, (w, h) in sizes.items()
     }
-
-    def overlaps(a: tuple, b: tuple) -> bool:
-        return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
-
-    crossings: dict[Point, set] = {}
-    for edge, path in drawing.routes.items():
-        coords = [xy(p) for p in path]
-        # Disjoint envelopes keep curves from adding crossings.
-        envelope = envelopes[edge]
-        clear = all(other == edge or not overlaps(envelope, area) for other, area in envelopes.items()) and all(
-            name in edge or not overlaps(envelope, (b.x, b.y, b.x + b.width - 1, b.y + b.height - 1))
-            for name, b in drawing.boxes.items()
-        )
-        if clear:
-            (sx, sy), (tx, ty) = coords[0], coords[-1]
-            middle = (sy + ty) / 2 if drawing.orientation == "tb" else (sx + tx) / 2
-            controls = f"{sx},{middle} {tx},{middle}" if drawing.orientation == "tb" else f"{middle},{sy} {middle},{ty}"
-            d = f"M{sx},{sy} C{controls} {tx},{ty}"
-        else:
-            d = "M" + " L".join(f"{x},{y}" for x, y in coords)
-            for i, point in enumerate(path):
-                crossings.setdefault(point, set()).add(directions(path, i))
-        element("path", d=d, fill="none", stroke="#8a97a3", stroke_width=1.5)
-    # Edge outlines would erase shared-trunk branches.
-    for point, passages in crossings.items():
-        if HORIZONTAL in passages and VERTICAL in passages:
-            x, y = xy(point)
-            element("circle", cx=x, cy=y, r=3, fill="#f5f6f8")
-            element("path", d=f"M{x - 4},{y} H{x + 4}", fill="none", stroke="#8a97a3", stroke_width=1.5)
-    for name, b in drawing.boxes.items():
-        x, y = xy((b.x, b.y))
-        w, h = (b.width - 1) * scale_x, (b.height - 1) * scale_y
-        element("rect", x=x, y=y, width=w, height=h, rx=8, fill="#ffffff", stroke="#e3e6ea")
-        for i, line in enumerate(nodes[name].lines):
-            color = {"✓": "#1a7f4b", "✗": "#c03e2b", "▲": "#9a6a00"}.get(line[:1], "#5f6b76")
-            element(
-                "text",
-                line,
-                x=x + 12,
-                y=y + 22 + i * scale_y,
-                font_size=12,
-                fill="#17222b" if i == 0 else color,
-                font_weight=600 if i == 0 else 400,
-            )
-    # Cards must not mask arrow tips.
-    for path in drawing.routes.values():
-        x, y = xy(path[-1])
-        points = (
-            f"{x-4},{y-7} {x+4},{y-7} {x},{y}" if drawing.orientation == "tb" else f"{x-7},{y-4} {x-7},{y+4} {x},{y}"
-        )
-        element("polygon", points=points, fill="#5f6b76")
-    for i, note in enumerate(notes):
-        element("text", note, x=20, y=height - 18 * (len(notes) - i), font_size=11, fill="#5f6b76")
-    return ET.tostring(root, encoding="unicode")
+    boxes = place(padded, levels(nodes, edges), edges, drawing.orientation, svg["RANK_SEP"], None)
+    positions = {name: (b.x + (0 if lr else pad // 2), b.y + (pad // 2 if lr else 0)) for name, b in boxes.items()}
+    return svg["render_svg"](nodes, positions, edges, drawing.orientation, title, provenance, link, namespace)
 
 
 def default_output(pipeline_id: str) -> Path:
@@ -887,7 +819,7 @@ def run(args: argparse.Namespace) -> None:
         elif args.format == "svg":
             output = Path(args.out) if args.out else default_output(args.pipeline_id)
             output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(render_svg(nodes, drawing, title, provenance, link), encoding="utf-8")
+            output.write_text(render_svg(nodes, drawing, title, provenance, link, prefix.rstrip(".")), encoding="utf-8")
             print(output.resolve())
         else:
             print(terminal_text(title))

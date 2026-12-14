@@ -102,9 +102,9 @@ Card and edge rules:
   allows. Keep disconnected components separate. These Python-only layout rules
   follow the editor's presentation; they do not reproduce its exact coordinates.
 - Boxes have odd widths/heights so their ports have exact centers. Every inner
-  line is padded to its border. Long terminal labels are ellipsized; SVG keeps
-  full identifiers. Non-ASCII identifiers are escaped in the terminal to avoid
-  emulator-dependent character widths; SVG preserves Unicode.
+  line is padded to its border. Long labels are ellipsized; SVG keeps full
+  identifiers in hover titles. Non-ASCII identifiers are escaped in the terminal to
+  avoid emulator-dependent character widths; SVG preserves Unicode.
 - Every edge leaves the source border and enters the target border through a
   centered port. Arrowheads immediately precede the target port, with their
   direction matching the final segment. No labels overwrite the connecting line.
