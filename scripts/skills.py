@@ -148,7 +148,6 @@ from skillsgen.validators import (
     check_skill_frontmatter,
     check_skill_cli_command_groups,
     check_skill_project_files,
-    _MD_LINK_RE,
     _MD_CODE_REF_RE,
     check_skill_file_references,
     _HOOK_PY_RE,

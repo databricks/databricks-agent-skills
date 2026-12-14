@@ -551,7 +551,7 @@ class SkillFileReferenceTest(unittest.TestCase):
             f"---\nname: databricks-demo\ndescription: Demo.\n---\n{body}\n"
         )
         (skill_dir / "references" / "cheatsheet.md").write_text(reference)
-        (skill_dir / "references" / "patterns.md").write_text("")
+        (skill_dir / "references" / "patterns.md").write_text("# Top\n")
 
     def test_repo_skills_are_clean(self):
         self.assertEqual(skills.check_skill_file_references(_REPO), [])
@@ -579,10 +579,108 @@ class SkillFileReferenceTest(unittest.TestCase):
     def test_broken_link_flagged(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            self._make_skill(root, "", reference="See [x](references/patterns.md).")
+            self._make_skill(root, "", reference="See [x](references/missing.md).")
             errors = skills.check_skill_file_references(root)
             self.assertEqual(len(errors), 1, errors)
-            self.assertIn("link target 'references/patterns.md'", errors[0])
+            self.assertIn("link target 'references/missing.md'", errors[0])
+
+    def test_dangling_anchor_flagged(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(root, "See [x](references/patterns.md#nope).")
+            errors = skills.check_skill_file_references(root)
+            self.assertEqual(len(errors), 1, errors)
+            self.assertIn("heading that does not exist", errors[0])
+
+    def test_unsupported_link_forms_flagged(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(
+                root,
+                'See [a][p] and [b](references/patterns.md "t").\n\n[p]: references/patterns.md',
+            )
+            errors = skills.check_skill_file_references(root)
+            self.assertEqual(len(errors), 2, errors)
+            self.assertTrue(all("unsupported link form" in e for e in errors), errors)
+
+    def test_stable_link_to_experimental_flagged(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(root, "See [e](../../experimental/databricks-exp/SKILL.md).")
+            exp = root / "experimental" / "databricks-exp"
+            exp.mkdir(parents=True)
+            (exp / "SKILL.md").write_text("---\nname: databricks-exp\ndescription: E.\n---\n")
+            errors = skills.check_skill_file_references(root)
+            self.assertEqual(len(errors), 1, errors)
+            self.assertIn("experimental skill 'databricks-exp'", errors[0])
+
+    def test_source_cannot_use_skill_uris_or_root_relative_links_yet(self):
+        # The public channel copies source files unchanged until the cutover, so a
+        # source link has to work on disk: file-relative, no skill:// links.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(
+                root,
+                "See [u](skill://databricks.com/databricks-demo/references/patterns.md).",
+                reference="Pairs with [p](references/patterns.md) and [q](patterns.md).",
+            )
+            errors = skills.check_skill_file_references(root)
+            self.assertEqual(len(errors), 2, errors)
+            self.assertIn("skill:// link", errors[0])
+            self.assertIn("must resolve relative to this file", errors[1])
+            self.assertIn("references/cheatsheet.md:1", errors[1].replace("skills/databricks-demo/", ""))
+
+    def test_a_root_relative_folder_link_is_flagged_and_a_skill_in_two_tiers_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(root, "See [f](references/).")
+            (root / "skills/databricks-demo/references/sub").mkdir()
+            (root / "skills/databricks-demo/references/sub/x.md").write_text("x\n")
+            (root / "skills/databricks-demo/references/a.md").write_text("[f](references/sub/)\n")
+            errors = skills.check_skill_file_references(root)
+            self.assertEqual(len(errors), 1, errors)
+            self.assertIn("must resolve relative to this file", errors[0])
+            (root / "experimental/databricks-demo").mkdir(parents=True)
+            (root / "experimental/databricks-demo/SKILL.md").write_text("---\nname: databricks-demo\ndescription: D.\n---\n")
+            self.assertIn("in both", skills.check_skill_file_references(root)[0])
+
+    def test_an_ambiguous_plain_link_is_read_as_a_filesystem_reads_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(root, "Top.")
+            skill = root / "skills/databricks-demo"
+            (skill / "guide.md").write_text("# Wrong\n")
+            (skill / "references/guide.md").write_text("# Right\n")
+            (skill / "references/a.md").write_text("[ok](guide.md#right)\n[bad](guide.md#wrong)\n")
+            errors = skills.check_skill_file_references(root)
+            self.assertEqual(len(errors), 1, errors)
+            self.assertIn("a.md:2", errors[0])
+
+    def test_a_skill_in_both_tiers_does_not_hide_the_other_errors(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(root, "See [x](missing.md).")
+            (root / "experimental/databricks-demo").mkdir(parents=True)
+            (root / "experimental/databricks-demo/SKILL.md").write_text("---\nname: databricks-demo\ndescription: D.\n---\n")
+            errors = skills.check_skill_file_references(root)
+            self.assertTrue(any("in both" in error for error in errors), errors)
+            self.assertTrue(any("missing.md" in error for error in errors), errors)
+
+    def test_single_staged_skill_may_skip_cross_skill_links(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(root, "See [c](../databricks-core/SKILL.md).")
+            self.assertEqual(len(skills.check_skill_file_references(root)), 1)
+            self.assertEqual(
+                skills.check_skill_file_references(root, check_cross_skill=False), []
+            )
+
+    def test_fence_with_longer_opener_hides_inner_fence_lines(self):
+        # A four-backtick fence hides an inner ``` line and the link inside.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(root, "````md\n```\n[x](missing.md)\n```\n````")
+            self.assertEqual(skills.check_skill_file_references(root), [])
 
     def test_unrelated_names_urls_and_fences_ignored(self):
         with tempfile.TemporaryDirectory() as d:
@@ -1246,7 +1344,6 @@ class ProjectFilesTest(unittest.TestCase):
             "nested under a sub-key": (
                 'metadata:\n  version: "1.0.0"\n  extra:\n    project_files: "databricks.yml"\n'
             ),
-            "typo'd parent": 'meta:\n  project_files: "databricks.yml"\n',
             "list item": 'metadata:\n  version: "1.0.0"\n  - project_files: "databricks.yml"\n',
         }
         for label, text in frontmatter.items():
@@ -1268,6 +1365,24 @@ class ProjectFilesTest(unittest.TestCase):
                 self.assertEqual(
                     skills.read_project_files(root / "skills" / "databricks-quoted"), ["*.sql"]
                 )
+
+    def test_key_under_another_mapping_is_ignored_by_the_reader(self):
+        # The reader reads keys only at the top level or directly under `metadata:`. A key
+        # under any other mapping is ignored here.
+        frontmatter = {
+            "typo'd parent": 'meta:\n  project_files: "databricks.yml"\n',
+            "examples item": 'examples:\n  - project_files: "*.sql"\n',
+        }
+        for label, text in frontmatter.items():
+            with self.subTest(label=label), tempfile.TemporaryDirectory() as d:
+                root = Path(d)
+                skill_dir = root / "skills" / "databricks-odd"
+                skill_dir.mkdir(parents=True)
+                (skill_dir / "SKILL.md").write_text(
+                    f"---\nname: databricks-odd\ndescription: Test skill.\n{text}"
+                    'metadata:\n  version: "1.0.0"\n---\n\n# x\n'
+                )
+                self.assertEqual(skills.read_project_files(skill_dir), [])
 
     def test_key_text_in_prose_is_not_a_field(self):
         plain = (
@@ -1396,6 +1511,225 @@ class ProjectFilesTest(unittest.TestCase):
             (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
             errors = skills.check_manifest_file_references(root)
             self.assertTrue(any("project_files" in e for e in errors), errors)
+
+
+class QuotedValueTest(unittest.TestCase):
+    """A quoted description may span lines and name a metadata key, and the readers accept it.
+
+    A key on a continuation line under another key is text. The readers place keys only at
+    the top level and directly under `metadata:`.
+    """
+
+    # Each key, and a value for it. The description repeats the value unquoted.
+    FIELDS = (
+        ("cli_command_groups", "bundle"),
+        ("project_files", "*.sql"),
+    )
+    # The reader for each key. A test calls it on a SKILL.md it has just written.
+    READERS = {
+        "cli_command_groups": skills.read_cli_command_groups,
+        "project_files": skills.read_project_files,
+    }
+    # Each form puts `{key}: {value}` on a continuation line of a description.
+    DESCRIPTION_FORMS = {
+        "double quoted": 'description: "Covers bundles. Set\n  {key}: {value} in metadata."\n',
+        "single quoted": "description: 'Covers bundles. Set\n  {key}: {value} in metadata.'\n",
+        "single quotes doubled": (
+            "description: 'It''s the field. Set\n  {key}: {value} in metadata.'\n"
+        ),
+        "double quotes escaped": (
+            'description: "Say \\"hi\\". Set\n  {key}: {value} in metadata."\n'
+        ),
+        "quoted on the next line": (
+            'description:\n  "Covers bundles. Set\n  {key}: {value} in metadata."\n'
+        ),
+        "literal block": "description: |\n  Covers bundles. Set\n  {key}: {value} in metadata.\n",
+        "literal block with a quote": (
+            'description: |\n  Say "hi. Set\n  {key}: {value} in metadata.\n'
+        ),
+        "folded block": "description: >-\n  Covers bundles. Set\n  {key}: {value} in metadata.\n",
+        "folded block with an apostrophe": "description: >-\n  Don't stop. Set\n  {key}: {value}\n",
+        "block on the next line": "description:\n  |\n  Covers bundles. Set\n  {key}: {value}\n",
+        "tagged double quoted": (
+            'description: !!str "Covers bundles. Set\n  {key}: {value} in metadata."\n'
+        ),
+        "anchored single quoted": (
+            "description: &d 'Covers bundles. Set\n  {key}: {value} in metadata.'\n"
+        ),
+        "plain key with spaces": (
+            'other key: "Covers bundles. Set\n  {key}: {value} in metadata."\n'
+        ),
+    }
+
+    def _write_frontmatter(
+        self, root: Path, frontmatter: str, name: str = "databricks-quoted"
+    ) -> Path:
+        skill_dir = root / "skills" / name
+        skill_dir.mkdir(parents=True)
+        (skill_dir / "SKILL.md").write_text(f"---\n{frontmatter}---\n\n# x\n")
+        return skill_dir
+
+    def _skill_dir(self, root: Path, frontmatter: str) -> Path:
+        return self._write_frontmatter(root, f"name: databricks-quoted\n{frontmatter}")
+
+    def test_quoted_description_naming_a_key_is_text(self):
+        for key, value in self.FIELDS:
+            for form, template in self.DESCRIPTION_FORMS.items():
+                description = template.format(key=key, value=value)
+                for has_field in (False, True):
+                    with self.subTest(key=key, form=form, has_field=has_field):
+                        with tempfile.TemporaryDirectory() as d:
+                            root = Path(d)
+                            metadata = f'  {key}: "{value}"\n' if has_field else ""
+                            skill_dir = self._skill_dir(
+                                root, f'{description}metadata:\n  version: "1.0.0"\n{metadata}'
+                            )
+                            expected = [value] if has_field else []
+                            self.assertEqual(self.READERS[key](skill_dir), expected)
+                            entry = skills.generate_manifest(root)["skills"]["databricks-quoted"]
+                            self.assertEqual(entry["version"], "1.0.0")
+
+    def test_quote_continuing_a_plain_value_is_text(self):
+        # A line that continues a plain value is text, even if it starts with a list dash
+        # or a quote. That quote must not hide the keys that follow it.
+        forms = {
+            "list dash": 'description: Steps are\n  - "first step\n',
+            "quote": 'description: Steps are\n  "first step\n',
+        }
+        for key, value in self.FIELDS:
+            for form, description in forms.items():
+                with self.subTest(key=key, form=form), tempfile.TemporaryDirectory() as d:
+                    skill_dir = self._skill_dir(
+                        Path(d), f'{description}metadata:\n  version: "1.0.0"\n  {key}: "{value}"\n'
+                    )
+                    self.assertEqual(self.READERS[key](skill_dir), [value])
+
+    def test_valid_yaml_forms_read_as_expected(self):
+        # Valid YAML that a line scanner can misread. Each one reads as its expected value.
+        examples = {
+            "continuation of a quoted description": (
+                "name: databricks-example\n"
+                'description: "Covers bundles. Set\n'
+                '  cli_command_groups: bundle in metadata."\n'
+                "metadata:\n"
+                '  version: "1.0.0"\n'
+                '  cli_command_groups: "bundle"\n',
+                "cli_command_groups",
+                ["bundle"],
+            ),
+            "block body under a list-item mapping": (
+                "name: databricks-example\n"
+                "description: Example\n"
+                "examples:\n"
+                "  - title: foo\n"
+                "    body: |\n"
+                "      cli_command_groups: x\n"
+                "metadata:\n"
+                '  version: "1.0.0"\n'
+                '  cli_command_groups: "bundle"\n',
+                "cli_command_groups",
+                ["bundle"],
+            ),
+            "sibling key outside metadata after a list-item mapping": (
+                "name: databricks-example\n"
+                "description: Example\n"
+                "items:\n"
+                "  - note:\n"
+                "      |\n"
+                "      example text\n"
+                '    project_files: "*.sql"\n',
+                "project_files",
+                [],
+            ),
+            "flow mapping in metadata": (
+                "name: databricks-example\n"
+                "description: Example\n"
+                "metadata:\n"
+                '  {author: "Databricks"}\n',
+                "cli_command_groups",
+                [],
+            ),
+            "dash-only plain continuation": (
+                "name: databricks-example\n"
+                "description: Use\n"
+                "  -\n"
+                '  "from" without quotes\n',
+                "cli_command_groups",
+                [],
+            ),
+            "escaped quote in a quoted key": (
+                "name: databricks-example\n"
+                "description: Example\n"
+                "metadata:\n"
+                "  'owner''s name': Databricks\n"
+                '  project_files: "*.sql"\n',
+                "project_files",
+                ["*.sql"],
+            ),
+            "block body under a list-item mapping, project_files": (
+                "name: databricks-example\n"
+                "description: Example\n"
+                "examples:\n"
+                "  - title: foo\n"
+                "    body: |\n"
+                "      project_files: x\n"
+                "metadata:\n"
+                '  version: "1.0.0"\n'
+                '  project_files: "*.sql"\n',
+                "project_files",
+                ["*.sql"],
+            ),
+            "block scalar after a list-item sibling": (
+                "name: databricks-example\n"
+                "description: Example\n"
+                "examples:\n"
+                "  - title: foo\n"
+                "    note: |\n"
+                "      project_files: example\n"
+                "metadata:\n"
+                '  version: "1.0.0"\n'
+                '  project_files: "*.sql"\n',
+                "project_files",
+                ["*.sql"],
+            ),
+            "flow mapping as a list item": (
+                "name: databricks-example\n"
+                "description: Example\n"
+                "examples:\n"
+                '  - {foo: "bar"}\n'
+                "metadata:\n"
+                '  version: "1.0.0"\n'
+                '  cli_command_groups: "bundle"\n',
+                "cli_command_groups",
+                ["bundle"],
+            ),
+        }
+        for label, (frontmatter, key, expected) in examples.items():
+            with self.subTest(example=label), tempfile.TemporaryDirectory() as d:
+                skill_dir = self._write_frontmatter(Path(d), frontmatter)
+                self.assertEqual(self.READERS[key](skill_dir), expected)
+
+    def test_key_placed_outside_metadata_is_still_refused(self):
+        cases = {
+            "top level after a plain continuation": (
+                'description: Covers\n  - "foo\n{key}: {value}"\n'
+            ),
+            "repeated under metadata": (
+                'metadata:\n  version: "1.0.0"\n  {key}: "{value}"\n  {key}: "{value}"\n'
+            ),
+            "multi-line flow mapping": (
+                'metadata: {{\n  version: "1.0.0", {key}: "{value}"\n}}\n'
+            ),
+            "nested under a sub-key of metadata": (
+                'metadata:\n  version: "1.0.0"\n  extra:\n    {key}: "{value}"\n'
+            ),
+        }
+        for key, value in self.FIELDS:
+            for label, template in cases.items():
+                with self.subTest(key=key, case=label), tempfile.TemporaryDirectory() as d:
+                    skill_dir = self._skill_dir(Path(d), template.format(key=key, value=value))
+                    with self.assertRaisesRegex(ValueError, "direct child|more than once"):
+                        self.READERS[key](skill_dir)
 
 
 if __name__ == "__main__":
