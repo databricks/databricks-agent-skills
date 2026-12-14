@@ -186,9 +186,9 @@ def _parse_cli_command_groups_value(raw: str) -> list[str]:
 def _read_metadata_value(skill_path: Path, key: str) -> str | None:
     """Return the raw text of `key` in the `metadata:` block of SKILL.md, or None.
 
-    Raises ValueError when the key is set more than once, or sits anywhere other than
-    a direct child of a plain `metadata:` key. Fails closed: a key the reader cannot
-    place is an error, never a silently missing field.
+    Raises ValueError when the key is set more than once, or sits at the top level or
+    inside `metadata:` without being its direct child. A key under any other mapping is
+    text for this reader and is ignored.
     """
     frontmatter = _read_frontmatter(skill_path / "SKILL.md")
     if frontmatter is None:
@@ -217,9 +217,9 @@ def _read_metadata_value(skill_path: Path, key: str) -> str | None:
         direct = None
         if in_metadata and indent == child_indent:
             direct = direct_re.match(stripped)
-        # A key at any depth that is not the direct child is misplaced, including one
-        # under a typo'd parent such as `meta:`, so it cannot be silently dropped.
-        misplaced_key = key_start_re.match(stripped)
+        # A key at the top level, or inside `metadata:` but not as its direct child, is
+        # misplaced. Deeper text under other keys, such as a description, is not read as keys.
+        misplaced_key = key_start_re.match(stripped) and (indent == 0 or in_metadata)
         flow_key = in_metadata and flow_key_re.search(stripped)
         if direct:
             if raw is not None:
@@ -237,9 +237,8 @@ def read_cli_command_groups(skill_path: Path) -> list[str]:
     """Return the CLI command groups in `metadata.cli_command_groups`, or [] if absent.
 
     Raises ValueError when the field is present but is not a quoted string of
-    unique lowercase command paths, or sits anywhere other than a direct child of a
-    plain `metadata:` key. Fails closed: a `cli_command_groups` key the reader cannot
-    place is an error, never a silently missing mapping.
+    unique lowercase command paths, or sits at the top level or inside `metadata:`
+    without being its direct child. A key under any other mapping is ignored here.
     """
     raw = _read_metadata_value(skill_path, "cli_command_groups")
     if raw is None:
@@ -370,8 +369,9 @@ def _parse_project_files_value(raw: str) -> list[str]:
 def read_project_files(skill_path: Path) -> list[str]:
     """Return the glob patterns in `metadata.project_files`, or [] if absent.
 
-    Raises ValueError when the field is set more than once, sits outside `metadata:`,
-    or is not a quoted, non-empty list of relative glob patterns.
+    Raises ValueError when the field is set more than once, sits at the top level or
+    inside `metadata:` without being its direct child, or is not a quoted, non-empty
+    list of relative glob patterns.
     """
     raw = _read_metadata_value(skill_path, "project_files")
     if raw is None:

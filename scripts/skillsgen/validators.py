@@ -3,9 +3,17 @@
 import json
 import re
 from pathlib import Path
+from urllib.parse import unquote
 
+from skillsgen import links
 from skillsgen.common import BUNDLE_DIR, _norm_rel_path, _read_frontmatter
-from skillsgen.discovery import iter_all_skill_dirs, read_cli_command_groups, read_project_files
+from skillsgen.discovery import (
+    EXPERIMENTAL_REPO_DIR,
+    STABLE_REPO_DIR,
+    iter_all_skill_dirs,
+    read_cli_command_groups,
+    read_project_files,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -335,29 +343,49 @@ def check_skill_project_files(repo_root: Path) -> list[str]:
     return errors
 
 
-_MD_LINK_RE = re.compile(r"\]\(([^)\s]+?\.md)(?:#[^)]*)?\)")
-_MD_CODE_REF_RE = re.compile(r"`([^`\s]+?\.md)`")
+_MD_CODE_REF_RE = re.compile(r"^[^`\s]+?\.md$")
+
+# Which link forms skill sources may use. The public channel and the plugin bundles still copy
+# source files byte for byte, so until their build renders links (and publishing is gated on that),
+# a source link must work on disk: no `skill://` links, and a link inside a skill must resolve from
+# its own file. The resolver itself accepts both forms, as the MCP tree needs. The channel cutover
+# changes this to "any".
+SOURCE_LINK_FORMS = "filesystem-only"
 
 
-def check_skill_file_references(repo_root: Path) -> list[str]:
-    """Flag `.md` references inside a skill that point at no file.
+def check_skill_file_references(repo_root: Path, *, check_cross_skill: bool = True) -> list[str]:
+    """Flag broken or unsupported links, and `.md` mentions that name no file.
 
     Agents load skill files by path, so a reference they cannot turn into a
     real path makes them guess, often into the wrong skill (a bare
     `appkit-cheatsheet.md` in databricks-app-design was read as
     databricks-apps/references/appkit/appkit-cheatsheet.md). Two shapes:
 
-    - a markdown link must resolve relative to the file containing it;
+    - a markdown link is checked by `links.lint_markdown`: its target file must
+      exist, a `#heading` anchor must name a real heading, a stable skill must
+      not link to an experimental one, and reference-style links, `<a href>` and
+      titled links are rejected because no channel renderer rewrites them;
     - a backticked name of one of the skill's own files must be a path that
       resolves from the skill root or from the containing file. Backticked
       names the skill does not ship (a user's `agent.md`, AppKit's
       `./docs/...`) are not skill references and are skipped.
 
-    Fenced code blocks are skipped. Returns a list of error strings.
+    Code fences, inline code, HTML comments and frontmatter are skipped when
+    reading links. A root holding a single staged skill passes
+    `check_cross_skill=False`, since the skills it links to are not there.
+    Returns a list of error strings.
     """
     errors: list[str] = []
+    duplicates: list[str] = []
+    catalog = links.SkillCatalog.from_directories(
+        repo_root / STABLE_REPO_DIR, repo_root / EXPERIMENTAL_REPO_DIR, duplicates=duplicates
+    )
+    errors += duplicates
     for skill_dir in iter_all_skill_dirs(repo_root):
-        md_files = sorted(skill_dir.rglob("*.md"))
+        # The catalog leaves out symlinked skills and files, so they are not linted either.
+        if skill_dir.is_symlink():
+            continue
+        md_files = sorted(md for md in skill_dir.rglob("*.md") if not md.is_symlink())
         own_paths_by_name: dict[str, list[str]] = {}
         for md in md_files:
             own_paths_by_name.setdefault(md.name, []).append(
@@ -365,28 +393,80 @@ def check_skill_file_references(repo_root: Path) -> list[str]:
             )
         for md in md_files:
             rel = md.relative_to(repo_root)
-            in_fence = False
-            for lineno, line in enumerate(md.read_text(encoding="utf-8").splitlines(), 1):
-                if line.lstrip().startswith("```"):
-                    in_fence = not in_fence
+            text = md.read_text(encoding="utf-8")
+            for issue in links.lint_markdown(
+                text,
+                source_skill=skill_dir.name,
+                source_file=md.relative_to(skill_dir).as_posix(),
+                catalog=catalog,
+                check_cross_skill=check_cross_skill,
+                prefer_file_relative=SOURCE_LINK_FORMS == "filesystem-only",
+            ):
+                errors.append(f"{rel}:{issue.line}: {issue.message}")
+            if SOURCE_LINK_FORMS == "filesystem-only":
+                errors += _filesystem_only_link_errors(
+                    text, md, rel, skill_dir, catalog, check_cross_skill
+                )
+            for span in links.find_inline_code_spans(text):
+                ref = span.content
+                if not _MD_CODE_REF_RE.match(ref):
                     continue
-                if in_fence:
+                candidates = own_paths_by_name.get(Path(ref).name)
+                if not candidates:
                     continue
-                for target in _MD_LINK_RE.findall(line):
-                    if "://" in target:
-                        continue
-                    if not (md.parent / target).resolve().is_file():
-                        errors.append(f"{rel}:{lineno}: link target '{target}' does not exist.")
-                for ref in _MD_CODE_REF_RE.findall(line):
-                    candidates = own_paths_by_name.get(Path(ref).name)
-                    if not candidates:
-                        continue
-                    if (skill_dir / ref).resolve().is_file() or (md.parent / ref).resolve().is_file():
-                        continue
-                    errors.append(
-                        f"{rel}:{lineno}: '{ref}' is not a path to a file in this skill; "
-                        f"use {' or '.join(repr(c) for c in candidates)}."
-                    )
+                if (skill_dir / ref).resolve().is_file() or (md.parent / ref).resolve().is_file():
+                    continue
+                errors.append(
+                    f"{rel}:{span.line}: '{ref}' is not a path to a file in this skill; "
+                    f"use {' or '.join(repr(c) for c in candidates)}."
+                )
+    return errors
+
+
+def _filesystem_only_link_errors(
+    text: str,
+    md: Path,
+    rel: Path,
+    skill_dir: Path,
+    catalog: links.SkillCatalog,
+    check_cross_skill: bool,
+) -> list[str]:
+    """Errors for source links that would not work on disk as published today (see SOURCE_LINK_FORMS)."""
+    errors: list[str] = []
+    source_file = md.relative_to(skill_dir).as_posix()
+    for link in links.extract_links(text):
+        if link.is_image:
+            continue
+        resolved = links.resolve_link(
+            link.destination, skill_dir.name, source_file, catalog=catalog, prefer_file_relative=True
+        )
+        if link.destination.lower().startswith("skill:"):
+            errors.append(
+                f"{rel}:{link.line}: '{link.destination}' is a skill:// link, which source "
+                "files cannot use yet; write the path relative to this file."
+            )
+            continue
+        local = resolved.kind in (
+            links.LinkKind.SAME_SKILL_FILE,
+            links.LinkKind.CROSS_SKILL_FILE,
+            links.LinkKind.WHOLE_SKILL,
+            links.LinkKind.FOLDER,
+        )
+        if not local or (resolved.cross_skill and not check_cross_skill):
+            continue
+        target = unquote(link.destination.partition("#")[0])
+        if (
+            resolved.address is not None
+            and (
+                catalog.file_exists(resolved.address.skill, resolved.address.path)
+                or catalog.is_directory(resolved.address.skill, resolved.address.path)
+            )
+            and not (md.parent / target).exists()
+        ):
+            errors.append(
+                f"{rel}:{link.line}: link target '{target}' must resolve relative to this "
+                "file; links written from the skill root are not supported in source yet."
+            )
     return errors
 
 
