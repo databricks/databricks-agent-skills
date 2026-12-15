@@ -22,6 +22,7 @@ access options from `sources.md` (for example
 
 ```sql
 CREATE OR REFRESH STREAMING TABLE documents
+TBLPROPERTIES ('delta.enableRowTracking' = 'true')
 AS SELECT *, _metadata FROM STREAM read_files(
   "/Volumes/main/docs/contracts/",
   format => "binaryFile",
@@ -32,8 +33,9 @@ AS SELECT *, ai_parse_document(content, MAP('version', '2.0')) AS parsed_content
 FROM documents;
 ```
 
-The streaming table lands only new files each update, and the materialized view parses
-them on refresh, so parsed output stays in sync with incoming documents.
+With row tracking on `documents`, the view refreshes incrementally on serverless and parses only
+the rows the streaming table added. A filter or aggregate on `parsed_content`, or a join, in the
+same view makes every refresh re-parse every document; filter parse errors in a downstream view.
 
 When the files were landed by a managed ingestion pipeline, skip the streaming table and
 point the materialized view at the managed pipeline's destination table:

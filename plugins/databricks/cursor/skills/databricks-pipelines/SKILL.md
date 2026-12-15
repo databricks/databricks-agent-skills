@@ -3,7 +3,7 @@ name: "databricks-pipelines"
 description: "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, and pipeline settings. Also covers continuous mode, run-as, parameters, rewind, views, sinks and ForEachBatch, append flows, pipeline setup, migrating from legacy DLT, cluster keys, streaming state, and dedup or windowed aggregations. Also file ingestion from volumes, cloud storage, SFTP, Google Drive, SharePoint or OneDrive and document parsing; debugging failed, slow, or flaky updates from the update history; migrating dbt or Informatica projects to SDP; and Python unit testing and notebook refactoring."
 compatibility: "Requires databricks CLI (>= v1.0.0)"
 metadata:
-  version: "0.4.4"
+  version: "0.4.5"
 parent: "databricks-core"
 ---
 
@@ -66,7 +66,6 @@ Pipelines publish to the default catalog/schema in their settings.
 
 - Use dataset-only names for pipeline reads/definitions unless existing code or the user requests qualification.
 - `catalog.schema.table` publishes a **pipeline-owned** dataset elsewhere; no sink needed. **External, pre-existing, or separately managed targets require a Python sink**, even if the user requested SQL.
-- `USE CATALOG` / `USE SCHEMA` changes the defaults for subsequent definitions in the same SQL file.
 
 ## Comprehensive API Reference
 
@@ -113,7 +112,7 @@ Pipelines publish to the default catalog/schema in their settings.
 
 ## Performance
 
-- [Performance tuning](references/performance-tuning.md) - Cluster key selection by layer, streaming state management, and join optimization
+- [Performance tuning](references/performance-tuning.md) - Cluster key selection by layer, streaming state size
 - **Making a materialized view with more than 3 joins incremental** → [decompose-materialized-view-python](references/decompose-materialized-view-python.md) (Python) or [decompose-materialized-view-sql](references/decompose-materialized-view-sql.md) (SQL)
 
 ## Language-specific guides

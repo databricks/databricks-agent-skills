@@ -65,7 +65,7 @@ Apply these whenever a design has per-user rows, RLS, or the Data API. Details a
 - **PostgreSQL connectivity** -- OAuth token refresh, connection pooling, SSL
 - **Data API** -- PostgREST-compatible HTTP CRUD (Autoscaling only)
 - **Lakebase synced tables** -- sync Unity Catalog Delta tables into Postgres (previously known as Reverse ETL)
-- **Databricks App integration** -- scaffold apps with Lakebase feature, deploy-first workflow
+- **Databricks App integration** -- for typed AppKit apps, use the [Database plugin](../databricks-apps/references/appkit/database.md) and its [DB commands workflow](../databricks-apps/references/appkit/database-workflow.md). Do not also register `lakebase()`. The raw-pool workflow below is for the `lakebase` feature.
 - **Cloud support** -- AWS and Azure (GA), GCP (Beta)
 
 **Reference docs:**

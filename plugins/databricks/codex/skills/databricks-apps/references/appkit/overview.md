@@ -11,11 +11,14 @@ Before scaffolding, decide which data pattern the app needs:
 | **Analytics** (read-only) | Dashboards, charts, KPIs from warehouse | `--features analytics --set analytics.sql-warehouse.id=<ID>` |
 | **Metric Views** (governed) | Pre-defined UC semantic measures/dimensions you want kept consistent | Part of `--features analytics`; declare in `config/metric-views/definitions.json` — see [Metric Views](metric-views.md) |
 | **Lakebase synced tables** (low-latency reads) | Point lookups, entity search, catalogs from lakehouse data | `--features lakebase` (no `--set` flags needed) + sync Delta table via `databricks-lakebase` skill |
+| **Database (typed OLTP, beta)** | Typed schema, authorized operations, managed migrations | [Database plugin](database.md) and [DB commands](database-workflow.md); check manifest availability first |
 | **Lakebase (OLTP)** (read/write) | CRUD forms, persistent state, user data | `--features lakebase --set lakebase.postgres.branch=<BRANCH> --set lakebase.postgres.database=<DB>` |
 | **Genie** (NL queries) | Chat interface over Unity Catalog tables | `--features genie --set genie.<resourceKey>.<field>=<value>` (check manifest) |
 | **Agents** (tool-using LLM, **beta**) | AI assistant that calls tools (SQL, files, Genie, MCP), delegates to sub-agents, streamed chat + HITL approval | `--features agents` (+ tool-provider plugins like analytics/files/genie); backend A also `--set agents.agents-serving-endpoint.name=<STREAMING_ENDPOINT>` (check manifest), backend B needs none — see [Agents](agents.md) |
 | **Jobs** (trigger Lakeflow Jobs) | Kick off and monitor pre-existing notebooks / Python / SQL / dbt jobs | `--features jobs --set jobs.<resourceKey>.<field>=<JOB_ID>` (check manifest) |
 | **Multiple** | Combine plugins as needed (e.g. dashboard + CRUD, analytics + Genie) | `--features analytics,lakebase,genie,...` with all required `--set` flags per plugin |
+
+Never register `database()` with `lakebase()` or combine `--features database` with `--features lakebase`. Both bind the same Postgres resource.
 
 See [Lakebase Guide](lakebase.md) for full Lakebase scaffolding and app-code patterns.
 See [Genie Guide](genie.md) for space creation, plugin setup, and frontend components.
@@ -138,6 +141,8 @@ Do not guess paths — run without args first, then pick from the index.
 | Query a governed UC Metric View | [Metric Views](metric-views.md) — definitions.json, `useMetricView`, request rules |
 | Add chart/table components | [Frontend](frontend.md) — component quick reference, anti-patterns |
 | Add API mutation endpoints | [Custom Endpoints](custom-endpoints.md) — only if you need server-side logic |
+| Build typed CRUD and authorized browser operations | [Database plugin](database.md) |
+| Migrate or introspect tables and manage dev branches | [Database workflow](database-workflow.md) |
 | Use Lakebase for CRUD / persistent state | [Lakebase](lakebase.md) — Lakebase plugin API, `onPluginsReady` patterns, schema init |
 | Add Genie chat | [Genie](genie.md) — space creation, plugin setup, frontend components |
 | Call a foundation model by Unity Catalog name | [Model Serving](model-serving.md) — Unity Catalog model services from server code |

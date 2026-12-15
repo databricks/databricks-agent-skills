@@ -1,6 +1,6 @@
 # Performance Tuning
 
-Cluster key selection and state management strategies for Spark Declarative Pipelines.
+Cluster key selection by layer and streaming state size for Spark Declarative Pipelines.
 
 ---
 
@@ -108,144 +108,12 @@ def gold_sales_summary():
 
 ---
 
-## State Management for Streaming
+## Streaming State Size
 
-Streaming aggregations maintain state for each unique key combination. High cardinality = high memory usage.
+Stateful streaming flows (aggregations, deduplication, stream-stream joins) keep state for every distinct key combination, so state grows with the product of the grouping keys' cardinalities. To keep it small:
 
-### Problem: Unbounded State
+- **Group on coarser keys**, for example `product_category` (100 values) instead of `product_id` (10K values). This shrinks state but does not stop it from growing.
+- **Always add a watermark** on the event-time column so old windows and join matches are dropped. Without one, state keeps every key it has seen. An aggregation only drops state when it groups by a `window` on the watermarked column (or the column itself); a derived key such as `DATE(event_time)` keeps every day. See Windowed Aggregations and Stream-to-Stream Joins in the streaming-table reference ([Python](streaming-table-python.md), [SQL](streaming-table-sql.md)).
+- **Split long-horizon rollups:** aggregate per day with a 1-day `window` on the event-time column in a watermarked streaming table, then roll up per month in a materialized view that reads it. The materialized view keeps no streaming state.
 
-```python
-# High state: 1M users x 10K products x 100M sessions = massive state
-.groupBy("user_id", "product_id", "session_id")
-```
-
-### Strategy 1: Reduce Cardinality
-
-Group by coarser dimensions:
-
-**SQL:**
-
-```sql
-CREATE OR REFRESH STREAMING TABLE user_category_stats AS
-SELECT user_id, product_category, DATE(event_time) AS event_date, COUNT(*) AS events
-FROM STREAM bronze_events
-GROUP BY user_id, product_category, DATE(event_time);
--- 100 categories instead of 10K products
-```
-
-**Python:**
-
-```python
-@dp.table(name="user_category_stats")
-def user_category_stats():
-    return (
-        spark.readStream.table("bronze_events")
-        .groupBy("user_id", "product_category", F.to_date("event_time").alias("event_date"))
-        .agg(F.count("*").alias("events"))
-    )
-```
-
-### Strategy 2: Use Time Windows
-
-Bound state with windowed aggregations:
-
-**SQL:**
-
-```sql
-CREATE OR REFRESH STREAMING TABLE user_hourly_stats AS
-SELECT user_id, window(event_time, '1 hour') AS time_window, COUNT(*) AS events
-FROM STREAM bronze_events
-GROUP BY user_id, window(event_time, '1 hour');
-```
-
-**Python:**
-
-```python
-@dp.table(name="user_hourly_stats")
-def user_hourly_stats():
-    return (
-        spark.readStream.table("bronze_events")
-        .groupBy("user_id", F.window("event_time", "1 hour"))
-        .agg(F.count("*").alias("events"))
-    )
-```
-
-### Strategy 3: Materialize Intermediates
-
-Split streaming and batch aggregations:
-
-**Python:**
-
-```python
-# Streaming: Daily aggregation (bounded state per user per day)
-@dp.table(name="user_daily_stats")
-def user_daily_stats():
-    return (
-        spark.readStream.table("bronze_events")
-        .groupBy("user_id", F.to_date("event_time").alias("event_date"))
-        .agg(F.count("*").alias("event_count"))
-    )
-
-# Batch: Monthly rollup (no streaming state)
-@dp.materialized_view(name="user_monthly_stats")
-def user_monthly_stats():
-    return (
-        spark.read.table("user_daily_stats")
-        .groupBy("user_id", F.date_trunc("month", "event_date").alias("month"))
-        .agg(F.sum("event_count").alias("total_events"))
-    )
-```
-
-**SQL:**
-
-```sql
--- Streaming: Daily aggregation
-CREATE OR REFRESH STREAMING TABLE user_daily_stats AS
-SELECT user_id, DATE(event_time) AS event_date, COUNT(*) AS event_count
-FROM STREAM bronze_events
-GROUP BY user_id, DATE(event_time);
-
--- Batch: Monthly rollup
-CREATE OR REFRESH MATERIALIZED VIEW user_monthly_stats AS
-SELECT user_id, DATE_TRUNC('month', event_date) AS month, SUM(event_count) AS total_events
-FROM user_daily_stats
-GROUP BY user_id, DATE_TRUNC('month', event_date);
-```
-
----
-
-## Join Optimization
-
-### Stream-to-Static (Efficient)
-
-Join streaming facts with small static dimensions:
-
-```python
-@dp.table(name="sales_enriched")
-def sales_enriched():
-    sales = spark.readStream.table("bronze_sales")
-    products = spark.read.table("dim_products")  # Small, will broadcast
-    return sales.join(products, "product_id", "left")
-```
-
-**Best practice:** Keep static dimensions small (<10K rows) for automatic broadcast.
-
-### Stream-to-Stream (Stateful)
-
-Use time bounds to limit state retention:
-
-```python
-@dp.table(name="orders_with_payments")
-def orders_with_payments():
-    orders = spark.readStream.table("bronze_orders")
-    payments = spark.readStream.table("bronze_payments")
-    return orders.join(
-        payments,
-        (orders.order_id == payments.order_id) &
-        (payments.payment_time >= orders.order_time) &
-        (payments.payment_time <= orders.order_time + F.expr("INTERVAL 1 HOUR")),
-        "inner"
-    )
-```
-
-**Why time bounds matter:** Without bounds, state grows indefinitely waiting for matches.
+Stream-static joins (see "Stream-static join" in the streaming-table reference) keep no join state. Spark broadcasts the static side automatically when its size is below `spark.sql.autoBroadcastJoinThreshold` (a size, not a row count).
