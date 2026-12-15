@@ -122,8 +122,8 @@ For per-format parsing options, read the matching
 ## Triggers
 
 - A **triggered** pipeline runs on a schedule or from a Job. Each update, a streaming table
-  processes only the files that arrived since the last update; a materialized view re-reads
-  all of its source files.
+  processes only the files that arrived since the last update; a materialized view that reads
+  the files itself re-reads all of them.
 - For event-driven runs on a volume or a cloud path covered by a UC external location, use a
   Lakeflow Jobs **file arrival trigger** on that path. File arrival triggers don't watch
   connection-based sources (SFTP, Google Drive, SharePoint, OneDrive); schedule those
