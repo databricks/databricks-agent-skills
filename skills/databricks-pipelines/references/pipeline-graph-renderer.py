@@ -3,19 +3,29 @@
 
 import argparse
 import json
-import shutil
+import os
 import runpy
 import subprocess
+import sys
 import time
 import unicodedata
 from collections import Counter
-from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from html import escape
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Iterator
 from urllib.parse import quote, urlencode, urlsplit
 from uuid import UUID
+
+if sys.version_info >= (3, 10):
+    from dataclasses import dataclass, field
+else:
+    raise SystemExit(
+        "Pipeline graph renderer requires Python 3.10 or newer "
+        f"(found {sys.version_info.major}.{sys.version_info.minor}). "
+        "Run it with an installed Python 3.10+ interpreter, such as python3.12."
+    )
 
 TYPE_GLYPH = {"STREAMING_TABLE": "◫", "MATERIALIZED_VIEW": "▣", "VIEW": "◎", "SINK": "⇥", "SOURCE": "◈"}
 COUNT_LABELS = {
@@ -788,7 +798,7 @@ def run(args: argparse.Namespace) -> None:
             print("Dependencies are unknown. Missing flow events do not establish independence.")
             print(provenance)
             return
-        nodes, edges, prefix = build(data, full=args.format == "svg")
+        nodes, edges, prefix = build(data, full=args.format != "text")
         if args.focus:
             total_nodes = len(nodes)
             nodes, edges = focus_graph(nodes, edges, args.focus)
@@ -816,11 +826,29 @@ def run(args: argparse.Namespace) -> None:
                 if args.format == "text"
                 else "SVG routing limit reached; open the pipeline in Databricks for the full graph."
             )
-        elif args.format == "svg":
-            output = Path(args.out) if args.out else default_output(args.pipeline_id)
+        elif args.format != "text":
+            output = Path(args.out) if args.out else default_output(args.pipeline_id).with_suffix("." + args.format)
+            companion_suffix = ".html" if args.format == "svg" else ".svg"
+            companion = output.with_suffix(companion_suffix)
+            if output.suffix.lower() == companion_suffix or output.resolve() == companion.resolve():
+                raise ValueError("SVG and HTML outputs must be different files; use --out with the selected format")
+            svg_output, html_output = (output, companion) if args.format == "svg" else (companion, output)
+            svg = render_svg(nodes, drawing, title, provenance, link, prefix.rstrip("."))
+            html = (
+                '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+                '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                f"<title>{escape(title)}</title>"
+                "<style>body{margin:24px;background:#f5f5f5;color:#171717;font:14px system-ui}"
+                "main{overflow:auto;background:white;border:1px solid #ddd;border-radius:8px}"
+                "svg{display:block}</style></head>"
+                f"<body><p>Pipeline {args.pipeline_id} · Generated snapshot</p>"
+                f"<main>{svg}</main></body></html>\n"
+            )
             output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(render_svg(nodes, drawing, title, provenance, link, prefix.rstrip(".")), encoding="utf-8")
-            print(output.resolve())
+            svg_output.write_text(svg, encoding="utf-8")
+            html_output.write_text(html, encoding="utf-8")
+            print(svg_output.resolve())
+            print(html_output.resolve())
         else:
             print(terminal_text(title))
             if prefix:
@@ -831,6 +859,25 @@ def run(args: argparse.Namespace) -> None:
         print(link)
 
 
+def terminal_width() -> int:
+    # Query the device: COLUMNS can be synthetic in captured tool shells.
+    try:
+        columns = os.get_terminal_size(sys.stdout.fileno()).columns
+        if columns > 0:
+            return columns
+    except (AttributeError, OSError, ValueError):
+        pass
+    # A pager redirects stdout but still shares the controlling terminal.
+    try:
+        with open("/dev/tty") as terminal:
+            columns = os.get_terminal_size(terminal.fileno()).columns
+            if columns > 0:
+                return columns
+    except OSError:
+        pass
+    return 120
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pipeline_id", type=lambda s: str(UUID(s)))
@@ -838,17 +885,24 @@ def main() -> None:
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--update-id", type=lambda s: str(UUID(s)))
     selection.add_argument("--failed", action="store_true")
-    parser.add_argument("--max-width", type=int, default=shutil.get_terminal_size((160, 24)).columns)
+    parser.add_argument(
+        "--max-width",
+        type=int,
+        default=terminal_width(),
+        help="Usable drawing columns; defaults to terminal width, or at most 120 for captured output",
+    )
     parser.add_argument("--orientation", choices=["auto", "tb", "lr"], default="auto")
-    parser.add_argument("--format", choices=["text", "svg"], default="text")
-    parser.add_argument("--out", help="SVG output path (default: artifacts/<pipeline-id>-dag.svg)")
+    parser.add_argument(
+        "--format", choices=["text", "svg", "html"], default="text", help="svg and html both save SVG and HTML files"
+    )
+    parser.add_argument("--out", help="Path for the selected format; its SVG/HTML companion is saved alongside")
     parser.add_argument("--focus", help="Dataset and its immediate parents and children only")
     args = parser.parse_args()
     if args.max_width < 1:
         parser.error("--max-width must be positive")
     try:
         run(args)
-    except (ValueError, subprocess.TimeoutExpired) as error:
+    except (ValueError, OSError, subprocess.TimeoutExpired) as error:
         parser.exit(1, clean_text(error) + "\n")
 
 

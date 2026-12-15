@@ -32,6 +32,10 @@
 - Omit `STREAM` keyword for materialized views (batch processing)
 - Use `STREAM` keyword for streaming tables to enable streaming semantics
 
+**Publishing:**
+
+- `USE CATALOG` / `USE SCHEMA` changes the defaults for subsequent definitions in the same SQL file.
+
 **GROUP BY Best Practices:**
 
 - Prefer `GROUP BY ALL` over explicitly listing individual columns unless the user specifically requests explicit grouping

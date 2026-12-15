@@ -3,13 +3,31 @@
 Show an existing pipeline without starting, refreshing, resetting, or validating
 it just to obtain a picture.
 
+For a **picture, image, HTML, or SVG** request, use the
+[HTML/SVG snapshot workflow](pipeline-visualization-html-artifact.md). Always
+generate and return both files: a standalone SVG and HTML containing that same
+SVG. Use the terminal drawing for terminal/text requests or when no output
+format is specified. Preserve the requested update, focus, and direction in
+either presentation.
+
 ## Run the renderer
 
 Use the [pipeline graph renderer](pipeline-graph-renderer.py) to draw the graph.
-Keep the actual terminal width; do not raise it to force a drawing. The renderer
-detects width when attached to a terminal and uses 160 columns when output is
-redirected. Use `--max-width` for the measured chat width when it differs from
-the tool's shell.
+Run it with an installed **Python 3.10 or newer** interpreter, such as
+`python3.12`. It uses only the standard library; no Python packages are needed.
+If `python3` is older, use a newer installed interpreter.
+
+Keep the actual display width; do not raise it to force a drawing. For chat/TUI
+answers, pass `--max-width` with the usable response width **after indentation
+and padding**, when known. The shell's width is not necessarily the chat's width.
+When the usable width is unknown, leave the option unset: the renderer reads the
+actual terminal width, including the controlling terminal when output is piped
+to a pager. Fully captured output without a terminal defaults to 120 columns.
+The shell's `COLUMNS` value can be synthetic and is not used to measure the
+response area. Recheck the width on follow-up requests and after resizing,
+including when using `--focus`; a smaller graph can
+switch to a wider left-to-right layout. Keep `--orientation auto` unless the user
+requests a direction.
 
 Options:
 
@@ -25,8 +43,10 @@ Options:
   grandparents, grandchildren, or other inputs of a child. Exact names take
   precedence; ambiguous substrings are rejected. The output labels the focused
   subset and its node count; dependencies beyond this neighborhood are omitted.
-- `--format svg [--out <path>]`: create a static SVG. The default path is
-  `artifacts/<pipeline-id>-dag.svg`; the script prints its absolute path.
+- `--format svg|html [--out <path>]`: create both a static SVG and a self-contained
+  HTML page embedding it unchanged. Defaults are `artifacts/<pipeline-id>-dag.svg`
+  and `.html`; both absolute paths are printed. `--out` names the file for the
+  selected format; its companion uses the same stem and the other extension.
 
 ## Data and provenance
 
@@ -85,6 +105,9 @@ Present the renderer's output verbatim in a code block that the chat/TUI renders
 as monospace. Do not print literal fence characters around an already rendered
 block, and do not nest fences. If the host displays fences literally, use its
 plain monospace presentation. Never manually re-pad, redraw, or edit the edges.
+If the displayed graph wraps, rerun with a smaller `--max-width` that fits the
+response area; do not copy the wrapped drawing. Let automatic orientation choose
+a narrower layout, or use the HTML/SVG fallback if neither direction fits.
 
 The cards use a name, an uppercase type tag, and execution information:
 
@@ -130,7 +153,7 @@ screenshot of headless output as such; do not call it an actual TUI capture.
 Include the drawing or summary, topology/metrics update IDs and read time, and
 **always the workspace pipeline link**. If the link is unavailable, say so.
 
-For a drawing request, return the drawing or artifact path and its provenance;
+For a drawing request, return the drawing or both artifact paths and its provenance;
 omit a separate prose walkthrough of the branches. If the user asks for an
 explanation or counts, derive each dependency and node count from the same graph
 data used for the drawing. Card positions do not establish dependencies, and
