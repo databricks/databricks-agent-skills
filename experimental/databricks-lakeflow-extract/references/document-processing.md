@@ -8,7 +8,7 @@ Existing volume → Document Parsing → AI Extract → Output table
 
 The [starting bundle](../assets/workflow/databricks.yml) implements that chain.
 For native task fields, result envelopes, and output references, use the
-`databricks-jobs` skill's `references/ai-function-tasks.md`.
+`databricks-jobs` skill's `tasks/ai-function.md`.
 
 ## Choose the input
 

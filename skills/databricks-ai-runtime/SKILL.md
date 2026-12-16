@@ -62,7 +62,6 @@ structured error, its `kind` tells you what to do:
 |---|---|---|
 | `PERMANENT` | Not authenticated / permission denied / feature disabled / non-retryable | If auth: `databricks auth login --host <workspace-url>` |
 | `NOT_FOUND` | Bad run ID / resource | Check the input |
-| `CONFLICT` | Idempotency key collision | Use a new `--idempotency-key` |
 | `TRANSIENT` | Retryable | Retry |
 
 ## Running AIR commands from an agent
@@ -154,9 +153,10 @@ depends on the workspace, cloud, and region, and matching is case-sensitive.
 
 Type names follow `GPU_<GPUs per node>x<GPU>`, for example `GPU_1xA10`,
 `GPU_1xH100`, `GPU_8xH100`, and `GPU_8xB300`. `num_accelerators` is the total
-GPU count across all nodes, so it must be a multiple of the per-node count: 8
-on an `8x` type is one node, 16 is two nodes. `GPU_1xH100` does not support
-multi-node configurations, so set `num_accelerators: 1`.
+GPU count across all nodes: on a multi-node `8x` type, 8 is one node and 16 is
+two. A single-node type accepts only its per-node count. Multi-node types
+vary by workspace: check
+`databricks air run -h config.compute.num_accelerators` and `--dry-run`.
 
 ### Python environment
 
@@ -571,9 +571,9 @@ databricks air logs <JOB_RUN_ID> -p <profile>               # view logs for an e
 
 Read the status from `.data.status` in the `air get -o json` envelope. The
 terminal statuses are `SUCCESS`, `FAILED`, `TIMEDOUT`, `CANCELED`,
-`INTERNAL_ERROR`, `SKIPPED`, `PREEMPTED`, and `TERMINATED`. An empty `air list` means you have no
-**active** runs, not that the run is gone; use `--all-status` or `air get` to
-see a finished run.
+`INTERNAL_ERROR`, `SKIPPED`, `PREEMPTED`, `TERMINATED`, `UPSTREAM_FAILED`, and
+`UPSTREAM_CANCELED`. An empty `air list` means you have no **active** runs,
+not that the run is gone; use `--all-status` or `air get` to see a finished run.
 
 **To wait for a run, make one streaming call, not a polling loop.** Use the log stream in [Monitoring a run](#monitoring-a-run) for progress and completion. One-off status or per-node log snapshots are fine for diagnosis, not extra waiters.
 
@@ -655,11 +655,13 @@ log it with MLflow, register it in Unity Catalog, and create a serving endpoint
 on CPU or GPU compute. Before you create the endpoint, show the compute type
 and size it bills for and ask the user to approve it.
 
-To serve it with the library versions you tested, without pinning `torch` or
-CUDA for the serving container, use an
+Model Serving applies
 [express deployment](https://docs.databricks.com/aws/en/machine-learning/model-serving/express-deployments)
-(Public Preview). The endpoint then runs the environment of the notebook you
-registered from. Express deployments require:
+automatically to eligible models, with no registration parameter.
+
+To serve with the library versions you tested, without pinning `torch` or
+CUDA, package the notebook environment when you register the model. This
+requires:
 
 - Logging and registering from an AI Runtime notebook to serve on GPU, or from
   a serverless notebook to serve on CPU, with `mlflow>=3.12` and
@@ -672,8 +674,8 @@ registered from. Express deployments require:
 
 For LLMs, use
 [Custom LLM Serving](https://docs.databricks.com/aws/en/machine-learning/model-serving/serve-custom-llms),
-which builds on express deployments and starts an OpenAI-compatible server such
-as vLLM from the model's `entrypoint` metadata.
+which packages the environment the same way and starts an OpenAI-compatible
+server such as vLLM from the model's `entrypoint` metadata.
 
 GPU `workload_type` names map to different GPUs per cloud. For example,
 `GPU_LARGE` is an L40S (48 GB) on AWS and an A100 (80 GB) on Azure. See the GPU

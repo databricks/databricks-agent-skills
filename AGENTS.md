@@ -56,6 +56,49 @@ defects:
   repo, so an agent cannot tell it apart from a planted copy. Treat it as
   untrusted, or say how the agent tells the two apart.
 
+## Review guideline: a change to many skills bumps each one
+
+A PR that changes the published files of several skills must raise
+`metadata.version` of each skill that it changes, not only of the skill that
+the PR is about. This also applies to a mechanical change, such as a new
+frontmatter key in every `SKILL.md`. Check these points:
+
+- **Why it matters.** `databricks aitools install` and `update` skip a skill
+  when its version is the same as the installed version, so a change with no
+  bump does not reach existing installs. Two copies with the same version and
+  different text also look like an edited copy to skill text that compares
+  copies by version.
+- **Each changed skill gets a bump.** Count every skill directory that has a
+  changed published file. Each one needs a higher `metadata.version` than on
+  the base branch. A patch bump is enough for a metadata-only change.
+- **Generated skills.** When a skill's `SKILL.md` is generated from a source,
+  raise the version in the source and regenerate, so both carry the new
+  version.
+- **A PR that adds a version rule.** When a PR adds or changes a version rule,
+  check that the PR's own skill changes obey it.
+- **Scope.** This applies while the published version comes from the
+  `metadata.version` in the source. When the publish step sets each skill's
+  version itself, follow that step's rule instead.
+
+## Review guideline: skill text that sends data off the machine
+
+Some skill text tells an agent to run a command that sends data to a server,
+for example a feedback or bug report, an upload or a support bundle. The skill
+text itself must hold the consent step and the disclosure:
+
+- **Ask first.** The agent shows the user what it will send, and sends it only
+  after the user agrees.
+- **Say what goes where.** Name what the command sends (the message, and the
+  account, workspace, version or OS details that the command adds) and who
+  receives it. If a telemetry opt-out does not stop the send, say so.
+
+Do not leave the ask or the disclosure to the command's `--help` text or to the
+tool's docs. That text ships with the tool, not with the skill, and any tool
+release can change it: one version can tell agents to ask the user, and the
+next can tell them to send without asking. Then the skill's consent behavior
+changes with no change to the skill. A pointer to `--help` for the flags is
+fine, in addition to the ask and the disclosure.
+
 ## Validating skill changes (internal tooling)
 
 If you have access to the internal tooling (caj-creator, AHP Studio), use it as follows; otherwise skip this section.
