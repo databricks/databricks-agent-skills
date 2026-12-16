@@ -31,9 +31,9 @@
         "air"
       ],
       "description": "Databricks AI Runtime, the `databricks air` CLI commands for submitting and managing GPU training workloads on Databricks serverless compute. Use for: writing and submitting `databricks air` worklo...",
-      "digest": "sha256:a35b8f7754c3293c0b1f85ea00006d08ea7a5e363d97b4825c402083119f9103",
+      "digest": "sha256:a377788a09553dfe9bebe2a55afa6ea1c848551623930cabf92d424b3bf9462b",
       "file_digests": {
-        "SKILL.md": "sha256:ff18f646643d64be6ad802997703e1d48f9a12530a1aed660782c2e4a3bfadf6",
+        "SKILL.md": "sha256:0bbbca1aff351fbe13779380baa799796c91769c1e2b580eee7a1f5ed64b3883",
         "agents/openai.yaml": "sha256:fe23ee4c0d538e525debb72e41471441d02b2e28809e27a82e97c58b6bd894ec",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -525,32 +525,76 @@
       "commands": [
         "jobs"
       ],
-      "description": "Develop and deploy Lakeflow Jobs on Databricks via DABs, Python SDK, or the CLI.",
-      "digest": "sha256:dcd38803558295223bebc3e008e8542a5fb24a19d90a2e556ddefc58402fb0ed",
+      "description": "Create and update Lakeflow Jobs: tasks, triggers, schedules, parameters, notifications, retries, timeouts, compute, and run-as. Diagnose failed, incorrect, or slow runs and run history. Use for pas...",
+      "digest": "sha256:f9dfdd0155ce29f535508036c152c8522c0e467ccddd5e1992a24db9f6ba0900",
       "file_digests": {
-        "SKILL.md": "sha256:65acef3818339a5eb9f836093314078c3ab37c02bed93f17242fde2aa7f8e243",
+        "DATE_ARITHMETIC.md": "sha256:414b85ef712210284d8433ff87b68c8ef921ff2703f34c25070c393c053eda39",
+        "QUERY_PATTERNS.md": "sha256:63d94abb8e10ae8303aee8b53edd00a584f7cc7f4c1e1ca47c59f3115b1cde4c",
+        "SKILL.md": "sha256:98d9534c83c457d2fa1b6c870af5beae357be25390dc5c89cab9c831b7268c8d",
         "agents/openai.yaml": "sha256:61e879cea71a422e32a5a27b06ea43705db0264cb99e92b62bb8db77f0a5d865",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
-        "references/ai-function-tasks.md": "sha256:bdf33b6e4d714f761992cfc275fa18ead4878bd3daa509ef0cfd1a648c3cafd4",
-        "references/examples.md": "sha256:97dbc80f93bedc4c0b67c18df41692e30cb21646a45b26991f70dcfd9565084b",
-        "references/notifications-monitoring.md": "sha256:742b3be99d863d601e3d4a70ccd94abef7fc3aa0f2a6b6c92940c0d8d563065c",
-        "references/task-types.md": "sha256:98ee18c813696f1b5d0f35ca086478d321d5780a4cad74905bc8269b0fc63204",
-        "references/triggers-schedules.md": "sha256:f94edac4fde1723ab37ba3f83361d8c4c496ce7eae6d9b1a35b0bfccb1d326e9"
+        "references/intelligent-document-processing.md": "sha256:cb8d1a46edb881daee41a0fedd395e385b9db25a9d7791f855018fd3ff2c41aa",
+        "references/intelligent-document-processing/examples/routing-by-class.md": "sha256:e2b1b85c4711ac6d76203430e494fced1f705eb746a615a6fd27a835ef3c92a8",
+        "references/intelligent-document-processing/knowledge/document-model.md": "sha256:76f58b2f8d463b3fd8ef7aec4d4221f1f0fe65ee50dc972242f86533e8347c45",
+        "references/intelligent-document-processing/knowledge/lakeflow-integration.md": "sha256:b58dabcc66dafd825cbfbcf442d11f14f7fa0564f5e550ea63a7933a5fc7299d",
+        "references/intelligent-document-processing/knowledge/quality-and-review.md": "sha256:599bbe824a4944ae06749ee689bdb063fec81f782194c657bff63556d09b8d43",
+        "references/intelligent-document-processing/knowledge/workflow-context.md": "sha256:dc0cbee538007e02fe242ecd29c6cca995766e76eca872d8d556848e669b9396",
+        "references/intelligent-document-processing/knowledge/workflow-design.md": "sha256:11154c940b34d3a80d82d6c3d282e42fb2cddd28783a806c306f06a9fc92e17e",
+        "references/intelligent-document-processing/recipes/implement-job.md": "sha256:1cf28f0fefe65fcac03fc1158910e7822cd39eab9595ad19f14e48a0872b49df",
+        "references/intelligent-document-processing/recipes/plan-job.md": "sha256:2136fa77f0de819313689153bb8959062a57fa83bd69b73d0f01ae4be79b4322",
+        "references/job-run-diagnosis.md": "sha256:2e0c322523dacf3872892a77fb20635f4529c0d57775af7bb2923e5bd300d715",
+        "references/lakeflow-integrations.md": "sha256:54b1e4f1e181f6aac4f29574cc705d997723c480a50cf5f396f705a7492167b5",
+        "references/recommend-trigger.md": "sha256:d2bbafe9b6489cb0830a3230e1e1751eb0c2ca7656a53d0fc981e2f14fb1ae4e",
+        "task-values.md": "sha256:cf0b5fd9068f1c12beb5bcae96f543d891511389de48b49e32020819d8210200",
+        "tasks/ai-function.md": "sha256:3af8a5727dc9a6d65ae59ab68dae63bcc85294f79e124ffa44a415e231c406ee",
+        "tasks/alert.md": "sha256:09be96c774dae3a3c204bdab0fbac85d587e2cee0ad7dbda5e386f79bf461883",
+        "tasks/condition.md": "sha256:abbef70f4309f920b5e0fadcdc94a7b9c44f4378e1e3a395895a76052ac02b1d",
+        "tasks/dashboard.md": "sha256:df35b508e3e02515337ba17de278f45e1f90fb329644806e4983b37159539321",
+        "tasks/dbt.md": "sha256:5d619c61e773e67049e9bea82c53273053ce62e700490d861425b69d67bfd0c1",
+        "tasks/jar.md": "sha256:4dc6a70f3ed2cf2c42cd3ed8f8323b3c6839550ceac61e4df8fbd36d21e1bc15",
+        "tasks/notebook.md": "sha256:7cd260ceaa7bbc4624911b7ddb1de76ccaf0102fb5ac4d20f15225b15f572e11",
+        "tasks/pipeline.md": "sha256:12292aa61fd78f10d73f8bf1fc8a2d89106ddd50f0e190a9c9617adf235bd62a",
+        "tasks/python-file.md": "sha256:e6ca2d702bd23ab6d033f964f617f188509fc1eb1e14ca3604f6a2f3f59f2c52",
+        "tasks/python-wheel.md": "sha256:e455cf9847e2765f9506952f48960f9c852298c61e3582eb1faf6929b4562a3e",
+        "tasks/sql-file.md": "sha256:723457a9c9ecaed771c56c26531ac530203615c3ae6c27066e34d8ad2f64652e",
+        "tasks/sql-query.md": "sha256:0cf16bd42f070aec977e785ed28bde987e6a6a36d951e331a1992732f0158bab"
       },
       "files": [
+        "DATE_ARITHMETIC.md",
+        "QUERY_PATTERNS.md",
         "SKILL.md",
         "agents/openai.yaml",
         "assets/databricks.png",
         "assets/databricks.svg",
-        "references/ai-function-tasks.md",
-        "references/examples.md",
-        "references/notifications-monitoring.md",
-        "references/task-types.md",
-        "references/triggers-schedules.md"
+        "references/intelligent-document-processing.md",
+        "references/intelligent-document-processing/examples/routing-by-class.md",
+        "references/intelligent-document-processing/knowledge/document-model.md",
+        "references/intelligent-document-processing/knowledge/lakeflow-integration.md",
+        "references/intelligent-document-processing/knowledge/quality-and-review.md",
+        "references/intelligent-document-processing/knowledge/workflow-context.md",
+        "references/intelligent-document-processing/knowledge/workflow-design.md",
+        "references/intelligent-document-processing/recipes/implement-job.md",
+        "references/intelligent-document-processing/recipes/plan-job.md",
+        "references/job-run-diagnosis.md",
+        "references/lakeflow-integrations.md",
+        "references/recommend-trigger.md",
+        "task-values.md",
+        "tasks/ai-function.md",
+        "tasks/alert.md",
+        "tasks/condition.md",
+        "tasks/dashboard.md",
+        "tasks/dbt.md",
+        "tasks/jar.md",
+        "tasks/notebook.md",
+        "tasks/pipeline.md",
+        "tasks/python-file.md",
+        "tasks/python-wheel.md",
+        "tasks/sql-file.md",
+        "tasks/sql-query.md"
       ],
       "repo_dir": "skills",
-      "version": "0.3.0"
+      "version": "0.3.1"
     },
     "databricks-lakebase": {
       "commands": [
@@ -645,7 +689,7 @@
     },
     "databricks-lakeflow-extract": {
       "description": "Create, deploy, and update document-processing workflow folders from existing Unity Catalog volume files or Delta tables using AI Function tasks and a bundled ground-truth evaluation notebook. Source ingestion and connector setup are outside scope.",
-      "digest": "sha256:dc1d3af94096a493bab823bc3a94fee83ddf906d555bd44f4a5c4a39673ceb49",
+      "digest": "sha256:315b2214d7289364dfb0b12ef18e793efde994882d57adbc8a9793c6c0da535f",
       "file_digests": {
         "SKILL.md": "sha256:b26a3c7a04271949ede2c2934254b8d1c5da1f2881100dfb6c70061e4a5048d9",
         "agents/openai.yaml": "sha256:9df902ecf592bdf1d41d47ac1d8744932f89c9cfebf1b4b2419c064c922b3a83",
@@ -658,7 +702,7 @@
         "assets/workflow/udp_workflow.schema.json": "sha256:eb8f8c9985225d5514ad00450921871cbd008b45462c9446ca6c76dd463b22a3",
         "assets/workflow/udp_workflow.yaml": "sha256:0c724eeccf0ff50dbcf379a32e9bb324ac20e4129379b4b9bcda2568dd8014b1",
         "references/deploy-and-open.md": "sha256:94d6a9d7adf9b72cbb23893920776e939ba42d65c77f4ceb20cb27fca704e4fb",
-        "references/document-processing.md": "sha256:f4d2c377130e254f3924c2a8887b8179cb0316bb48043f1bebfa1e1367e36b59",
+        "references/document-processing.md": "sha256:a1fa02706e79499e03f80e13c9587c3af0173955adb855e6505144561d91809d",
         "references/evaluate-quality.md": "sha256:76db29490077c68399182887c561e79d559f6829ec029e56eb764a6033e405ea",
         "references/feature_previews.md": "sha256:f750fa39aeb366a0a9737203608956d085d12f3e64464187ac29b18dfe7c3503",
         "references/sync-edits.md": "sha256:615baff8756c4852437df183ae891e3b0e06546def551034d9b8840dc29d2e7e",
@@ -735,9 +779,9 @@
     },
     "databricks-ml-training": {
       "description": "Train ML models on Databricks, and build real-time ML end to end. Use for: real-time / online predictions served from an endpoint (Feature Views -> online feature store -> Model Serving with automa...",
-      "digest": "sha256:6ca46fad1d50d0fb96dd52fe24c22f4fba669f9352d20450ecf8504db7267b42",
+      "digest": "sha256:a884c3c10e0464fdb6b9e8bf055b18800a0aab39fd9533ad0bf73d79a991a12b",
       "file_digests": {
-        "SKILL.md": "sha256:1d6a5d3b72d69166463d50a9e78f9a0a32014379db8a4241932c37e6c9a08de9",
+        "SKILL.md": "sha256:3286e2ee19773e346e74fe477a2424058c06e7684e8da069fae5e2192ebb6e6c",
         "agents/openai.yaml": "sha256:1e6d10f993f9125d20316c5cc22c433322f58f0d72efe8c80dad1fd4116dff63",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -900,9 +944,9 @@
     },
     "databricks-pipelines": {
       "description": "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, and pipeline settings. Also covers continuous mode, run-as, p...",
-      "digest": "sha256:06ccd9de19737a774ff306a53b9db2c3cfdfb6b2191fcab3b413c59d6dd064f5",
+      "digest": "sha256:b1a0d1fba14badab7a6e4f163abcd6c6a22f079b3a889b41ac43d3874f977d46",
       "file_digests": {
-        "SKILL.md": "sha256:cd31df14844fe6be0359bec0a91cece177de34173bbc1efda5e3d84d228c4b9c",
+        "SKILL.md": "sha256:67a163b06c52de7161b10748d3f0bedbe3ecc0e76a5f3e9f6e7f70986110e734",
         "agents/openai.yaml": "sha256:92845e3f025be5b77b93904fa2b84e1a47636ab92c07e67c29760088b97cdb2a",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -1104,7 +1148,7 @@
         "references/writing-unit-tests/reference-spark-declarative-pipelines.md"
       ],
       "repo_dir": "skills",
-      "version": "0.4.5"
+      "version": "0.4.6"
     },
     "databricks-python-sdk": {
       "description": "Databricks development guidance including Python SDK, Databricks Connect, CLI, and REST API.",
@@ -1454,9 +1498,9 @@
         "vector-search-indexes"
       ],
       "description": "Databricks AI Search (formerly Vector Search) endpoints and indexes for RAG and semantic search.",
-      "digest": "sha256:a9179d7ae1c8bf0c2037831ae49b19456c7dbb9843c0c6405c6f61e29cf6fa85",
+      "digest": "sha256:81463f8601d8c3b64db0f769058d52416ee1017177cfd2a643d3451fb4f7e947",
       "file_digests": {
-        "SKILL.md": "sha256:46520e1c185273fa52f9156ef366ace1f6ac209ae59e4f1718f6e3371369ba4d",
+        "SKILL.md": "sha256:0927c9d549213fb4b736be6cfdbcebe52e9bbc1bea44924b7ec2e24c765ec806",
         "agents/openai.yaml": "sha256:1fcd11bbb232aaf6ea7c82b8847a341bb7edf90f83f0ed3a80593fdd989df90f",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",

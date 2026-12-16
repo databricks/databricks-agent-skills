@@ -393,5 +393,5 @@ Endpoint-lifecycle gotchas (readiness two-state, version-swap, Serving-UI SP fil
 - **[databricks-genie-agents](../databricks-genie-agents/SKILL.md)**: no-code agents over tables + documents (replaces legacy Knowledge Assistants / Supervisor Agents). Prefer this over hand-rolling agents.
 - **[databricks-mlflow-evaluation](../databricks-mlflow-evaluation/SKILL.md)** — evaluate model/agent quality before promoting `@prod`.
 - **[databricks-vector-search](../databricks-vector-search/SKILL.md)** — vector indexes used as retrieval tools in agents.
-- **[databricks-jobs](../databricks-jobs/SKILL.md)** — async deploy pattern (`--no-wait`, TASK run_id trap).
+- **[databricks-jobs](../databricks-jobs/SKILL.md)** — create and update job tasks, compute, triggers, and schedules.
 - **[databricks-unity-catalog](../databricks-unity-catalog/SKILL.md)** — UC governs the registered model: permissions, lineage, audit.
