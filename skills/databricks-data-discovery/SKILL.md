@@ -3,7 +3,7 @@ name: databricks-data-discovery
 description: "Discover, explore, and query Databricks data via Genie — the CLI equivalent of the Genie One MCP. MUST be invoked whenever the user asks to find or locate data ('what tables are in X', 'where does X live', 'which catalog/schema has Y'), answer a natural-language question about the data, or write a SQL query."
 compatibility: Requires databricks CLI >= v1.9.0 for `databricks genie ask` (older CLIs fall back to the deprecated `databricks experimental genie ask` alias)
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   cli_command_groups: "genie ask"
 parent: databricks-core
 ---
@@ -31,6 +31,9 @@ first; don't detour into manual catalog browsing.
 - **Generating SQL from a question** — a first-cut query you can run, adapt, or drop
   into a file.
 - **Understanding or profiling data** to inform a query, dashboard, or app.
+- **Even when you know where the data is.** A catalog, schema, or table that the
+  user names, or that you just found with `tables list`, is no reason to skip Genie:
+  send the question to `genie ask` first, and put the location in the question.
 
 **Route to your own coding agent (do NOT use Genie) for everything else:**
 - **Writing or editing files** — a `.sql` file, notebook, dashboard, app, config.
@@ -126,8 +129,8 @@ with `databricks genie ask --help` (or `databricks experimental genie ask --help
 CLI older than v1.9.0); don't assume the command is missing. Then do the discovery
 yourself with the parent skill's commands: see
 **[Manual Data Exploration](../databricks-core/manual-data-exploration.md)** (a
-catalog-scoped table search, `discover-schema`, and `tools query`). Running known SQL or
-profiling a known table that way is perfectly fine on its own. Until Genie has had its
+catalog-scoped table search, `discover-schema`, and `tools query`). Running SQL you
+already have (the user's, or the SQL Genie returned) that way is fine on its own. Until Genie has had its
 chance, don't default to `databricks tables list` or raw UC REST for data-location
 questions.
 

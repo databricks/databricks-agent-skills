@@ -29,16 +29,29 @@ at its separate default root; do not set `workspace.root_path` to the workflow
 folder. The template explicitly includes the workflow metadata and Markdown in
 sync.
 
-Enable the bundle's deployment history setting before the first deploy and keep
-it enabled. It records deployment metadata for auditable deployments. For an
-existing deployment, preserve its deployment-history configuration; if it was
-created without history, agree on a migration before creating a replacement.
+The `experimental.deployment_history` setting depends on the Deployment history
+preview result from [Feature previews](feature_previews.md):
+
+- **Verified enabled:** Keep it enabled before the first deploy and keep it
+  enabled. It records deployment metadata for auditable deployments.
+- **Disabled or unknown:** Delete the `experimental` block from the copied
+  bundle and deploy without it. Say that deployment metadata is not recorded;
+  follow [Feature previews](feature_previews.md) on when to mention the
+  workflow page.
+
+For an existing deployment, preserve its deployment-history configuration
+whatever the current preview value. If it was created without history, or the
+user later enables the preview, agree on a migration before creating a
+replacement.
 
 ## Set workload variables
 
 Copy the assets described in [Workflow folder](workflow-folder.md) to the local
 workflow root. Adapt the bundle's name, manifest title, and requirements files.
-Set these variables from the user's confirmed choices:
+Set these variables from the user's confirmed choices. The notebook route has no
+`extraction_schema` variable (its schema is the file `src/extraction_schema.json`)
+and adds `parsed_table` and `extracted_table` output names; set the others the
+same way.
 
 | Variable | Value |
 | --- | --- |
@@ -46,7 +59,7 @@ Set these variables from the user's confirmed choices:
 | `input_volume_path` | Existing volume directory to parse; replace this variable when adapting to table input |
 | `output_catalog` | Existing destination catalog |
 | `output_schema` | Destination schema for this development workflow's outputs |
-| `extraction_schema` | Confirmed field map, encoded as a JSON string |
+| `extraction_schema` | Native route only: confirmed field map, encoded as a JSON string |
 | `extraction_instructions` | Instructions agreed for this workload |
 
 Use the bundle variable mechanism documented by `databricks-dabs`. For local
@@ -90,7 +103,8 @@ databricks workspace get-status "<workflow_workspace_path>" --profile <profile> 
 Record the returned Job ID, folder object ID, resource URLs, and output-table
 locations. Read the Job back with
 `databricks jobs get <job_id> --profile <profile> --output json` and verify its
-tasks, dependencies, source, output destination, and extraction schema.
+tasks, dependencies, source, output destination, and extraction schema (on the
+notebook route, the task parameters and the published schema file).
 After verifying the published files and deployed settings, save the local
 synchronization baseline described in [Synchronize workflow edits](sync-edits.md).
 
@@ -104,8 +118,8 @@ Use `bundle summary`, `workspace get-status`, and the Job read-back to verify
 the folder identity, bundle-managed resources, and selected target. Export and
 compare the published files, including the manifest, as described in
 [Synchronize workflow edits](sync-edits.md). If the checks disagree, verify
-the workspace's deployment-history preview, the bundle's history setting, and
-the published folder path. Report incomplete CLI verification separately from
+the bundle's history setting (when Deployment history was verified enabled), the
+workspace's deployment-history preview result, and the published folder path. Report incomplete CLI verification separately from
 a successful deployment.
 
 ## Run and inspect when authorized
@@ -136,8 +150,10 @@ extraction configuration.
 
 ## Workflow-page link (optional)
 
-Only when the optional `lakeflow_extract` preview is verified enabled (see
-[Feature previews](feature_previews.md)) and the workflow is published, offer
+Only when the workflow uses the native route (every task an `ai_function_task`),
+the optional `lakeflow_extract` preview is verified enabled (see
+[Feature previews](feature_previews.md)), the workflow is published, and it was
+deployed with deployment history recorded, offer
 its page for visual review and the Genie Code handoff. Identify any affected
 documents, fields, and mismatches rather than promising a particular UI
 capability.
@@ -161,8 +177,9 @@ without a path or query. Use the folder ID, not the ID of `udp_workflow.yaml`,
 the bundle, or the Job. Obtain it with the read-only `workspace get-status`
 command above; providing the link does not require opening a browser.
 
-If the preview is disabled or cannot be verified, omit this handoff without
-mentioning the UI unless the user asks about availability. If the workspace
+If the preview is disabled or cannot be verified, the workflow was deployed
+without deployment history, or it uses the notebook route, omit this handoff without mentioning the UI unless
+the user asks about availability. If the workspace
 ID or published folder ID cannot be verified, omit the workflow-page link
 rather than guessing it. These conditions do not prevent the core
 workflow or the standard resource links: provide links to relevant, verified

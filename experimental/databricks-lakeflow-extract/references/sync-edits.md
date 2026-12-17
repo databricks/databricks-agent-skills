@@ -43,7 +43,7 @@ treating the snapshot as current; a failed or partial read is not evidence that
 a file or resource was deleted. `workspace get-status` identifies the folder;
 it does not establish whether its contents match the local files.
 
-Include the manifest, bundle and included resource YAML, SPEC.md, AGENTS.md,
+Include the manifest (native route), bundle and included resource YAML, SPEC.md, AGENTS.md,
 README.md, and source files used by the workflow. Review added, deleted, and
 renamed files as well as changed content. Notebook exports can add language
 extensions; map them to the source paths referenced by the bundle before

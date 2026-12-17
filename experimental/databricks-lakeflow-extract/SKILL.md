@@ -1,9 +1,9 @@
 ---
 name: databricks-lakeflow-extract
-description: "Create, deploy, and update document-processing workflow folders from existing Unity Catalog volume files or Delta tables using AI Function tasks and a bundled ground-truth evaluation notebook. Source ingestion and connector setup are outside scope."
-compatibility: Requires a current Databricks CLI and the Lakeflow AI Function Task, File type, and Deployment history workspace previews, plus suitable compute and access.
+description: "Create, deploy, and update document-processing workflow folders from existing Unity Catalog volume files or Delta tables using native AI Function tasks or a notebook-task alternative, and a bundled ground-truth evaluation notebook. Source ingestion and connector setup are outside scope."
+compatibility: "Requires a current Databricks CLI plus suitable compute and access. The Lakeflow AI Function Task, File type, and Deployment history workspace previews are optional: they select native tasks, allow FILE inputs, and record deployments, and the workflow adapts when they are off."
 metadata:
-  version: "0.0.1"
+  version: "0.0.2"
 parent: databricks-core
 ---
 
@@ -75,32 +75,40 @@ dumps, credential files, or authentication output containing token values.
    documents and difficult examples: long files, poor scans, mixed document
    types, and pages where charts or images contain required values. Check the
    inputs against the current supported formats and limits before proposing
-   a native task chain. Clarify what consumes the results and what one output row
+   a task chain. Clarify what consumes the results and what one output row
    means (a document or a line item); use that to agree field names, types,
    and acceptance criteria. Reuse the user's extraction schema or
    propose typed fields with descriptions from the samples. Confirm business
    rules and handling of missing values with the user. Resolve the output
-   catalog/schema as the design takes shape. Show the task chain and the planned
-   input/output tables before configuring deployment.
+   catalog/schema as the design takes shape. Choose the processing route
+   (native tasks or the notebook-task route) with the user as described in
+   [Document processing](references/document-processing.md#choose-the-processing-route).
+   Show the task chain and the planned input/output tables before configuring
+   deployment.
    Ask early whether the user can supply ground truth for evaluation
    ([Evaluate quality](references/evaluate-quality.md)); labeled documents
    take longer to collect than the workflow takes to deploy.
 3. **Check workspace prerequisites.** Before creating sample tables or workflow
    assets, or deploying, read and follow
-   [Feature previews](references/feature_previews.md). Check all three required
-   previews in the selected workspace; continue planning if they cannot be
-   verified. The same read checks the optional Lakeflow Extract preview, which
-   gates only the Document Intelligence and Genie Code handoff.
-4. **Author the workflow folder.** After the prerequisite check passes, read
-   [Workflow folder](references/workflow-folder.md). Start from the bundled
-   assets, write the current design to SPEC.md, and keep decisions and validation
+   [Feature previews](references/feature_previews.md). No preview blocks the
+   workflow: record each result and adapt the route, input design, and bundle as
+   that reference describes (Lakeflow AI Function Task selects native tasks or
+   the notebook-task route; File type allows `FILE` inputs; Deployment history
+   is kept only when enabled). The same read
+   checks the optional Lakeflow Extract preview, which gates only the Document
+   Intelligence and Genie Code handoff.
+4. **Author the workflow folder.** After the prerequisite check, read
+   [Workflow folder](references/workflow-folder.md), and for the notebook route
+   [Notebook-task route](references/notebook-fallback.md). Start from the bundled
+   assets of the chosen route, write the current design to SPEC.md, and keep decisions and validation
    evidence current as the workflow changes. A plan-only request creates no
    workspace resources.
 5. **Validate and deploy.** Read
    [Deploy the workflow](references/deploy-and-open.md). Validate the bundle and
    deploy the authorized development target. Publish the workflow files to the
-   same workspace folder recorded by the deployment, with deployment history
-   enabled from the first deploy.
+   same workspace folder recorded by the deployment. Keep deployment history
+   enabled from the first deploy when that preview is verified enabled;
+   otherwise deploy without it.
 6. **Verify and hand off.** Verify the published files and deployed Job's
    settings. When a test run is authorized, state how much input it will process,
    inspect task outputs and errors, and record the result. Always provide
@@ -111,8 +119,9 @@ dumps, credential files, or authentication output containing token values.
    resources that do not exist. State what remains untested and report
    extraction quality separately from functional results. Offer the
    ground-truth evaluation notebook for quality measurement. Gate only the
-   workflow-page link and Genie Code handoff on the optional Lakeflow Extract
-   preview being verified enabled and the workflow being published; use the
+   workflow-page link and Genie Code handoff on the native route, the optional
+   Lakeflow Extract preview being verified enabled, the workflow being published,
+   and its deployment having recorded history; use the
    [documented link recipe](references/deploy-and-open.md#workflow-page-link-optional).
 
 Honor authorization already given. If execution is not already explicitly
@@ -124,7 +133,8 @@ production deployment, scheduling, or replacing existing data or resources.
 ## Scope
 
 - Build document-processing workflows from existing volumes or tables. Configure
-  parsing and extraction as native AI Function tasks. Add classification only
+  parsing and extraction as native AI Function tasks, or as the bundled
+  notebook tasks when the native route does not apply. Add classification only
   when the workload needs labels or different processing by document type.
 - Keep source ingestion outside this workflow: reuse existing connections and
   sources. If documents are not yet accessible in a volume or table, explain the
@@ -140,5 +150,6 @@ production deployment, scheduling, or replacing existing data or resources.
 - The optional Lakeflow Extract preview gates only the Document Intelligence
   and Genie Code handoff; it is never required to create, deploy, run, or
   evaluate a workflow, and its absence never blocks one. Offer that handoff
-  only after the preview is verified enabled and the workflow is published,
-  and make no availability promises.
+  only for a native-route workflow, after the preview is verified enabled, the
+  workflow is published, and its deployment recorded history; make no
+  availability promises.

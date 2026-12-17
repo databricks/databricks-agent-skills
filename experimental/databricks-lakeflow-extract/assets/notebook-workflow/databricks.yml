@@ -1,0 +1,77 @@
+bundle:
+  name: document_processing
+
+experimental:
+  deployment_history: true
+
+workspace:
+  file_path: ${var.workflow_workspace_path}
+  sync_mode: overwrite
+
+sync:
+  include:
+    - databricks.yml
+    - README.md
+    - SPEC.md
+    - AGENTS.md
+
+variables:
+  workflow_workspace_path:
+    description: Dedicated workspace folder for this workflow's published files.
+  input_volume_path:
+    description: Existing Unity Catalog volume directory containing the documents.
+  output_catalog:
+    description: Destination catalog for development output tables.
+  output_schema:
+    description: Destination schema reserved for this development workflow's outputs.
+  parsed_table:
+    description: Name of the parsed-documents output table.
+    default: parsed_documents
+  extracted_table:
+    description: Name of the extracted-fields output table.
+    default: extracted_fields
+  extraction_instructions:
+    description: Instructions for extracting the requested fields.
+    default: Extract only values supported by the document. Leave absent values empty.
+
+resources:
+  jobs:
+    document_processing:
+      name: ${bundle.name}
+      max_concurrent_runs: 1
+      parameters:
+        - name: full_refresh
+          default: "false"
+      tasks:
+        - task_key: parse_documents
+          notebook_task:
+            notebook_path: ./src/process_documents.py
+            base_parameters:
+              stage: parse
+              source_volume_path: ${var.input_volume_path}
+              output_catalog: ${var.output_catalog}
+              output_schema: ${var.output_schema}
+              output_table: ${var.parsed_table}
+              parse_version: "2.0"
+              full_refresh: "{{job.parameters.full_refresh}}"
+        - task_key: extract_fields
+          depends_on:
+            - task_key: parse_documents
+          notebook_task:
+            notebook_path: ./src/process_documents.py
+            base_parameters:
+              stage: extract
+              source_table: ${var.output_catalog}.${var.output_schema}.${var.parsed_table}
+              source_column: response
+              output_catalog: ${var.output_catalog}
+              output_schema: ${var.output_schema}
+              output_table: ${var.extracted_table}
+              schema_path: ${workspace.file_path}/src/extraction_schema.json
+              instructions: ${var.extraction_instructions}
+              extract_version: "2.1"
+              full_refresh: "{{job.parameters.full_refresh}}"
+
+targets:
+  dev:
+    default: true
+    mode: development
