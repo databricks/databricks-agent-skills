@@ -99,6 +99,14 @@ next can tell them to send without asking. Then the skill's consent behavior
 changes with no change to the skill. A pointer to `--help` for the flags is
 fine, in addition to the ask and the disclosure.
 
+When the skill points the agent to such text, check what the released tool
+versions say, not only the newest source. If a released version tells agents
+the opposite of the skill's rule (for example, that agents may send without
+asking the user), the skill must say that its own rule wins over that text.
+Name those versions when you know them. Without this, the agent reads two
+opposite rules just before it sends, and it can follow the tool's text. A fix
+to the tool's text that is not in a release yet does not remove this need.
+
 ## Validating skill changes (internal tooling)
 
 If you have access to the internal tooling (caj-creator, AHP Studio), use it as follows; otherwise skip this section.

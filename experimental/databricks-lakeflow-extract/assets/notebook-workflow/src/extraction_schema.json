@@ -1,0 +1,4 @@
+{
+  "document_id": {"type": "string", "description": "Identifier printed on the document"},
+  "amount": {"type": "number", "description": "The stated total amount; empty when absent"}
+}

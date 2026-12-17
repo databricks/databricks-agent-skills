@@ -1,7 +1,10 @@
 # Workflow folder
 
-A document-processing workflow is a workspace folder containing a workflow
-manifest and a Declarative Automation Bundle. Record the folder's workspace
+A document-processing workflow is a workspace folder containing a Declarative
+Automation Bundle and, on the native route, a workflow manifest. The notebook
+route ([Notebook-task route](notebook-fallback.md)) omits the manifest, adds
+`src/process_documents.py` and `src/extraction_schema.json`, and otherwise uses
+the same files. Record the folder's workspace
 object ID as the workflow identifier. The bundle defines the Job and any
 supporting resources.
 
@@ -31,10 +34,11 @@ document_processing/
 | SPEC.md | Current business requirements and processing design | [SPEC template](../assets/workflow/SPEC.md) |
 | AGENTS.md | Resource locations, decisions over time, and verification evidence for later agents | [Agent notes template](../assets/workflow/AGENTS.md) |
 
-Copy the starting assets to the workflow root and adapt the bundle and Markdown
-to the user's workload. Replace the illustrative workflow title. The bundle's
+Copy the starting assets of the chosen route (see
+[Choose the processing route](document-processing.md#choose-the-processing-route))
+to the workflow root and adapt the bundle and Markdown to the user's workload. Replace the illustrative workflow title. The bundle's
 required variables must be set before validation. Add src/ only when a task
-needs a source file; a workflow made entirely of AI Function tasks needs none.
+needs a source file; a native workflow made entirely of AI Function tasks needs none.
 
 ## Manifest
 
@@ -68,8 +72,8 @@ README.md should describe the workflow as it exists now and link to its results.
 
 The starting templates contain no Document Intelligence or Genie Code
 references. Copy them unchanged. Only after the optional Lakeflow Extract
-preview is verified enabled and the workflow is published (see
-[Feature previews](feature_previews.md)), append a short UI handoff note with
+preview is verified enabled, the workflow uses the native route, it is published,
+and its deployment recorded history (see [Feature previews](feature_previews.md)), append a short UI handoff note with
 the workflow page link to README.md, and record any visual-debugging follow-up
 in AGENTS.md and SPEC.md at that point. When the preview is disabled or could
 not be verified, leave the files without any UI handoff text.

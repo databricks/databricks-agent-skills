@@ -6,16 +6,39 @@ Select only the stages the user's result needs. A simple workflow is:
 Existing volume → Document Parsing → AI Extract → Output table
 ```
 
-The [starting bundle](../assets/workflow/databricks.yml) implements that chain.
-For native task fields, result envelopes, and output references, use the
-`databricks-jobs` skill's `tasks/ai-function.md`.
+The [native bundle](../assets/workflow/databricks.yml) implements that chain with
+AI Function tasks. For native task fields, result envelopes, and output
+references, use the `databricks-jobs` skill's `tasks/ai-function.md`.
+The [notebook bundle](../assets/notebook-workflow/databricks.yml) implements the
+same chain with notebook tasks; see [Notebook-task route](notebook-fallback.md).
+
+## Choose the processing route
+
+Decide after the [feature previews](feature_previews.md) are read and the schema
+is designed, and record the route and reason in SPEC.md. Use native tasks only
+when all of these hold; otherwise use the notebook route.
+
+| Condition | Native tasks | Notebook route |
+| --- | --- | --- |
+| `ai_function_task` preview | verified enabled | disabled or unverified |
+| Extraction schema | inline JSON string of at most 8 KB (UTF-8 bytes) | longer than 8 KB, within the SQL limits of 256 fields and 12 nesting levels |
+| Schema changes | made through the bundle and redeployed | the user wants a schema JSON file loaded at each run, editable without redeploying |
+| Classification | needed only as native `ai_classify` tasks | not bundled; add a SQL or notebook step |
+
+Do not confuse the two ways a schema reaches a run. A native task takes the
+schema as a string fixed in the Job definition at deployment (the bundle
+variable's value is injected then); it has no setting for a schema file. The
+notebook route reads the file when each run starts. If the user's requirements
+need only one of these, say which route they select and what the other route
+gives up, using [Notebook-task route](notebook-fallback.md). Only native
+workflows are eligible for the Lakeflow Extract workflow-page handoff.
 
 ## Choose the input
 
 | Existing input | First processing step |
 | --- | --- |
 | Binary documents in a Unity Catalog volume | Document Parsing with `volume.volume_path` |
-| A Delta table containing document content | Document Parsing with `delta_table.table_name` and `input_column`; inspect the column type first |
+| A Delta table containing document content | Document Parsing with `delta_table.table_name` and `input_column`; inspect the column type first. Use a `FILE` column only when the File type preview is verified enabled (see [Feature previews](feature_previews.md)); otherwise use a `BINARY` column or a volume |
 | A Delta table containing text or parsed document content | AI Extract directly; parsing is unnecessary |
 
 Reuse existing source access. Do not add Auto Loader, a connector, or a bronze
@@ -61,8 +84,10 @@ Use the AI Extract field-map format, with the field name at the root:
 Nested objects use `{"type": "object", "properties": {...}}` inside a named
 field, and arrays use `{"type": "array", "items": {...}}`. The root remains a
 field map, rather than a JSON Schema root with `type` and `properties`.
-The `ai_extract.schema` task setting contains this map as a **JSON string**.
-Use a YAML block scalar or a string variable to preserve that distinction.
+The native `ai_extract.schema` task setting contains this map as a **JSON
+string**; use a YAML block scalar or a string variable to preserve that
+distinction. On the notebook route the map is the contents of
+`src/extraction_schema.json`.
 
 Record the confirmed field map and instructions in SPEC.md. Use the
 `databricks-ai-functions` skill for additional schema types and direct SQL
@@ -71,8 +96,9 @@ inspect the configured task's output before writing downstream projections.
 
 ## Build the task chain
 
-Use a separate native AI Function task for each parsing, classification, and
-extraction operation. Use version `"2.0"` for Document Parsing and `"2.1"` for
+On the native route, use a separate AI Function task for each parsing,
+classification, and extraction operation. (On the notebook route the same stages
+are the `parse_documents` and `extract_fields` notebook tasks.) Use version `"2.0"` for Document Parsing and `"2.1"` for
 AI Extract and Classification. Connect dependent tasks with `depends_on` and
 `{{tasks.<task_key>.output.table_name}}`; for parsed input, set the input column
 to `response` and use the verified identity columns.
@@ -117,7 +143,8 @@ confirmed schema, sample locations, and outstanding quality questions. Refer
 to the maintained `databricks-ai-functions` guidance for extraction
 configuration. For visual review, offer the
 [workflow page](deploy-and-open.md#workflow-page-link-optional) only when the
-optional Lakeflow Extract preview is verified enabled and the workflow is
-published (see [Feature previews](feature_previews.md)). Identify any known
+workflow uses the native route, the optional Lakeflow Extract preview is
+verified enabled, the workflow is published, and its deployment recorded history
+(see [Feature previews](feature_previews.md)). Identify any known
 affected documents, fields, and mismatches. When that gate does not pass, keep
 the handoff to local and workspace files, Job, runs, and output tables.

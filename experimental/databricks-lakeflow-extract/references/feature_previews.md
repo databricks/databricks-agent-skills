@@ -2,15 +2,15 @@
 
 Before creating sample tables or workflow assets or deploying, confirm the
 selected workspace and authenticated profile with the user. Check the three
-previews below in that workspace. They are requirements for this workflow,
-including when the source is an existing volume; they are not requirements for
-all SQL AI Functions or Jobs.
+previews below in that workspace. None of them blocks the workflow: each changes
+what it can use. They matter for this workflow, including when the source is an
+existing volume, not for all SQL AI Functions or Jobs.
 
-| Preview | Setting name |
-| --- | --- |
-| Lakeflow AI Function Task | `ai_function_task` |
-| File type | `file_type` |
-| Deployment history | `deployment_history` |
+| Preview | Setting name | Effect |
+| --- | --- | --- |
+| Lakeflow AI Function Task | `ai_function_task` | Allows native AI Function tasks; otherwise use the notebook-task route |
+| File type | `file_type` | Allows `FILE` table columns as input |
+| Deployment history | `deployment_history` | Allows recorded deployments; also needed for workflow-page rendering |
 
 Use the current Databricks CLI and check its help for the command's availability.
 Environment variables such as `DATABRICKS_HOST` and `DATABRICKS_TOKEN` can
@@ -27,42 +27,66 @@ databricks workspace-settings-v2 get-public-workspace-setting deployment_history
 
 For each successful response, inspect `effective_boolean_val.value`, not
 `boolean_val`. Only a JSON boolean `true` verifies that preview is enabled;
-`false` means it is disabled. Continue this workflow only when all three are
-verified enabled.
+`false` means it is disabled. Never enable or change a workspace setting on the
+user's behalf.
 
-- **Disabled:** Name the previews whose effective values are false. Explain that
-  a workspace admin can enable them in Previews, then recheck all three before
-  proceeding. Never enable or change a workspace setting on the user's behalf.
-- **Unknown:** An unsupported CLI command, failed request (including 403, 404,
-  or network errors), missing field, or non-boolean value does not establish
-  that a preview is disabled. Explain which checks could not be verified and
-  address the access, CLI, or connectivity issue. If a setting is missing or
-  may have graduated, consult current public settings metadata or documentation
-  rather than assuming it is disabled. Do not use an unverified capability.
+An unsupported CLI command, failed request (including 403, 404, or network
+errors), missing field, or non-boolean value does not establish that a preview
+is disabled. Report which checks could not be verified and address the access,
+CLI, or connectivity issue. If a setting is missing or may have graduated,
+consult current public settings metadata or documentation rather than assuming
+it is disabled. Do not use an unverified capability.
 
-If a required preview is disabled or cannot be verified, stop before creating
-workflow files or assets. Skip the optional-preview read below. In the blocker
-message, status summary, and next steps, discuss only the three required
-previews and supported alternatives. Do not mention the optional preview,
-Document Intelligence, Genie Code, or workflow-page links, including saying
-that they were not checked or are not required, unless the user explicitly
-asks about them. The user may continue planning. Offer a standard job using AI
-Functions as an alternative, for example:
+## Adaptive: Lakeflow AI Function Task
 
-> This document-processing workflow requires the following workspace previews:
-> <missing preview names>. A workspace admin can enable them in Previews. Or I
-> can help build a standard job using AI Functions instead.
+Read it before choosing the processing route in
+[Document processing](document-processing.md#choose-the-processing-route).
 
-Only list previews actually known to be disabled in that message, and only the
-three required previews can appear there; the optional preview below never
-belongs in it. For unknown checks, say they could not be verified instead. In
-user-facing explanations, describe preview names and supported capabilities,
-not internal skill names, package routing, or reference files. Ask before
-switching approaches; do not silently downgrade or create a partial workflow.
-If the user agrees to the alternative, hand off to the maintained
-`databricks-ai-functions` and `databricks-jobs` skills. Choose supported APIs
-and compute that do not require the unavailable previews; do not assume those
-skills bypass preview gates.
+- **Enabled:** Native AI Function tasks are available. Use them when the
+  schema is inline and fits the native limit; the notebook route still applies
+  when the user wants the schema loaded from a file at run time.
+- **Disabled or unknown:** Use the [notebook-task route](notebook-fallback.md).
+  Do not stop, ask an admin to enable the preview, or create native
+  `ai_function_task` tasks. Tell the user the route and what it lacks: no
+  workflow-page handoff, and tasks they maintain as code. For an unknown check,
+  say it could not be verified and what would verify it. Ask only when the user
+  specifically wants native tasks, in which case a workspace admin can enable
+  Lakeflow AI Function Task in Previews, then recheck.
+
+The notebook route calls the generally available SQL functions, so it does not
+depend on this preview. It still depends on the workspace's AI Functions
+availability and the run identity's access, which are not preview-gated here.
+
+## Adaptive: File type
+
+Read it before choosing the input design.
+
+- **Enabled:** A Delta table input may hold documents in a `FILE` column, as
+  well as `BINARY`, text, or parsed content (see
+  [Document processing](document-processing.md)).
+- **Disabled or unknown:** Do not propose or create `FILE` columns. Use a
+  volume directory (the starting bundle's input) or a table with a `BINARY`
+  column for document content. If the user's existing source is a `FILE` column
+  that cannot be read this way, tell them that input needs the File type
+  preview, and offer a volume or `BINARY` copy as the starting point instead of
+  guessing. Continue the workflow; do not ask an admin to enable the preview.
+  Record the decision in SPEC.md.
+
+## Adaptive: Deployment history
+
+Read it before the first deploy of a workflow.
+
+- **Enabled:** Keep `experimental.deployment_history: true` in the bundle from
+  the first deploy, as in the starting bundle.
+- **Disabled or unknown:** Delete the `experimental` block from the copied
+  bundle before validating, and deploy normally. State that deployment metadata
+  will not be recorded. The Lakeflow Extract workflow page needs it to render the
+  workflow, so do not offer that page, and never claim the workflow will appear
+  in the UI. Mention this UI consequence only when the optional preview below is
+  verified enabled; otherwise there is no handoff to explain. If the user wants
+  the page, a workspace admin can enable Deployment history before the first
+  deploy. Enabling it for a workflow already deployed without history requires an
+  agreed migration, as described in [Deploy the workflow](deploy-and-open.md).
 
 ## Optional preview: Document Intelligence and Genie Code handoff
 
@@ -86,13 +110,20 @@ exist.
 databricks workspace-settings-v2 get-public-workspace-setting lakeflow_extract --profile <workspace-profile> --output json
 ```
 
-Read it with the same confirmed workspace and profile as the required
+Read it with the same confirmed workspace and profile as the other
 previews, and apply the same response rules: only `effective_boolean_val.value`
-being exactly `true` counts as enabled.
+being exactly `true` counts as enabled. The handoff additionally needs the
+native route (every task an `ai_function_task`; the page is not promised to
+render notebook chains) and Deployment history verified enabled with the bundle
+setting kept (see above), because the page cannot render a workflow deployed
+without it. A workflow on the notebook route never gets the handoff, whatever
+this preview says.
 
-- **Enabled:** Once the workflow is published to its workspace folder and the
-  folder's workspace object ID is recorded and verified, offer the handoff to
-  the workflow page and Genie Code (see
+- **Enabled:** Once the native-route workflow is published to its workspace
+  folder, was deployed with Deployment history (verified enabled and kept in the
+  bundle),
+  and the folder's workspace object ID is recorded and verified, offer the
+  handoff to the workflow page and Genie Code (see
   [Deploy the workflow](deploy-and-open.md)). State only what the handoff
   actually provides; do not promise every Document Intelligence or Genie Code
   capability. Do not create publish assets or open anything in the UI just
@@ -101,8 +132,7 @@ being exactly `true` counts as enabled.
 - **Disabled:** Suppress the UI handoff and continue the workflow normally.
   Sample tables, local and workspace files, the Job and its runs, output
   tables, and CLI evaluation remain fully available. Do not treat it as a
-  missing requirement, ask an admin to enable it, or include it in the
-  disabled-preview message above.
+  missing requirement or ask an admin to enable it.
 - **Unknown:** A failed or unsupported read (including 403, 404, timeouts,
   network errors, an unsupported CLI command, a missing field, or a
   non-boolean value) suppresses the UI handoff only. Continue the core
@@ -111,4 +141,4 @@ being exactly `true` counts as enabled.
   could not be confirmed for this workspace.
 
 Never set or change the `lakeflow_extract` setting on the user's behalf, just
-like the required previews.
+like the other previews.
