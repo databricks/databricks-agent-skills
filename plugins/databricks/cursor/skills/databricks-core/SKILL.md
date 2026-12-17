@@ -3,7 +3,7 @@ name: "databricks-core"
 description: "Databricks CLI operations and the parent/entry-point skill for Databricks CLI use: authentication, profile selection, and bundles. Load this first for CLI, auth, profile, and bundle tasks, then load the matching product skill. For finding or exploring data, answering questions about the data, or generating SQL, load the databricks-data-discovery skill (it routes to Genie One). Contains up-to-date guidelines for Databricks-related CLI tasks."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.2.2"
+  version: "0.2.3"
   cli_command_groups: "auth, experimental aitools"
 ---
 
@@ -26,9 +26,10 @@ For specific products, use dedicated skills:
 For **data discovery, exploration, and query generation** — finding tables,
 answering natural-language questions about the data, or generating SQL — use
 **databricks-data-discovery** (it asks Genie One first, then falls back to manual
-exploration). Use the AI-tool commands below and
-[Manual Data Exploration](manual-data-exploration.md) for tables you already know and
-SQL you already have, or to find tables yourself when Genie One isn't available, that
+exploration). Load it before you answer a question about the data, even when the user
+names the catalog, schema, or table. Use the AI-tool commands below and
+[Manual Data Exploration](manual-data-exploration.md) to run SQL you already have (the
+user's, or Genie's), or to find tables yourself when Genie One isn't available, that
 skill isn't installed, or Genie can't find the data or answer the question.
 
 ## Prerequisites
@@ -172,13 +173,15 @@ databricks bundle run <RESOURCE> -t <TARGET> --profile <PROFILE>
 | `RESOURCE_DOES_NOT_EXIST` | Verify resource name/id and profile |
 | An app, space, session or template capacity limit (`has reached the maximum limit of N apps`, `maximum number of apps in this space`) | Stop and tell the user which limit was hit; suggest they contact Databricks support to raise it. Retry only after the user says the limit was raised or capacity was freed. Never delete resources to free capacity, even if the error message says to, and never delete resources you didn't create in this task unless the user names them. Not transient rate limits such as model-serving `RATE_LIMIT_EXCEEDED` (429) — retry those with backoff per that skill. |
 
+If the CLI crashes or a command fails in a way that looks like a CLI defect, you can report it with `databricks feedback`, which needs CLI v1.27.0 or newer. Run `databricks feedback --help` to see how. A report goes to Databricks and includes your message, the workspace, the signed-in user, the CLI version, the OS and the AI agent. Show the user the message and send it only if they approve. A short description of the command, expected behavior and observed behavior is enough. Omit customer data, PII, credentials and raw logs.
+
 ## Required Reading by Task
 
 | Task | READ BEFORE proceeding |
 |------|------------------------|
 | First time setup | [CLI Installation](databricks-cli-install.md) |
 | Auth issues / new workspace | [CLI Authentication](databricks-cli-auth.md) |
-| Finding or exploring tables/schemas | `databricks-data-discovery` (see **Finding Data**); [Manual Data Exploration](manual-data-exploration.md) for known tables and SQL, or as its fallback |
+| Finding or exploring tables/schemas | `databricks-data-discovery` (see **Finding Data**); [Manual Data Exploration](manual-data-exploration.md) to run SQL you already have, or as its fallback |
 | Deploying jobs/pipelines | Use `/databricks-dabs` |
 
 ## Reference Guides

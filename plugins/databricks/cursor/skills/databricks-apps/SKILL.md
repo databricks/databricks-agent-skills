@@ -49,6 +49,7 @@ Build apps that deploy to Databricks Apps platform.
 | Calling a foundation model by Unity Catalog name (model services), or a custom model endpoint | [Model Serving Guide](references/appkit/model-serving.md) |
 | Generating or editing images (text-to-image, image-to-image) | [Image Generation Guide](references/appkit/image-generation.md) |
 | Hosting an AI agent, or chat and streaming model calls (**beta**) | [Agents Guide](references/appkit/agents.md) — import from `@databricks/appkit/beta` |
+| Serving the app's tools to MCP clients (Claude, Genie One via Unity Gateway) (**beta**, AppKit 0.114.0 or later) | [MCP Guide](references/appkit/mcp.md) — import from `@databricks/appkit/beta`; scaffold with `databricks apps init --version 0.114.0` or later |
 | Typed data contracts (proto-first design) | [Proto-First Guide](references/appkit/proto-first.md) and [Plugin Contracts](references/appkit/proto-contracts.md) |
 | Managing files in UC Volumes | [Files Guide](references/appkit/files.md) |
 | Triggering / monitoring Lakeflow Jobs from the app | [Jobs Guide](references/appkit/jobs.md) |

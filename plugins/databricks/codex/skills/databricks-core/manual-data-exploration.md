@@ -1,14 +1,15 @@
 # Manual Data Exploration
 
 Discover table schemas and run SQL **directly via the CLI**. These commands are
-first-class — running an ad-hoc query or profiling a known table with them needs
-nothing else.
+first-class — running SQL you already have (the user's, or the SQL Genie returned)
+with them needs nothing else.
 
 This is also the **manual fallback** for finding data when Genie One (the
 `databricks-data-discovery` skill, or a Genie MCP tool) isn't available, isn't
 installed, or can't find the data or answer the question. Otherwise prefer Genie One for natural-language
-data questions, locating data you can't pin down, and query generation: it has
-governed access to the org's semantic context that this manual path doesn't.
+data questions, even about a catalog, schema, or table the user names, for locating data,
+and for query generation: it has governed access to the org's semantic context that this
+manual path doesn't.
 
 ## Finding Tables
 

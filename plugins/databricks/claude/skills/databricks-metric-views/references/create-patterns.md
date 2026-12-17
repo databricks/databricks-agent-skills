@@ -200,7 +200,7 @@ materialization:
         auto: true
 ```
 
-**Design heuristics:** include filter columns as dimensions so filtered queries hit the aggregated MV. `aggregated` requires at least one dimension or measure. A metric view sourced from another metric view cannot use `unaggregated`. Refreshes incur Lakeflow Spark Declarative Pipelines charges.
+**Design heuristics:** include filter columns as dimensions when every measure in the aggregated MV is a single non-`DISTINCT` `SUM`, `COUNT`, `MIN`, `MAX`, `BIT_*`, or `BOOL_*` aggregate (optionally with a deterministic `FILTER`); only those measures roll up to a coarser grain. `AVG`, any `DISTINCT` aggregate, ratios, window measures, and LOD measures are served only when a query groups by exactly the MV's dimensions, except dimensions it filters to a single value (`=` or a single-value `IN`), so size those MVs to one queried grain. When any metric view in the source chain has a `one_to_many` join, no measure rolls up: aggregated MVs are used only on an exact match: a query must group by every MV dimension it does not filter to a single value, and range or multi-value `IN` filters on MV dimensions miss, even on a grouped dimension. `aggregated` requires at least one dimension or measure. An unaggregated MV on a metric view that is another metric view's `source` also serves the composed view, when no metric view in the chain has a `one_to_many` join. Refreshes incur Lakeflow Spark Declarative Pipelines charges.
 
 ### Pattern 8: Window Measures
 
@@ -404,12 +404,14 @@ filter: customer.active = true     # joined column
 
 See [Pattern 7](#pattern-7-materialized-metric-view) for a code example. **Requirements:** serverless compute; DBR 17.2+; `TRIGGER ON UPDATE` not supported.
 
+**Not supported:** a `parameters:` block; a source with row-level security or column masks, or an invoker-dependent function (`current_user()`, `is_member()`, `is_account_group_member()`, `current_recipient()`, or `current_metastore()`) anywhere in the definition or in a view it reads, such as a dynamic view (CREATE fails). An `unaggregated` MV is not supported when the source is another metric view and any metric view in the chain has a `one_to_many` join; otherwise, with a `one_to_many` join it requires DBR 19.14+. Aggregated MVs of a metric view with a `one_to_many` join, including when they serve a metric view built on it, are used only on DBR 18.3.11+, except 19.0 through 19.13. When the source is another metric view, materializations are used only on DBR 18.3+.
+
 | Type | When to use |
 |------|-------------|
 | `unaggregated` | Expensive source views or many joins |
 | `aggregated` | Frequently queried dimension/measure combos |
 
-**Clustering & Partitioning** (only on `unaggregated`; only on dimensions; `cluster_by` and `partition_by` cannot coexist):
+**Clustering & Partitioning** (`cluster_by` and `partition_by` cannot coexist; columns must be dimensions on `unaggregated`, or the listed dimensions or measures on `aggregated`):
 
 | Field | Description |
 |-------|-------------|
