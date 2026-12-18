@@ -786,7 +786,7 @@ see everyone's grants.
 
 To find a table when you don't know its catalog or schema, use the `databricks-data-discovery`
 skill (Genie One). Without it, follow Finding Tables in
-[Manual Data Exploration](../../databricks-core/manual-data-exploration.md).
+[Manual Data Exploration](../../databricks-core/manual-data-exploration.md) (skill `databricks-core`, file `manual-data-exploration.md`).
 
 ---
 

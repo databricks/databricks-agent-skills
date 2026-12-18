@@ -16,11 +16,11 @@ description: Design MLflow scorers and run GenAI evaluation on an agent, dataset
 
 - Preserve `MLFLOW_TRACKING_URI`, `MLFLOW_EXPERIMENT_ID`, provider credentials, and configured judge model. If
   both MLflow variables are set, skip setup: no replacement backend, new experiment, or `.env` override.
-  For missing configuration, use the [bundled MLflow onboarding guide](../../../databricks-mlflow-tracing/references/mlflow-onboarding/guide.md).
+  For missing configuration, use the [bundled MLflow onboarding guide](../../../databricks-mlflow-tracing/references/mlflow-onboarding/guide.md) (skill `databricks-mlflow-tracing`, file `references/mlflow-onboarding/guide.md`).
 - Use the project environment (`uv run` for uv-managed projects). Check MLflow >=3.8 and installed signatures
   for the APIs needed. Keep stderr separate when capturing structured stdout.
 - **Rerun mode:** inspect the real agent entry point and its configuration. Use
-  the [bundled tracing guide](../../../databricks-mlflow-tracing/references/mlflow-trace-instrumentation/guide.md) for instrumentation; reuse working tracing. Run a
+  the [bundled tracing guide](../../../databricks-mlflow-tracing/references/mlflow-trace-instrumentation/guide.md) (skill `databricks-mlflow-tracing`, file `references/mlflow-trace-instrumentation/guide.md`) for instrumentation; reuse working tracing. Run a
   representative invocation, flush and fetch its persisted trace in the intended experiment. If tracing is
   missing/broken, repair and verify it before evaluation; do not add duplicate framework spans.
 - **Precomputed mode:** evaluate the supplied `inputs` and `outputs`, or existing traces, **without

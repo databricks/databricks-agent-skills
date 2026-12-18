@@ -3,7 +3,7 @@ name: databricks-sandbox
 description: "Databricks Sandbox: on-demand serverless compute for running untrusted or agent-generated code and background tasks. Create/start/stop/delete sandboxes, run commands (synchronous execute_command_sync in all SDKs; streaming execute_command in the Python SDK only), and manage files through the Databricks SDK (Python, Java, Go, JavaScript). Use for Databricks Sandbox, serverless code-execution environments, or coding-agent runtimes."
 compatibility: Requires databricks-sdk >= 0.154.0 (Python); the [sandbox] extra is only needed for streaming execute_command
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 parent: databricks-core
 ---
 
@@ -40,6 +40,7 @@ Lifecycle calls return before the transition finishes (`create_sandbox` returns 
 import time
 
 from databricks.sdk import WorkspaceClient
+from databricks.sdk.common.types.fieldmask import FieldMask
 from databricks.sdk.service.sandbox import ComputeSpec, Sandbox, SandboxSpec, SandboxState
 from google.protobuf.duration_pb2 import Duration
 
@@ -57,8 +58,6 @@ def wait_for_state(name: str, state: SandboxState, timeout: float = 300) -> Sand
 # Create returns while the sandbox is still PENDING; wait for RUNNING before use.
 # A sandbox bills hourly while running; set inactivity_timeout so it auto-stops when
 # idle.
-# Sandboxes can be updated with update_sandbox. The only accepted update paths
-# are display_name and spec.compute.inactivity_timeout.
 created = w.sandbox.create_sandbox(
     sandbox=Sandbox(spec=SandboxSpec(compute=ComputeSpec(inactivity_timeout=Duration(seconds=3600)))),
     sandbox_id="my-sandbox",
@@ -70,6 +69,15 @@ wait_for_state(name, SandboxState.SANDBOX_STATE_RUNNING)
 sandbox = w.sandbox.get_sandbox(name=name)
 for s in w.sandbox.list_sandboxes():
     print(s.name)
+
+# Update an existing sandbox in place. The only accepted update paths are
+# display_name and spec.compute.inactivity_timeout; only the masked fields are read.
+# The SDK's FieldMask takes field_mask=[...]: FieldMask(paths=[...]) raises TypeError.
+w.sandbox.update_sandbox(
+    name=name,
+    sandbox=Sandbox(display_name="build-runner", spec=SandboxSpec(compute=ComputeSpec(inactivity_timeout=Duration(seconds=1800)))),
+    update_mask=FieldMask(field_mask=["display_name", "spec.compute.inactivity_timeout"]),
+)
 
 # Stop keeps the home directory; it returns while STOPPING, so wait for STOPPED
 # before starting again.

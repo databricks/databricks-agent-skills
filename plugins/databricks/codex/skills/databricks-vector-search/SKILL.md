@@ -454,8 +454,8 @@ index = client.create_delta_sync_index(
 ## Related Skills
 
 - **databricks-model-serving** - Deploy agents that use VectorSearchRetrieverTool
-- **[databricks-ml-training](../databricks-ml-training/SKILL.md)** - Author and deploy a `ResponsesAgent` that uses an AI Search retriever
-- **[databricks-genie-agents](../databricks-genie-agents/SKILL.md)** - No-code document Q&A: a Genie Agent with a UC volume (replaces the legacy Knowledge Assistant); hand-roll AI Search only for custom retrieval
-- **[databricks-unstructured-pdf-generation](../databricks-unstructured-pdf-generation/SKILL.md)** - Generate documents to index in AI Search
-- **[databricks-unity-catalog](../databricks-unity-catalog/SKILL.md)** - Manage the catalogs and tables that back Delta Sync indexes
+- **[databricks-ml-training](../databricks-ml-training/SKILL.md) (skill `databricks-ml-training`)** - Author and deploy a `ResponsesAgent` that uses an AI Search retriever
+- **[databricks-genie-agents](../databricks-genie-agents/SKILL.md) (skill `databricks-genie-agents`)** - No-code document Q&A: a Genie Agent with a UC volume (replaces the legacy Knowledge Assistant); hand-roll AI Search only for custom retrieval
+- **[databricks-unstructured-pdf-generation](../databricks-unstructured-pdf-generation/SKILL.md) (skill `databricks-unstructured-pdf-generation`)** - Generate documents to index in AI Search
+- **[databricks-unity-catalog](../databricks-unity-catalog/SKILL.md) (skill `databricks-unity-catalog`)** - Manage the catalogs and tables that back Delta Sync indexes
 - **databricks-pipelines** - Build Delta tables used as AI Search sources

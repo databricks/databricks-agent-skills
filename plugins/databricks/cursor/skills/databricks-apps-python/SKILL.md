@@ -9,7 +9,7 @@ parent: databricks-core
 
 # Databricks Applications — Python backends
 
-> **First, confirm this skill is the right one.** The default for new Databricks Apps is **[databricks-apps](../databricks-apps/SKILL.md)** (AppKit — Node.js + TypeScript + React SDK). Load that skill first unless the user explicitly asks for a Python backend, is extending an existing Python app, or the team is Python-only. Everything below is the Python-backend alternative.
+> **First, confirm this skill is the right one.** The default for new Databricks Apps is **[databricks-apps](../databricks-apps/SKILL.md) (skill `databricks-apps`)** (AppKit — Node.js + TypeScript + React SDK). Load that skill first unless the user explicitly asks for a Python backend, is extending an existing Python app, or the team is Python-only. Everything below is the Python-backend alternative.
 
 ## Critical Rules for Python apps (always follow)
 
@@ -79,7 +79,7 @@ Copy this checklist and verify each item:
 
 **CLI commands**: Use [references/6-cli-approach.md](references/6-cli-approach.md) for managing app lifecycle via CLI — covers creating, deploying, monitoring, and deleting apps. (Keywords: CLI, create app, deploy app, app logs)
 
-**Foundation Models / SDK / Model Serving**: Use the **[databricks-python-sdk](../databricks-python-sdk/SKILL.md)** skill for the OpenAI-compatible foundation-model client, `WorkspaceClient` calls, and model-serving invocation — the same patterns apply inside a Databricks App. For AI Search (Vector Search) queries, use the **[databricks-vector-search](../databricks-vector-search/SKILL.md)** skill instead (`AISearchClient` with the app's service principal; see [Production and High QPS](../databricks-vector-search/SKILL.md#production-and-high-qps)). The examples in this skill's `examples/` folder (`fm-minimal-chat.py`, `fm-parallel-calls.py`, `fm-structured-outputs.py`, `llm_config.py`) show the App-side wiring only. For **UC model services** (`system.ai.*`, called on `/ai-gateway/mlflow/v1`), see the model-service note in [references/2-app-resources.md](references/2-app-resources.md) and the **`databricks-unity-gateway`** skill.
+**Foundation Models / SDK / Model Serving**: Use the **[databricks-python-sdk](../databricks-python-sdk/SKILL.md) (skill `databricks-python-sdk`)** skill for the OpenAI-compatible foundation-model client, `WorkspaceClient` calls, and model-serving invocation — the same patterns apply inside a Databricks App. For AI Search (Vector Search) queries, use the **[databricks-vector-search](../databricks-vector-search/SKILL.md) (skill `databricks-vector-search`)** skill instead (`AISearchClient` with the app's service principal; see [Production and High QPS](../databricks-vector-search/SKILL.md#production-and-high-qps) (skill `databricks-vector-search`)). The examples in this skill's `examples/` folder (`fm-minimal-chat.py`, `fm-parallel-calls.py`, `fm-structured-outputs.py`, `llm_config.py`) show the App-side wiring only. For **UC model services** (`system.ai.*`, called on `/ai-gateway/mlflow/v1`), see the model-service note in [references/2-app-resources.md](references/2-app-resources.md) and the **`databricks-unity-gateway`** skill.
 
 ---
 
@@ -87,15 +87,15 @@ Copy this checklist and verify each item:
 
 1. Determine the task type:
 
-   **New app from scratch?** → Load **[databricks-apps](../databricks-apps/SKILL.md)** first (AppKit / Node). Only stay in this skill if the user explicitly asks for a Python backend.
+   **New app from scratch?** → Load **[databricks-apps](../databricks-apps/SKILL.md) (skill `databricks-apps`)** first (AppKit / Node). Only stay in this skill if the user explicitly asks for a Python backend.
    **Python-backend confirmed?** → [Python Framework Selection](#python-framework-selection) — default to FastAPI.
    **Setting up authorization?** → Read [references/1-authorization.md](references/1-authorization.md)
    **Connecting to data/resources?** → Read [references/2-app-resources.md](references/2-app-resources.md)
    **Using Lakebase (PostgreSQL)?** → Read [references/5-lakebase.md](references/5-lakebase.md)
    **Deploying to Databricks?** → Read [references/4-deployment.md](references/4-deployment.md)
    **Using CLI for app lifecycle?** → Read [references/6-cli-approach.md](references/6-cli-approach.md)
-   **Calling foundation model / LLM APIs or model-serving endpoints?** → Load the **[databricks-python-sdk](../databricks-python-sdk/SKILL.md)** skill. This skill's `examples/` folder shows only the App-side wiring on top of those SDK patterns.
-   **Querying AI Search (Vector Search)?** → Load the **[databricks-vector-search](../databricks-vector-search/SKILL.md)** skill.
+   **Calling foundation model / LLM APIs or model-serving endpoints?** → Load the **[databricks-python-sdk](../databricks-python-sdk/SKILL.md) (skill `databricks-python-sdk`)** skill. This skill's `examples/` folder shows only the App-side wiring on top of those SDK patterns.
+   **Querying AI Search (Vector Search)?** → Load the **[databricks-vector-search](../databricks-vector-search/SKILL.md) (skill `databricks-vector-search`)** skill.
 
 2. Follow the instructions in the relevant guide.
 
@@ -209,9 +209,9 @@ class EntityIn(BaseModel):
 
 ## Related Skills
 
-- **[databricks-apps](../databricks-apps/SKILL.md)** — the default for new Databricks Apps (AppKit / Node / TypeScript + React); load it first unless a Python backend is explicitly required
-- **[databricks-python-sdk](../databricks-python-sdk/SKILL.md)** — `WorkspaceClient`, OpenAI-compatible foundation-model client, model-serving invocation; the same patterns work inside a Databricks App
-- **[databricks-vector-search](../databricks-vector-search/SKILL.md)** — AI Search (Vector Search) indexes and high-QPS queries with `AISearchClient`
-- **[databricks-lakebase](../databricks-lakebase/SKILL.md)** — persistent PostgreSQL state (autoscaling managed PG with branching)
-- **[databricks-model-serving](../databricks-model-serving/SKILL.md)** — endpoint lifecycle for ML models an App calls
+- **[databricks-apps](../databricks-apps/SKILL.md) (skill `databricks-apps`)** — the default for new Databricks Apps (AppKit / Node / TypeScript + React); load it first unless a Python backend is explicitly required
+- **[databricks-python-sdk](../databricks-python-sdk/SKILL.md) (skill `databricks-python-sdk`)** — `WorkspaceClient`, OpenAI-compatible foundation-model client, model-serving invocation; the same patterns work inside a Databricks App
+- **[databricks-vector-search](../databricks-vector-search/SKILL.md) (skill `databricks-vector-search`)** — AI Search (Vector Search) indexes and high-QPS queries with `AISearchClient`
+- **[databricks-lakebase](../databricks-lakebase/SKILL.md) (skill `databricks-lakebase`)** — persistent PostgreSQL state (autoscaling managed PG with branching)
+- **[databricks-model-serving](../databricks-model-serving/SKILL.md) (skill `databricks-model-serving`)** — endpoint lifecycle for ML models an App calls
 - **databricks-dabs** — deploying apps via DABs

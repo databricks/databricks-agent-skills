@@ -10,7 +10,7 @@ that matches the request:
 
 - Jobs / Lakeflow / workflows -> databricks-jobs
 - Pipelines / Lakeflow Spark Declarative Pipelines (formerly DLT) -> databricks-pipelines
-- Apps / AppKit -> databricks-apps
+- Apps / AppKit: new apps and changes to an existing app (pages, forms, queries) -> databricks-apps
 - Asset Bundles / DABs / databricks.yml -> databricks-dabs
 - Model Serving / endpoints -> databricks-model-serving
 - Lakebase / Postgres -> databricks-lakebase
@@ -22,7 +22,7 @@ that matches the request:
 - Genie Migrate / migration projects / bulk SQL code conversion and conversion skills -> databricks-genie-migrate
 - Genie Agents (formerly Genie Spaces): building, managing & tuning a curated Genie Agent over tables and documents; document Q&A / chat with PDFs; replaces Knowledge Assistant & Supervisor Agent (legacy) -> databricks-genie-agents
 - Geospatial Genie Agents: building a Genie Agent over spatial data (GEOMETRY / WKT / lat-lon / H3 columns, boundaries, POIs; near / within N m / per-region questions) -> databricks-genie-agents-geospatial
-- AI Functions (ai_query, ai_classify, ai_extract, ai_parse_document) -> databricks-ai-functions
+- AI Functions (ai_query, ai_classify, ai_extract, ai_mask, ai_forecast, ai_parse_document) / redacting or masking PII in SQL -> databricks-ai-functions
 - AI Runtime (AIR) / serverless GPU training / custom training Docker images -> databricks-ai-runtime
 - AI/BI dashboards -> databricks-aibi-dashboards
 - Python data apps (Streamlit, Dash, Gradio, Flask, FastAPI) -> databricks-apps-python

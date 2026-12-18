@@ -11,7 +11,7 @@ description: >-
 
 Reuse the user's expected behavior, applicable conditions, trace IDs/diagnosis, project configuration, and
 existing tests. Both bugs and new business rules require **EXPLORE → PLAN → IMPLEMENT → VERIFY**.
-Diagnosis-only requests belong to the [bundled trace-analysis guide](../../../databricks-mlflow-tracing/references/mlflow-trace-analysis/guide.md); do not infer permission to change behavior from a request to
+Diagnosis-only requests belong to the [bundled trace-analysis guide](../../../databricks-mlflow-tracing/references/mlflow-trace-analysis/guide.md) (skill `databricks-mlflow-tracing`, file `references/mlflow-trace-analysis/guide.md`); do not infer permission to change behavior from a request to
 explain a trace.
 
 Preserve the configured MLflow backend, experiment, and judge model. Use the project environment. Fetch exact
@@ -25,10 +25,10 @@ established, without silently replacing APIs/backend/provider.
 
 ## Step 1: Explore: trace-grounded diagnosis before edits
 
-Consume an existing diagnosis; otherwise use the [bundled trace-analysis guide](../../../databricks-mlflow-tracing/references/mlflow-trace-analysis/guide.md). Fetch the full trace (`mlflow
+Consume an existing diagnosis; otherwise use the [bundled trace-analysis guide](../../../databricks-mlflow-tracing/references/mlflow-trace-analysis/guide.md) (skill `databricks-mlflow-tracing`, file `references/mlflow-trace-analysis/guide.md`). Fetch the full trace (`mlflow
 traces get --trace-id <ID>`, stderr separate from JSON) and inspect LLM instructions/messages, emitted tool
 calls, tool arguments/results, retrieval/filtering, and required tools that never ran. For multi-turn issues
-inspect preceding turns too. If tracing is missing, use the [bundled tracing guide](../../../databricks-mlflow-tracing/references/mlflow-trace-instrumentation/guide.md) and
+inspect preceding turns too. If tracing is missing, use the [bundled tracing guide](../../../databricks-mlflow-tracing/references/mlflow-trace-instrumentation/guide.md) (skill `databricks-mlflow-tracing`, file `references/mlflow-trace-instrumentation/guide.md`) and
 verify a real persisted trace before diagnosis.
 
 Include existing `mlflow.notes`. Ask the user before you save their complaint, because saving writes the complaint text onto the trace. If the user approves, persist it verbatim as a HUMAN assessment with

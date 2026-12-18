@@ -6,15 +6,17 @@ description: >-
   "SQL warehouse", "SQL scripting", "stored procedure", "CALL procedure",
   "materialized view", "CREATE MATERIALIZED VIEW", "pipe syntax", "|>",
   "geospatial", "H3", "ST_", "spatial SQL", "collation", "COLLATE",
-  "ai_query", "ai_classify", "ai_extract", "ai_gen", "AI function",
   "http_request", "remote_query", "read_files", "Lakehouse Federation",
   "recursive CTE", "WITH RECURSIVE", "multi-statement transaction",
   "temp table", "temporary view", "pipe operator".
   SHOULD also invoke when the user asks about SQL best practices, data modeling
   patterns, or advanced SQL features on Databricks.
+  For AI Functions in SQL or PySpark (ai_query, ai_classify, ai_extract,
+  ai_gen, ai_forecast, ai_mask, ai_parse_document and the other ai_*
+  functions), use databricks-ai-functions instead.
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   project_files: "*.sql, */*.sql"
 parent: databricks-core
 ---
@@ -35,7 +37,7 @@ parent: databricks-core
 | Geospatial (H3) | `h3_longlatash3()`, `h3_polyfillash3()` | DBR 11.2+ | [references/geospatial-collations.md](references/geospatial-collations.md) |
 | Geospatial (ST) | `ST_Point()`, `ST_Contains()`, 80+ funcs | DBR 16.0+ | [references/geospatial-collations.md](references/geospatial-collations.md) |
 | Collations | `COLLATE`, `UTF8_LCASE`, locale-aware | DBR 16.1+ | [references/geospatial-collations.md](references/geospatial-collations.md) |
-| AI Functions | `ai_query()`, `ai_classify()`, 11+ funcs | DBR 15.1+ | [references/ai-functions.md](references/ai-functions.md) |
+| AI Functions | `ai_query()`, `ai_classify()`, 11+ funcs | DBR 15.1+ | [references/ai-functions.md](references/ai-functions.md); the full guide is the `databricks-ai-functions` skill |
 | http_request | `http_request(conn, ...)` | Pro/Serverless | [references/ai-functions.md](references/ai-functions.md) |
 | remote_query | `SELECT * FROM remote_query(...)` | Pro/Serverless | [references/ai-functions.md](references/ai-functions.md) |
 | read_files | `SELECT * FROM read_files(...)` | All | [references/read-files.md](references/read-files.md) |
@@ -129,6 +131,8 @@ FROM catalog.schema.fact_orders
 ```
 
 ### AI Functions - Enrich Data with LLMs
+
+These are quick examples. For a task built on AI Functions (classification, extraction, PII masking, forecasting, document parsing), load the `databricks-ai-functions` skill: it is the full guide.
 
 ```sql
 -- Classify support tickets

@@ -51,7 +51,7 @@ Databricks AI Functions are built-in SQL functions that invoke state-of-the-art 
 
 ## ai_query -- General-Purpose AI Function
 
-Queries a hosted `system.ai` model service or a Model Serving endpoint for custom, external, or provisioned-throughput models. Prefer a task-specific function when it fits the task. Discover hosted services through the AI Gateway listing and use the exact returned name; see [model discovery](../../databricks-ai-functions/references/2-ai-query.md#model-discovery) for CLI/REST commands and cloud exceptions. Model names in the examples must be available in the target workspace.
+Queries a hosted `system.ai` model service or a Model Serving endpoint for custom, external, or provisioned-throughput models. Prefer a task-specific function when it fits the task. Discover hosted services through the AI Gateway listing and use the exact returned name; see [model discovery](../../databricks-ai-functions/references/2-ai-query.md#model-discovery) (skill `databricks-ai-functions`, file `references/2-ai-query.md`) for CLI/REST commands and cloud exceptions. Model names in the examples must be available in the target workspace.
 
 ### Syntax
 
@@ -191,7 +191,7 @@ FROM (
 
 ### Unity Gateway Migration (403 PERMISSION_DENIED)
 
-If a legacy hosted-model call fails with a 403 asking for Unity Gateway or Unity Catalog model services, discover the replacement through the AI Gateway listing. Legacy endpoint names do not always have a matching `system.ai` model service. Use the exact listed name; custom Model Serving endpoints keep their existing names. See the [AI Functions reference](../../databricks-ai-functions/references/2-ai-query.md) for discovery and migration details.
+If a legacy hosted-model call fails with a 403 asking for Unity Gateway or Unity Catalog model services, discover the replacement through the AI Gateway listing. Legacy endpoint names do not always have a matching `system.ai` model service. Use the exact listed name; custom Model Serving endpoints keep their existing names. See the [AI Functions reference](../../databricks-ai-functions/references/2-ai-query.md) (skill `databricks-ai-functions`, file `references/2-ai-query.md`) for discovery and migration details.
 
 ```sql
 -- Before (403 once legacy endpoints are disabled):
@@ -249,7 +249,7 @@ LIMIT 10;
 
 ### ai_classify
 
-For new code, use v2.1 with JSON labels and `MAP('version', '2.1')`; read each returned label's `value` field. See [the current classification contract and examples](../../databricks-ai-functions/references/1-task-functions.md#ai_classify).
+For new code, use v2.1 with JSON labels and `MAP('version', '2.1')`; read each returned label's `value` field. See [the current classification contract and examples](../../databricks-ai-functions/references/1-task-functions.md#ai_classify) (skill `databricks-ai-functions`, file `references/1-task-functions.md`).
 
 **Version 1 — legacy compatibility:** The examples below document the ARRAY input and STRING output used by existing v1 queries. Existing v2.0 queries also remain supported; update their projections from label strings to `.value` when upgrading to v2.1.
 
@@ -291,7 +291,7 @@ FROM catalog.schema.support_tickets;
 
 ### ai_extract
 
-For new code, use v2.1 with a JSON schema and `MAP('version', '2.1')`; every scalar response field has a `value` key. See [the current extraction contract and schema format](../../databricks-ai-functions/references/1-task-functions.md#ai_extract).
+For new code, use v2.1 with a JSON schema and `MAP('version', '2.1')`; every scalar response field has a `value` key. See [the current extraction contract and schema format](../../databricks-ai-functions/references/1-task-functions.md#ai_extract) (skill `databricks-ai-functions`, file `references/1-task-functions.md`).
 
 **Version 1 — legacy compatibility:** The examples below document the ARRAY input and STRUCT output used by existing v1 queries. Existing v2.0 queries return scalar leaves directly; update their projections to read `.value` when upgrading to v2.1.
 
@@ -507,7 +507,7 @@ FROM catalog.schema.user_comments;
 
 Mask specified entity types in text (PII redaction).
 
-For new code, prefer version 2.0: pass system classifier names and `options => map('version', '2.0')`, and read the masked text from the returned VARIANT's `response` field. See [the version 2.0 contract, classifiers, and examples](../../databricks-ai-functions/references/1-task-functions.md#ai_mask).
+For new code, prefer version 2.0: pass system classifier names and `options => map('version', '2.0')`, and read the masked text from the returned VARIANT's `response` field. See [the version 2.0 contract, classifiers, and examples](../../databricks-ai-functions/references/1-task-functions.md#ai_mask) (skill `databricks-ai-functions`, file `references/1-task-functions.md`).
 
 **Version 1.0 — the fallback where version 2.0 isn't available:** The examples below document the ARRAY of plain-language labels and the STRING output of version 1.0, which also runs when no version is passed.
 

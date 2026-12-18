@@ -1,9 +1,9 @@
 ---
 name: databricks-app-design
 parent: databricks-apps
-description: 'Design the UX of custom-code Databricks Apps (AppKit/React) data screens — KPI/overview pages, reports, charts, tables, and Genie/chat data assistants — mapped to concrete AppKit components. Use when BUILDING or reviewing the UI of an AppKit/React app that displays data or answers data questions: choosing genre, layout, charts, KPIs, semantic color, required states (loading/empty/error), IBCS notation, and AI-result trust (showing generated SQL/sources for Genie/chat). A plain "create a dashboard" request means a managed AI/BI (Lakeview) dashboard → use databricks-aibi-dashboards, NOT this skill. Also NOT for non-data frontend (forms, settings, auth, marketing) or scaffolding/build/deploy (→ databricks-apps). Complements databricks-apps; use it alongside whenever a custom app has a chart, table, KPI, report, or Genie/chat/AI surface.'
+description: 'Design the UX of custom-code Databricks Apps (AppKit/React) data screens — KPI/overview pages, reports, charts, tables, and Genie/chat data assistants — mapped to concrete AppKit components. Use when BUILDING, changing, planning or reviewing a page of an AppKit/React app that displays data or answers data questions: a new page with charts, tables or KPI cards, a fix to its loading, empty or error states or misleading numbers, or a review of what could mislead its readers. Covers genre, layout, charts, KPIs, semantic color, required states (loading/empty/error), IBCS notation, and AI-result trust (show generated SQL/sources). A plain "create a dashboard" request means a managed AI/BI (Lakeview) dashboard → use databricks-aibi-dashboards, NOT this skill. Also NOT for non-data frontend (forms, settings, auth, marketing) or scaffolding, build step, deploy (→ databricks-apps). Complements databricks-apps; use it alongside whenever a custom app has a chart, table, KPI, report, or Genie/chat/AI surface.'
 metadata:
-  version: 0.1.0
+  version: "0.1.1"
 ---
 
 # Data App Design
@@ -15,7 +15,7 @@ skill merges two bodies of knowledge and binds them to implementation:
 - **Notation** — make comparable things look comparable; honest scales; scenario marks → `references/ibcs-notation.md`
 - **Implementation** — the exact AppKit components, hooks, and tokens to use → `references/appkit-cheatsheet.md`
 
-For package scripts and project-local CLI tools, use the [parent skill's package-manager selection and command placeholders](../databricks-apps/SKILL.md).
+For package scripts and project-local CLI tools, use the [parent skill's package-manager selection and command placeholders](../databricks-apps/SKILL.md) (skill `databricks-apps`).
 
 Design advice that doesn't name a real component is incomplete. Always end at a component plan.
 

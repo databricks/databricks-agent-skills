@@ -54,8 +54,8 @@ Attach a managed UC volume in `data_sources.volumes[]`: `create-space` / `update
 
 ## Related Skills
 
-- **[databricks-data-discovery](../databricks-data-discovery/SKILL.md)**: general natural-language data exploration / "ask Genie" (Genie One) across your data, when you are not targeting a specific curated Genie Agent
-- **[databricks-metric-views](../databricks-metric-views/SKILL.md)**: governed business metrics that Genie consumes. See its [SKILL.md](../databricks-metric-views/SKILL.md) for design rules that affect Genie answer quality, and [query-patterns.md](../databricks-metric-views/references/query-patterns.md) for the `MEASURE()` query rules Genie follows.
-- **[databricks-unstructured-pdf-generation](../databricks-unstructured-pdf-generation/SKILL.md)**: generate demo / eval PDFs to attach to an Agent as a volume
-- **[databricks-ml-training](../databricks-ml-training/SKILL.md)**: code agents (`ResponsesAgent`) when you need orchestration Genie can't express
-- **[databricks-unity-catalog](../databricks-unity-catalog/SKILL.md)**: manage the catalogs, schemas, tables, and volumes Genie uses
+- **[databricks-data-discovery](../databricks-data-discovery/SKILL.md) (skill `databricks-data-discovery`)**: general natural-language data exploration / "ask Genie" (Genie One) across your data, when you are not targeting a specific curated Genie Agent
+- **[databricks-metric-views](../databricks-metric-views/SKILL.md) (skill `databricks-metric-views`)**: governed business metrics that Genie consumes. See its [SKILL.md](../databricks-metric-views/SKILL.md) (skill `databricks-metric-views`) for design rules that affect Genie answer quality, and [query-patterns.md](../databricks-metric-views/references/query-patterns.md) (skill `databricks-metric-views`, file `references/query-patterns.md`) for the `MEASURE()` query rules Genie follows.
+- **[databricks-unstructured-pdf-generation](../databricks-unstructured-pdf-generation/SKILL.md) (skill `databricks-unstructured-pdf-generation`)**: generate demo / eval PDFs to attach to an Agent as a volume
+- **[databricks-ml-training](../databricks-ml-training/SKILL.md) (skill `databricks-ml-training`)**: code agents (`ResponsesAgent`) when you need orchestration Genie can't express
+- **[databricks-unity-catalog](../databricks-unity-catalog/SKILL.md) (skill `databricks-unity-catalog`)**: manage the catalogs, schemas, tables, and volumes Genie uses

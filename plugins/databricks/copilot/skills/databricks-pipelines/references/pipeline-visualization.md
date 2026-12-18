@@ -13,9 +13,8 @@ either presentation.
 ## Run the renderer
 
 Use the [pipeline graph renderer](pipeline-graph-renderer.py) to draw the graph.
-Run it with an installed **Python 3.10 or newer** interpreter, such as
-`python3.12`. It uses only the standard library; no Python packages are needed.
-If `python3` is older, use a newer installed interpreter.
+It uses only the Python standard library. If `python3` is too old, use a newer
+installed interpreter.
 
 Keep the actual display width; do not raise it to force a drawing. For chat/TUI
 answers, pass `--max-width` with the usable response width **after indentation

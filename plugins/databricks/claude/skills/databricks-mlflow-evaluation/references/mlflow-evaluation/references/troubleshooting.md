@@ -8,12 +8,12 @@ negative scores.**
 
 | Symptom | Check / next action |
 | --- | --- |
-| Missing MLflow/import/CLI | Confirm the project interpreter, installed MLflow version, and package. GenAI evaluation uses `mlflow.genai.evaluate`, not classic `mlflow.evaluate`. Use the [bundled onboarding guide](../../../../databricks-mlflow-tracing/references/mlflow-onboarding/guide.md) when connection setup is missing. |
+| Missing MLflow/import/CLI | Confirm the project interpreter, installed MLflow version, and package. GenAI evaluation uses `mlflow.genai.evaluate`, not classic `mlflow.evaluate`. Use the [bundled onboarding guide](../../../../databricks-mlflow-tracing/references/mlflow-onboarding/guide.md) (skill `databricks-mlflow-tracing`, file `references/mlflow-onboarding/guide.md`) when connection setup is missing. |
 | Invalid Databricks profile/auth | Check the selected workspace/profile and authenticated CLI/SDK context. Report missing login/access without changing backend or exposing credentials. |
 | Experiment missing/inaccessible | Resolve the exact intended ID/name and distinguish permission/network failures from absence before creating anything. |
 | Local server port busy | Check whether the intended server already runs; select another port only for an authorized new server. Do not kill unrelated servers. |
 | Agent import fails | Use the project environment and real module path; install the project in editable mode if that is its normal setup. |
-| No persisted trace | Reuse the [bundled tracing guide](../../../../databricks-mlflow-tracing/references/mlflow-trace-instrumentation/guide.md). Check destination, tracing enablement on the actual invoked path, flush, then fetch by trace ID in the intended experiment. A local ID alone is insufficient. |
+| No persisted trace | Reuse the [bundled tracing guide](../../../../databricks-mlflow-tracing/references/mlflow-trace-instrumentation/guide.md) (skill `databricks-mlflow-tracing`, file `references/mlflow-trace-instrumentation/guide.md`). Check destination, tracing enablement on the actual invoked path, flush, then fetch by trace ID in the intended experiment. A local ID alone is insufficient. |
 | Missing framework spans | Check installed integration/library compatibility and when autologging is enabled. LangGraph uses `mlflow.langchain.autolog()`; do not invent `mlflow.langgraph`. |
 | Disconnected model traces | Verify the production agent/framework instrumentation actually runs. Add a missing application boundary only when necessary; do not duplicate spans already supplied by autologging. |
 | Missing session association | Call `mlflow.update_current_trace(session_id=session_id)` while a trace is active. Reuse a stable ID across turns, not a new ID per turn. |

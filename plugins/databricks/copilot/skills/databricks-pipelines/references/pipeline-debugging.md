@@ -14,7 +14,7 @@ Use this skill when a user asks about pipeline failures, run history, or wants t
 
 ### Step 1 — Survey the update history
 
-List recent pipeline updates (`databricks pipelines list-updates <pipeline-id>`). Each entry includes `update_id`, `state`, `creation_time`, `cause`, `full_refresh` and `validate_only` (a dry run); reading one update adds its `config`.
+For run history or health alone, show [Run history](pipeline-history.md) and stop. For a failure investigation, show it once before diagnosing. To identify an update for further inspection, use `databricks pipelines list-updates <pipeline-id>`. Each entry includes `update_id`, `state`, `creation_time`, `cause`, `full_refresh` and `validate_only` (a dry run). Reading one update adds its `config`.
 
 Look for patterns: are failures consistent or intermittent, when did they start, and which was the last successful update? The first page of recent updates is usually enough; only page back (`--page-token`) if the failure is older, and avoid scanning the entire history.
 
@@ -24,7 +24,7 @@ Pick the most recent failed `update_id` and read its update (`databricks pipelin
 
 ### Step 3 — Read the errors
 
-List the pipeline events through the REST API, which returns each event's `details` (`databricks pipelines list-pipeline-events` leaves them out), to surface the failing update's errors and warnings, for example `databricks api get "/api/2.0/pipelines/<pipeline-id>/events?max_results=100&filter=level%20in%20('ERROR','WARN')"`. The response is one page of events, newest first across all updates; follow `next_page_token` (as `page_token`; a request with `page_token` may set only `max_results` besides it) if the failing update's events are older. Keep the events whose `origin.update_id` is the failing update (the server-side filter covers level and timestamp, not the update or event type). For any event that warrants deeper inspection, read its full `error` (exception chain) and `details`.
+Read the failing update's events with `databricks api get "/api/2.0/pipelines/<pipeline-id>/events" --json "{\"filter\":\"update_id = '<update-id>'\",\"max_results\":100}"` to get each event's `details`. Follow `next_page_token` as `page_token` with only `max_results` alongside it. Check `origin.update_id` and select errors and warnings. For any event that warrants deeper inspection, read its full `error` (exception chain) and `details`.
 
 ### Step 4 — Compare against the last good run
 

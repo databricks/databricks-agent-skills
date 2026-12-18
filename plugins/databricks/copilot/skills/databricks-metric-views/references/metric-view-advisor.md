@@ -374,7 +374,7 @@ Ask the user if they want to deploy:
 > | # | Option |
 > |---|--------|
 > | 1 | **Deploy now** — I'll create the metric views (includes materialization if configured) |
-> | 2 | **Source-controlled** — commit the saved SQL and deploy it through a bundle-managed SQL job (DABs), so the definition is version-controlled and re-deployable. See [SKILL.md § Source-controlled deployment](../SKILL.md#source-controlled-deployment-with-declarative-automation-bundles) and the [`databricks-dabs`](../../databricks-dabs/SKILL.md) skill for the bundle layout. |
+> | 2 | **Source-controlled** — commit the saved SQL and deploy it through a bundle-managed SQL job (DABs), so the definition is version-controlled and re-deployable. See [SKILL.md § Source-controlled deployment](../SKILL.md#source-controlled-deployment-with-declarative-automation-bundles) and the [`databricks-dabs`](../../databricks-dabs/SKILL.md) (skill `databricks-dabs`) skill for the bundle layout. |
 > | 3 | **Review only** — you already have the SQL files; you'll deploy manually later |
 
 For option 2, use the saved `.sql` file as the bundle SQL job's source (don't hand-inline the DDL).

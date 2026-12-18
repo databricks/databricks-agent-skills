@@ -4,7 +4,7 @@ Use this when the user asks to optimize a prompt, including `mlflow.genai.optimi
 
 ## Prepare the optimization run
 
-1. Register the current prompt in MLflow Prompt Registry. On Databricks, confirm its Unity Catalog `catalog.schema.name` and the registry preview/configuration described in the [bundled onboarding guide](../../../../databricks-mlflow-tracing/references/mlflow-onboarding/guide.md); do not overwrite a production alias as part of setup.
+1. Register the current prompt in MLflow Prompt Registry. On Databricks, confirm its Unity Catalog `catalog.schema.name` and the registry preview/configuration described in the [bundled onboarding guide](../../../../databricks-mlflow-tracing/references/mlflow-onboarding/guide.md) (skill `databricks-mlflow-tracing`, file `references/mlflow-onboarding/guide.md`); do not overwrite a production alias as part of setup.
 2. Create or discover a GenAI dataset with **both `inputs` and `expectations` in every training record**. An inputs-only evaluation dataset is insufficient for GEPA. Keep a separate holdout dataset that the optimizer cannot see.
 3. Use a `predict_fn` that loads the registered prompt URI on each invocation, so the optimizer can substitute candidates. Verify it runs on one record before optimizing the full set.
 4. Choose scorers that measure the user's actual goal. A domain-specific LLM judge should be checked against human labels first; see [judge alignment](judge-alignment.md). If a judge emits categorical `Feedback.value`, verify how the installed optimizer aggregates it before using it as a numeric objective.

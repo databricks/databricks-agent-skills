@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Read a pipeline's event history and draw its recorded dependencies. Python 3.10+."""
+"""Read a pipeline's event history and draw its recorded dependencies."""
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -18,13 +20,13 @@ from typing import Any, Iterator
 from urllib.parse import quote, urlencode, urlsplit
 from uuid import UUID
 
-if sys.version_info >= (3, 10):
+if sys.version_info >= (3, 9):
     from dataclasses import dataclass, field
 else:
     raise SystemExit(
-        "Pipeline graph renderer requires Python 3.10 or newer "
+        "Pipeline rendering requires Python 3.9 or newer "
         f"(found {sys.version_info.major}.{sys.version_info.minor}). "
-        "Run it with an installed Python 3.10+ interpreter, such as python3.12."
+        "Run it with a newer installed interpreter, such as python3.12."
     )
 
 TYPE_GLYPH = {"STREAMING_TABLE": "◫", "MATERIALIZED_VIEW": "▣", "VIEW": "◎", "SINK": "⇥", "SOURCE": "◈"}

@@ -305,7 +305,7 @@ Before deploying, verify:
 
 ## Related Skills
 
-- **[databricks-apps](../databricks-apps/SKILL.md)** - a custom-code interactive app (write-back, bespoke UI, in-app chat / Genie) instead of a managed dashboard
-- **[databricks-unity-catalog](../databricks-unity-catalog/SKILL.md)** - for querying the underlying data and system tables
-- **[databricks-pipelines](../databricks-pipelines/SKILL.md)** - for building the data pipelines that feed dashboards
-- **[databricks-jobs](../databricks-jobs/SKILL.md)** - for scheduling dashboard data refreshes
+- **[databricks-apps](../databricks-apps/SKILL.md) (skill `databricks-apps`)** - a custom-code interactive app (write-back, bespoke UI, in-app chat / Genie) instead of a managed dashboard
+- **[databricks-unity-catalog](../databricks-unity-catalog/SKILL.md) (skill `databricks-unity-catalog`)** - for querying the underlying data and system tables
+- **[databricks-pipelines](../databricks-pipelines/SKILL.md) (skill `databricks-pipelines`)** - for building the data pipelines that feed dashboards
+- **[databricks-jobs](../databricks-jobs/SKILL.md) (skill `databricks-jobs`)** - for scheduling dashboard data refreshes

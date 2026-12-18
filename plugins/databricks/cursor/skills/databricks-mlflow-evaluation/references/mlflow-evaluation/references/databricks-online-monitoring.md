@@ -1,6 +1,6 @@
 # Score production traces on Databricks
 
-Apply registered scorers to a sample of production traces on Databricks. Set up and verify the trace destination with the [bundled tracing guide](../../../../databricks-mlflow-tracing/references/mlflow-trace-instrumentation/guide.md) first.
+Apply registered scorers to a sample of production traces on Databricks. Set up and verify the trace destination with the [bundled tracing guide](../../../../databricks-mlflow-tracing/references/mlflow-trace-instrumentation/guide.md) (skill `databricks-mlflow-tracing`, file `references/mlflow-trace-instrumentation/guide.md`) first.
 
 ## Configure
 
@@ -11,4 +11,4 @@ Apply registered scorers to a sample of production traces on Databricks. Set up 
 
 ## Operate
 
-List registered scorers and their states, retrieve a named scorer, and update its sample rate deliberately. To pause scoring while keeping registration, stop it. Delete the registration only when it is no longer needed. Keep an aligned judge's version associated with its monitoring period; comparing raw scores across judge revisions is misleading. Use the [bundled trace-metrics guide](../../../../databricks-mlflow-tracing/references/mlflow-trace-metrics/guide.md) for aggregated quality and cost trends on supported OSS servers, and inspect the underlying traces for failures.
+List registered scorers and their states, retrieve a named scorer, and update its sample rate deliberately. To pause scoring while keeping registration, stop it. Delete the registration only when it is no longer needed. Keep an aligned judge's version associated with its monitoring period; comparing raw scores across judge revisions is misleading. Use the [bundled trace-metrics guide](../../../../databricks-mlflow-tracing/references/mlflow-trace-metrics/guide.md) (skill `databricks-mlflow-tracing`, file `references/mlflow-trace-metrics/guide.md`) for aggregated quality and cost trends on supported OSS servers, and inspect the underlying traces for failures.

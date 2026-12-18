@@ -27,12 +27,12 @@ useEffect(() => { fetch("/api/whoami").then(r => (r.ok ? r.json() : null)).then(
 **Queries run as that user (OBO).** `genie()` runs every route on behalf of the signed-in user and rejects
 requests without a user token (in local development, `NODE_ENV=development`, such a request can run as your local
 credentials instead), so the app needs the `genie` user API scope (see the parent
-skill's [genie.md](../../databricks-apps/references/appkit/genie.md)). When the workspace admin restricts the
+skill's [genie.md](../../databricks-apps/references/appkit/genie.md) (skill `databricks-apps`, file `references/appkit/genie.md`)). When the workspace admin restricts the
 allowed app user API scopes, `genie` must be on that list; an allowed `dashboards.genie` entry does not cover it,
 and deploy fails with `PERMISSION_DENIED` ("The scope genie is not allowed in this workspace").
 
 Register the plugin with `genie()` (no args); it reads `DATABRICKS_GENIE_SPACE_ID` from the env, per the
-parent skill's [genie.md](../../databricks-apps/references/appkit/genie.md). (Multi-space config: `npx @databricks/appkit docs ./docs/plugins/genie.md`.)
+parent skill's [genie.md](../../databricks-apps/references/appkit/genie.md) (skill `databricks-apps`, file `references/appkit/genie.md`). (Multi-space config: `npx @databricks/appkit docs ./docs/plugins/genie.md`.)
 
 ## 2. Show the generated SQL (never hide how the answer was produced)
 `useGenieChat` messages carry attachments with the generated query (exact shape is versioned — see

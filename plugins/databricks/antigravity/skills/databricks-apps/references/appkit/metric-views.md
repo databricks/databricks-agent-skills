@@ -43,7 +43,7 @@ one entry per metric view under `metricViews`:
 
 **Do NOT guess the FQN.** Find metric views as in **Data Discovery** in [SKILL.md](../../SKILL.md).
 To list a schema's metric views by hand (see
-[Manual Data Exploration](../../../databricks-core/manual-data-exploration.md)), list that exact
+[Manual Data Exploration](../../../databricks-core/manual-data-exploration.md) (skill `databricks-core`, file `manual-data-exploration.md`)), list that exact
 schema and keep the `METRIC_VIEW` rows. The first column is the full name to use as `source`:
 
 ```bash

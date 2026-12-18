@@ -14,7 +14,7 @@ Run code on Databricks. Four execution modes—choose based on workload. Most ex
 
 ## Execution Mode Decision Matrix
 
-| Aspect | [Databricks Connect](references/1-databricks-connect.md) ⭐ | [Serverless Job](references/2-serverless-job.md) | [Interactive Cluster](references/3-interactive-cluster.md) | [Databricks Sandbox](../databricks-sandbox/SKILL.md) |
+| Aspect | [Databricks Connect](references/1-databricks-connect.md) ⭐ | [Serverless Job](references/2-serverless-job.md) | [Interactive Cluster](references/3-interactive-cluster.md) | [Databricks Sandbox](../databricks-sandbox/SKILL.md) (skill `databricks-sandbox`) |
 |--------|-------------------|----------------|---------------------|---------------------|
 | **Use for** | Spark code (ETL, data gen) | Heavy processing (ML) | State across tool calls, Scala/R | Untrusted / agent-generated code, isolated env |
 | **Startup** | Instant | ~25-50s cold start | ~5min if stopped | ~1s (warm start) |
@@ -24,7 +24,7 @@ Run code on Databricks. Four execution modes—choose based on workload. Most ex
 
 ### Decision Flow
 
-Main decision point: if you're using Declarative Automation Bundles (DABs) then follow the instructions of the [`databricks-dabs` skill](../../skills/databricks-dabs/SKILL.md) first. In short, you can use `databricks bundle run` to run code associated with jobs, pipelines, and other resources. This can be recognized by looking for a `databricks.yml` file in the project root. If these resources don't exist, or if you're not using DABs, then proceed with the below.
+Main decision point: if you're using Declarative Automation Bundles (DABs) then follow the instructions of the [`databricks-dabs` skill](../databricks-dabs/SKILL.md) (skill `databricks-dabs`) first. In short, you can use `databricks bundle run` to run code associated with jobs, pipelines, and other resources. This can be recognized by looking for a `databricks.yml` file in the project root. If these resources don't exist, or if you're not using DABs, then proceed with the below.
 
 Prefer Databricks Connect for all spark-based workload, then serverless.
 ```
@@ -102,7 +102,7 @@ Interactive clusters are **slow to start (3-8 min)** and cost money while runnin
 
 ### Databricks Sandbox → [skill](../databricks-sandbox/SKILL.md)
 
-Isolated serverless environment for running untrusted or agent-generated code, driven through the Databricks SDK. Prefer it for agent tool-execution and ephemeral build/test environments rather than Spark workloads. Ask the user before you create a sandbox, since it bills while running. See the [`databricks-sandbox`](../databricks-sandbox/SKILL.md) skill for lifecycle, command execution, and file operations.
+Isolated serverless environment for running untrusted or agent-generated code, driven through the Databricks SDK. Prefer it for agent tool-execution and ephemeral build/test environments rather than Spark workloads. Ask the user before you create a sandbox, since it bills while running. See the [`databricks-sandbox`](../databricks-sandbox/SKILL.md) (skill `databricks-sandbox`) skill for lifecycle, command execution, and file operations.
 
 ## CLI Command Map
 
@@ -174,7 +174,7 @@ databricks warehouses delete <WAREHOUSE_ID>
 
 ## Related Skills
 
-- **[databricks-synthetic-data-gen](../databricks-synthetic-data-gen/SKILL.md)** — Data generation using Spark + Faker
+- **[databricks-synthetic-data-gen](../databricks-synthetic-data-gen/SKILL.md) (skill `databricks-synthetic-data-gen`)** — Data generation using Spark + Faker
 - **databricks-jobs** — Production job orchestration
-- **[databricks-dbsql](../databricks-dbsql/SKILL.md)** — SQL warehouse and AI functions
-- **[databricks-sandbox](../databricks-sandbox/SKILL.md)** — Isolated serverless sandboxes for untrusted / agent-generated code
+- **[databricks-dbsql](../databricks-dbsql/SKILL.md) (skill `databricks-dbsql`)** — SQL warehouse and AI functions
+- **[databricks-sandbox](../databricks-sandbox/SKILL.md) (skill `databricks-sandbox`)** — Isolated serverless sandboxes for untrusted / agent-generated code

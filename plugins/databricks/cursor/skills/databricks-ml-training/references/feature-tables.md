@@ -141,7 +141,7 @@ fe.publish_table(
 )
 ```
 
-Once published, a model logged with `fe.log_model` looks its features up when it is served; for endpoint lifecycle see [databricks-model-serving](../../databricks-model-serving/SKILL.md).
+Once published, a model logged with `fe.log_model` looks its features up when it is served; for endpoint lifecycle see [databricks-model-serving](../../databricks-model-serving/SKILL.md) (skill `databricks-model-serving`).
 
 A model built on Feature Views doesn't look up a published table. Serve the table's columns through Feature Views over it (below), materialized with `materialize_features`. *(test observation: after `publish_table`, the endpoint failed with `Online feature store setup failed`)*
 

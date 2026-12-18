@@ -27,7 +27,7 @@ databricks knowledge-assistants delete-knowledge-assistant "knowledge-assistants
 - **Status:** `CREATING` (2–5 min, up to 10) → `ONLINE` → `OFFLINE`.
 - **Troubleshooting:** stuck `CREATING` → wait, check quotas and that the path exists. Docs not indexed → format, path, file permissions. Poor answers → well-structured docs, smaller files, clear headings.
 - **Examples:** `databricks knowledge-assistants create-example "knowledge-assistants/{ka_id}" --json '{"question": "...", "guidelines": ["..."]}'` (with `--json`, only the parent is positional), plus `list-` / `get-` / `update-` / `delete-example`.
-- **Eval:** a `pdf_eval_questions.json` (`{"file.pdf": {"question", "expected_fact"}}`) from [databricks-unstructured-pdf-generation](../../databricks-unstructured-pdf-generation/SKILL.md) validates retrieval.
+- **Eval:** a `pdf_eval_questions.json` (`{"file.pdf": {"question", "expected_fact"}}`) from [databricks-unstructured-pdf-generation](../../databricks-unstructured-pdf-generation/SKILL.md) (skill `databricks-unstructured-pdf-generation`) validates retrieval.
 
 ## Supervisor Agent (MAS)
 

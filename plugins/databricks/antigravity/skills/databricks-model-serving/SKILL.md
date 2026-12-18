@@ -1,9 +1,9 @@
 ---
 name: databricks-model-serving
-description: "Databricks Model Serving endpoint lifecycle and ops. Use when asked to: serve a Feature Views model with automatic online feature lookup (see the databricks-ml-training real-time predictions section); CRUD serving endpoints (CLI or MLflow Deployments client); configure traffic routing for A/B / canary deploys and zero-downtime version swaps; retrieve OpenAPI schemas; inspect logs, metrics, or permissions; manage legacy AI Gateway rate limits (not Unity Gateway); discover Foundation Model API endpoints at runtime; integrate endpoints into Databricks Apps; or stream from off-platform clients (Vercel AI SDK v6, standalone Node.js). NOT for: Unity Gateway CRUD and management (databricks-unity-gateway), training, MLflow autologging, UC registration, custom PyFunc/ResponsesAgent authoring (databricks-ml-training); no-code document / data agents incl. legacy Knowledge Assistants & Supervisor Agents (databricks-genie-agents); MLflow evaluation (databricks-mlflow-evaluation)."
+description: "Databricks Model Serving endpoint lifecycle and ops. Use when asked to: serve a Feature Views model with automatic online feature lookup (databricks-ml-training, real-time predictions); CRUD serving endpoints (CLI or MLflow Deployments client); route traffic for A/B / canary deploys and zero-downtime version swaps; retrieve OpenAPI schemas; inspect logs and metrics; inspect, grant or fix serving endpoint permissions (CAN_QUERY); manage legacy AI Gateway rate limits (not Unity Gateway); discover Foundation Model API endpoints at runtime; integrate endpoints into Databricks Apps; or stream from off-platform clients (Vercel AI SDK v6, standalone Node.js). NOT for: Unity Gateway CRUD and management (databricks-unity-gateway), training, MLflow autologging, UC registration, custom PyFunc/ResponsesAgent authoring (databricks-ml-training); no-code document / data agents incl. legacy Knowledge Assistants & Supervisor Agents (databricks-genie-agents); MLflow evaluation (databricks-mlflow-evaluation)."
 compatibility: Requires databricks CLI (>= v0.294.0)
 metadata:
-  version: "0.6.0"
+  version: "0.6.1"
   cli_command_groups: "serving-endpoints"
 parent: databricks-core
 ---
@@ -34,7 +34,7 @@ Endpoint facts for this path:
 - The endpoint reads the online store as its own per-deployment service principal, which needs `SELECT` on the online tables. Whoever creates the endpoint needs `SELECT` on the tables behind its features. If lookups fail after an online table is recreated, update the endpoint with a changed configuration, such as a new model version; an update that repeats the current configuration doesn't redeploy.
 - Route optimization can only be enabled when the endpoint is created, and a route-optimized endpoint needs an OAuth token with authorization details at its own URL; a PAT gets `401 Malformed token`, and an OAuth token without authorization details gets `Missing authorization details`. Use a standard endpoint unless the caller can do that exchange. Scale-to-zero isn't recommended for production.
 
-The end-to-end path (serving decisions, gates, recipes) is in the [databricks-ml-training real-time predictions section](../databricks-ml-training/SKILL.md#real-time-predictions) and [realtime-serving.md](../databricks-ml-training/references/realtime-serving.md).
+The end-to-end path (serving decisions, gates, recipes) is in the [databricks-ml-training real-time predictions section](../databricks-ml-training/SKILL.md#real-time-predictions) (skill `databricks-ml-training`) and [realtime-serving.md](../databricks-ml-training/references/realtime-serving.md) (skill `databricks-ml-training`, file `references/realtime-serving.md`).
 
 When waiting on an endpoint, stop on `config_update == "UPDATE_FAILED"` and read the served entity's `state.deployment_state_message`; a loop that waits only for `READY` spins forever on a failed update.
 
@@ -200,6 +200,13 @@ Run `databricks serving-endpoints <subcommand> -h` for usage details.
 | Runtime logs | `logs <NAME> <SERVED_MODEL>` | |
 | Metrics (Prometheus format) | `export-metrics <NAME>` | |
 | Permissions | `get-permissions <ENDPOINT_ID>` | ⚠️ Uses endpoint **ID** (hex string), not name. Find ID via `get`. |
+| Grant a permission (e.g. `CAN_QUERY`) | `update-permissions <ENDPOINT_ID> --json '{"access_control_list": [{"group_name": "analysts", "permission_level": "CAN_QUERY"}]}'` | Endpoint **ID**, not name. Use it only to add a grant or to raise one; other grants stay. To lower or remove a grant, use `set-permissions`. A grant names `user_name`, `group_name` or `service_principal_name`. |
+| Replace all permissions | `set-permissions <ENDPOINT_ID> --json '{"access_control_list": [...]}'` | ⚠️ Endpoint **ID**, not name. Replaces every direct grant on the endpoint (none given = all removed). Use `update-permissions` to add one. See below. |
+
+Before a permissions change:
+
+- When a `set-permissions` drops or lowers direct grants that the user did not name, show the user the current direct grants from `get-permissions` (the `all_permissions` items whose `inherited` is false; inherited grants stay) and the new list, and ask first. Just before the write, read `get-permissions` again: if the grants changed, show the new list and ask again. When the user asked to replace all grants, skip the ask.
+- Always say so when the change removes or lowers the caller's `CAN_MANAGE`, direct or through a group: a caller who is not an admin then cannot manage the endpoint.
 
 ## What's Next
 
@@ -230,11 +237,11 @@ env:
 
 Use the env var name the reading code expects: `agents()` reads `DATABRICKS_SERVING_ENDPOINT_NAME`; the custom-route example reads `FORECAST_ENDPOINT`.
 
-Then wire the endpoint into your app: an endpoint that streams chat responses through the `agents()` plugin, or one that returns a single JSON response (such as a `pyfunc` or `sklearn` model without `predict_stream`) from a custom route in `onPluginsReady` ([Custom model endpoints](../databricks-apps/references/appkit/model-serving.md#custom-model-endpoints)). Call foundation models through a [Unity Catalog model service](../databricks-apps/references/appkit/model-serving.md#unity-catalog-model-services) instead: under Enforce Unity Gateway, direct calls to pay-per-token foundation-model endpoints, and to provisioned-throughput endpoints marked Unity Gateway-only, return 403. On Azure Government, Azure China and AWS GovCloud/DoD, where `system.ai.*` names aren't available yet, call the `databricks-<model>` endpoints. For the full app integration pattern, use the **`databricks-apps`** skill and read the [Agents Guide](../databricks-apps/references/appkit/agents.md).
+Then wire the endpoint into your app: an endpoint that streams chat responses through the `agents()` plugin, or one that returns a single JSON response (such as a `pyfunc` or `sklearn` model without `predict_stream`) from a custom route in `onPluginsReady` ([Custom model endpoints](../databricks-apps/references/appkit/model-serving.md#custom-model-endpoints) (skill `databricks-apps`, file `references/appkit/model-serving.md`)). Call foundation models through a [Unity Catalog model service](../databricks-apps/references/appkit/model-serving.md#unity-catalog-model-services) (skill `databricks-apps`, file `references/appkit/model-serving.md`) instead: under Enforce Unity Gateway, direct calls to pay-per-token foundation-model endpoints, and to provisioned-throughput endpoints marked Unity Gateway-only, return 403. On Azure Government, Azure China and AWS GovCloud/DoD, where `system.ai.*` names aren't available yet, call the `databricks-<model>` endpoints. For the full app integration pattern, use the **`databricks-apps`** skill and read the [Agents Guide](../databricks-apps/references/appkit/agents.md) (skill `databricks-apps`, file `references/appkit/agents.md`).
 
 ### Develop & deploy new models
 
-This skill is ops-focused (manage existing endpoints). For the dev-side flow — training, MLflow tracking, UC registration, custom PyFunc authoring, and hand-rolled `ResponsesAgent` code — see **[databricks-ml-training](../databricks-ml-training/SKILL.md)** (experimental).
+This skill is ops-focused (manage existing endpoints). For the dev-side flow — training, MLflow tracking, UC registration, custom PyFunc authoring, and hand-rolled `ResponsesAgent` code — see **[databricks-ml-training](../databricks-ml-training/SKILL.md) (skill `databricks-ml-training`)** (experimental).
 
 ## Foundation Model API endpoints
 
@@ -266,6 +273,6 @@ For apps deployed **outside** Databricks Apps (Vercel, AWS, standalone Node.js) 
 | `RESOURCE_DOES_NOT_EXIST` | Verify endpoint name with `list` |
 | Query returns 404 | Endpoint may still be provisioning; check `state.ready` via `get` |
 | `Online feature store setup failed` | Online store not `AVAILABLE`, or features not materialized yet. See [Serving a model that uses Feature Views](#serving-a-model-that-uses-feature-views-real-time-ml) |
-| Logs show `columns are missing: {...}` for a Feature Views model | The model takes inputs that aren't features. Retrain with the keys and timeseries columns in `exclude_columns`, so every model input is a feature (see [realtime-serving.md](../databricks-ml-training/references/realtime-serving.md#9-errors-and-fixes)) |
+| Logs show `columns are missing: {...}` for a Feature Views model | The model takes inputs that aren't features. Retrain with the keys and timeseries columns in `exclude_columns`, so every model input is a feature (see [realtime-serving.md](../databricks-ml-training/references/realtime-serving.md#9-errors-and-fixes) (skill `databricks-ml-training`, file `references/realtime-serving.md`)) |
 | `RATE_LIMIT_EXCEEDED` (429) | AI Gateway rate limit; check `put-ai-gateway` config or retry after backoff |
 | Endpoint missing from the Serving UI after deploy | UI filter defaults to "Owned by me". Deploy jobs run as a service principal, so the endpoint is hidden until you switch to "All". `databricks serving-endpoints list` always shows it. |
