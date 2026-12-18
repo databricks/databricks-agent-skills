@@ -16,7 +16,7 @@ from pathlib import Path
 _REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO / "scripts"))
 
-from skillsgen import links  # noqa: E402
+from skillsgen import links, render_links, validators  # noqa: E402
 
 _VECTORS = json.loads((Path(__file__).parent / "testdata" / "golden-link-vectors.json").read_text())
 
@@ -499,6 +499,172 @@ class DestinationAndAmbiguityTest(unittest.TestCase):
             ),
             [],
         )
+
+
+class PublishRenderTest(unittest.TestCase):
+    def _write(self, root: Path, files: dict[str, str]) -> None:
+        for rel, text in files.items():
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+
+    def test_a_link_to_an_unknown_skill_is_not_hidden_in_a_partial_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(
+                root,
+                {
+                    "skills/a/SKILL.md": "# A\n\n[gone](skill://databricks.com/left-out/SKILL.md) [typo](skill://databricks.com/typo/SKILL.md)\n",
+                },
+            )
+            render_links.render_skill_links(root, partial=True, excluded={"left-out": "stable"})
+            text = (root / "skills/a/SKILL.md").read_text()
+            self.assertIn("(skill `left-out`, not included here)", text)
+            self.assertTrue(validators.check_rendered_skill_links(root))
+
+    def test_an_ambiguous_plain_path_keeps_the_file_a_filesystem_reads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(
+                root,
+                {
+                    "skills/a/SKILL.md": "# A\n",
+                    "skills/a/guide.md": "# Root\n",
+                    "skills/a/references/guide.md": "# Sibling\n",
+                    "skills/a/references/a.md": "[g](guide.md)\n",
+                },
+            )
+            render_links.render_skill_links(root)
+            self.assertEqual((root / "skills/a/references/a.md").read_text(), "[g](./guide.md)\n")
+            self.assertEqual(render_links.render_skill_links(root), [])
+
+    def test_no_text_is_added_inside_a_heading_of_a_partial_tree_or_a_setext_heading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(
+                root,
+                {
+                    "skills/a/SKILL.md": "# A\n\n## See [B](../b/SKILL.md)\n\nSee [C](../c/SKILL.md)\n---\n\n[x](#see-b)\n",
+                    "skills/c/SKILL.md": "# C\n",
+                },
+            )
+            render_links.render_skill_links(root, partial=True, excluded={"b": "stable"})
+            text = (root / "skills/a/SKILL.md").read_text()
+            self.assertIn("## See B\n", text)
+            self.assertIn("See [C](../c/SKILL.md)\n---", text)
+            self.assertEqual(validators.check_rendered_skill_links(root), [])
+
+    def test_a_label_is_not_added_inside_a_heading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(
+                root,
+                {
+                    "skills/a/SKILL.md": "# A\n\n## See [B](../b/SKILL.md)\n\n[back](#see-b)\n",
+                    "skills/b/SKILL.md": "# B\n",
+                },
+            )
+            render_links.render_skill_links(root)
+            self.assertIn("## See [B](../b/SKILL.md)\n", (root / "skills/a/SKILL.md").read_text())
+            self.assertEqual(validators.check_rendered_skill_links(root), [])
+
+    def test_bundles_can_be_left_out_of_the_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write(root, {"plugins/databricks/claude/skills/a/SKILL.md": "# A\n\n[x](skill://databricks.com/a/SKILL.md)\n"})
+            self.assertTrue(validators.check_rendered_skill_links(root))
+            self.assertEqual(validators.check_rendered_skill_links(root, bundles=False), [])
+
+
+class RenderTreeTest(unittest.TestCase):
+    def _tree(self, root: Path) -> None:
+        for name, files in {
+            "a": {
+                "SKILL.md": "# A\n\nSee [guide](references/guide.md) and [core](skill://databricks.com/b/SKILL.md).\n",
+                "references/guide.md": "# Guide\n\n## Part\n\nBack: [up](SKILL.md), [file](skill://databricks.com/b/x.md#part), [sib](references/other.md).\n",
+                "references/other.md": "# Other\n",
+            },
+            "b": {"SKILL.md": "# B\n", "x.md": "# X\n\n## Part\n"},
+        }.items():
+            for rel, text in files.items():
+                path = root / "skills" / name / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+
+    def test_render_then_check_and_second_render_is_a_no_op(self):
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._tree(root)
+            self.assertTrue(validators.check_rendered_skill_links(root))
+            changed = render_links.render_skill_links(root)
+            self.assertEqual(changed, ["skills/a/SKILL.md", "skills/a/references/guide.md"])
+            self.assertEqual(
+                (root / "skills/a/SKILL.md").read_text(),
+                "# A\n\nSee [guide](references/guide.md) and [core](../b/SKILL.md) (skill `b`).\n",
+            )
+            self.assertIn(
+                "[up](../SKILL.md), [file](../../b/x.md#part) (skill `b`, file `x.md`), [sib](other.md).",
+                (root / "skills/a/references/guide.md").read_text(),
+            )
+            self.assertEqual(validators.check_rendered_skill_links(root), [])
+            self.assertEqual(render_links.render_skill_links(root), [])
+
+    def test_a_link_to_a_missing_skill_fails_the_gate_unless_the_tree_is_partial(self):
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "skills" / "a"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("# A\n\n[gone](skill://databricks.com/nope/SKILL.md)\n")
+            render_links.render_skill_links(root)
+            self.assertTrue(validators.check_rendered_skill_links(root))
+            (skill / "SKILL.md").write_text("# A\n\n[gone](skill://databricks.com/nope/SKILL.md)\n")
+            render_links.render_skill_links(root, partial=True)
+            self.assertEqual(validators.check_rendered_skill_links(root), [])
+            self.assertIn("(skill `nope`, not included here)", (skill / "SKILL.md").read_text())
+
+    def test_the_gate_fails_on_a_raw_skill_uri_in_a_bundle(self):
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bundle = root / "plugins" / "databricks" / "claude" / "skills" / "a"
+            bundle.mkdir(parents=True)
+            (bundle / "SKILL.md").write_text("# A\n\n[x](skill://databricks.com/a/SKILL.md)\n")
+            errors = validators.check_bundle_skill_links(root)
+            self.assertEqual(len(errors), 1, errors)
+            self.assertIn("plugins/databricks/claude/skills/a/SKILL.md:3", errors[0])
+            self.assertIn("skill:// link", errors[0])
+
+    def test_filesystem_rendering_is_idempotent_for_every_vector(self):
+        for vector in _VECTORS["vectors"]:
+            if "expected" not in vector:
+                continue
+            catalog = _vector_catalog(vector)
+            once = links.render_markdown(
+                vector["input_markdown"], source_skill=vector["source_skill"],
+                source_file=vector["source_file"], profile=links.Profile.FILESYSTEM, catalog=catalog,
+            )
+            twice = links.render_markdown(
+                once, source_skill=vector["source_skill"], source_file=vector["source_file"],
+                profile=links.Profile.FILESYSTEM, catalog=catalog,
+            )
+            self.assertEqual(once, twice, vector["id"])
+
+
+class RenderedSiblingTest(unittest.TestCase):
+    def test_a_sibling_stays_file_relative_when_the_skill_root_has_that_name(self):
+        catalog = links.SkillCatalog(
+            {"a": {"SKILL.md", "other.md", "references/other.md", "references/guide.md"}}
+        )
+        got = links.render_markdown(
+            "[s](references/other.md)", source_skill="a", source_file="references/guide.md",
+            profile=links.Profile.FILESYSTEM, catalog=catalog,
+        )
+        self.assertEqual(got, "[s](./other.md)")
+        resolved = links.resolve_link("./other.md", "a", "references/guide.md", catalog=catalog)
+        assert resolved.address is not None
+        self.assertEqual(resolved.address.path, "references/other.md")
 
 
 class ShippedFilesTest(unittest.TestCase):

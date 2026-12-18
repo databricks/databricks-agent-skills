@@ -17,12 +17,12 @@ Train with MLflow → register to Unity Catalog → consume the **same artifact*
 
 **If the model will serve real-time predictions, follow [Real-time predictions](#real-time-predictions) below.** It sets the decisions, the gates and the order of work; the details are in [references/realtime-serving.md](references/realtime-serving.md).
 
-If you need to manage a serving endpoint **after** the model is registered (creating endpoints, traffic config, version-swapping, querying, Foundation Model API endpoints), see [databricks-model-serving](../databricks-model-serving/SKILL.md).
+If you need to manage a serving endpoint **after** the model is registered (creating endpoints, traffic config, version-swapping, querying, Foundation Model API endpoints), see [databricks-model-serving](../databricks-model-serving/SKILL.md) (skill `databricks-model-serving`).
 
 | Consumption | When | How |
 |---|---|---|
 | **Batch** | Dashboards, daily/hourly scores, predictions read by Genie/Dashboards or an app (often synced to a Lakebase table) | Features computed from history, or a team that uses Feature Store: Feature Views → `create_training_set` → `fe.log_model` → a scheduled `fe.score_batch` job. See [Batch scoring with Feature Store](#batch-scoring-with-feature-store). Feature columns already in one table and no Feature Store: `mlflow.pyfunc.spark_udf(...)` → `INSERT INTO gold_predictions`. |
-| **Real-time endpoint** | Score on a user action (fraud at authorization, rec at page load) — sub-100ms | `mlflow.deployments.get_deploy_client()` (classical) / `agents.deploy()` (agents). Endpoint lifecycle: see [databricks-model-serving](../databricks-model-serving/SKILL.md). |
+| **Real-time endpoint** | Score on a user action (fraud at authorization, rec at page load) — sub-100ms | `mlflow.deployments.get_deploy_client()` (classical) / `agents.deploy()` (agents). Endpoint lifecycle: see [databricks-model-serving](../databricks-model-serving/SKILL.md) (skill `databricks-model-serving`). |
 
 ## Real-time predictions
 
@@ -258,7 +258,7 @@ For incremental scoring with history, MERGE into the predictions table instead o
 
 After registering a model to UC, deploy it behind a Model Serving endpoint. The dev-side call is `mlflow.deployments.get_deploy_client("databricks").create_endpoint(...)` for classical ML or `agents.deploy(...)` for `ResponsesAgent`s. First deploy is ~5 min for classical ML.
 
-For endpoint create / update / version-swap, traffic config, AI Gateway, querying, the `state.ready` + `state.config_update` two-field readiness check, and Foundation Model API endpoints, see **[databricks-model-serving](../databricks-model-serving/SKILL.md)**.
+For endpoint create / update / version-swap, traffic config, AI Gateway, querying, the `state.ready` + `state.config_update` two-field readiness check, and Foundation Model API endpoints, see **[databricks-model-serving](../databricks-model-serving/SKILL.md) (skill `databricks-model-serving`)**.
 
 ---
 
@@ -308,7 +308,7 @@ databricks jobs get-run-output "$TASK_RUN_ID" | jq '.notebook_output.result'
 # → '{"model_version":"3","val_auc":0.91,"rows_scored":124,"endpoint":"turbine-risk-endpoint"}'
 ```
 
-Common `jobs submit` traps to be aware of: `environments[].spec.client: "4"` is required on serverless notebook tasks; use the TASK run_id (`tasks[0].run_id`) — NOT the submit run_id — for `get-run-output`; `print()` is unreliable on serverless one-time runs (use `dbutils.notebook.exit(json.dumps(...))`); `jobs submit` rejects `tags`; `--json` takes an inline JSON string or `@path/to/file.json`, and does not read stdin (`@-` fails). For the broader `databricks-jobs` skill, see **[databricks-jobs](../databricks-jobs/SKILL.md)**.
+Common `jobs submit` traps to be aware of: `environments[].spec.client: "4"` is required on serverless notebook tasks; use the TASK run_id (`tasks[0].run_id`) — NOT the submit run_id — for `get-run-output`; `print()` is unreliable on serverless one-time runs (use `dbutils.notebook.exit(json.dumps(...))`); `jobs submit` rejects `tags`; `--json` takes an inline JSON string or `@path/to/file.json`, and does not read stdin (`@-` fails). For the broader `databricks-jobs` skill, see **[databricks-jobs](../databricks-jobs/SKILL.md) (skill `databricks-jobs`)**.
 
 ---
 
@@ -325,7 +325,7 @@ When sklearn/XGBoost autolog isn't enough — custom preprocessing, multiple sub
 
 Hand-rolled `ResponsesAgent` (LangGraph + UC Function tools + Vector Search retrieval) — see **[references/genai-agents.md](references/genai-agents.md)**.
 
-Prefer no-code authoring via [databricks-genie-agents](../databricks-genie-agents/SKILL.md) (tables + documents in UC volumes; replaces the legacy Knowledge Assistant / Supervisor Agent) unless the user explicitly needs a custom LangGraph agent.
+Prefer no-code authoring via [databricks-genie-agents](../databricks-genie-agents/SKILL.md) (skill `databricks-genie-agents`) (tables + documents in UC volumes; replaces the legacy Knowledge Assistant / Supervisor Agent) unless the user explicitly needs a custom LangGraph agent.
 
 ---
 
@@ -336,7 +336,7 @@ Default to Feature Views for feature engineering, batch and real-time, unless th
 When a batch feature needs logic beyond one source table and the aggregation functions `references/feature-views.md` lists, try these in order:
 
 1. **`transformation_sql` on the `DeltaTableSource`** for renames, casts, and derived columns of one table.
-2. **`SdpSource`** for joins, multi-step transforms, or custom windowing: write the logic in a triggered Spark Declarative Pipeline ([databricks-pipelines](../databricks-pipelines/SKILL.md)) and point Feature Views at its output table. Feature Store runs the pipeline before each materialization and backfill.
+2. **`SdpSource`** for joins, multi-step transforms, or custom windowing: write the logic in a triggered Spark Declarative Pipeline ([databricks-pipelines](../databricks-pipelines/SKILL.md) (skill `databricks-pipelines`)) and point Feature Views at its output table. Feature Store runs the pipeline before each materialization and backfill.
 3. **`DeltaTableSource` on the pipeline's output table** when the pipeline is continuous or scheduled outside Feature Store.
 
 Whichever route you take, the output table must keep an event timestamp for `timeseries_column`. A current-snapshot table joined onto historical labels leaks future values into training.
@@ -372,7 +372,7 @@ Train/score path with Feature Views: `create_training_set(features=[...])` → `
 | `DeadlineExceeded` from any Feature Store call | The server may have created the object anyway. Look it up (`fe.get_feature`, `fe.list_materialized_features`) before retrying, and retry only what's missing |
 | `ModuleNotFoundError: No module named 'databricks.feature_engineering'` in a serverless job | Add `databricks-feature-engineering>=0.18.3` to the job environment's `dependencies`, or `%pip install` it at the top of the notebook |
 
-Endpoint-lifecycle gotchas (readiness two-state, version-swap, Serving-UI SP filter) live in [databricks-model-serving](../databricks-model-serving/SKILL.md).
+Endpoint-lifecycle gotchas (readiness two-state, version-swap, Serving-UI SP filter) live in [databricks-model-serving](../databricks-model-serving/SKILL.md) (skill `databricks-model-serving`).
 
 ---
 
@@ -389,9 +389,9 @@ Endpoint-lifecycle gotchas (readiness two-state, version-swap, Serving-UI SP fil
 
 ## Related skills
 
-- **[databricks-model-serving](../databricks-model-serving/SKILL.md)** — serving-endpoint lifecycle (create, query, update-config, version-swap, AI Gateway, Foundation Model API endpoints).
-- **[databricks-genie-agents](../databricks-genie-agents/SKILL.md)**: no-code agents over tables + documents (replaces legacy Knowledge Assistants / Supervisor Agents). Prefer this over hand-rolling agents.
-- **[databricks-mlflow-evaluation](../databricks-mlflow-evaluation/SKILL.md)** — evaluate model/agent quality before promoting `@prod`.
-- **[databricks-vector-search](../databricks-vector-search/SKILL.md)** — vector indexes used as retrieval tools in agents.
-- **[databricks-jobs](../databricks-jobs/SKILL.md)** — create and update job tasks, compute, triggers, and schedules.
-- **[databricks-unity-catalog](../databricks-unity-catalog/SKILL.md)** — UC governs the registered model: permissions, lineage, audit.
+- **[databricks-model-serving](../databricks-model-serving/SKILL.md) (skill `databricks-model-serving`)** — serving-endpoint lifecycle (create, query, update-config, version-swap, AI Gateway, Foundation Model API endpoints).
+- **[databricks-genie-agents](../databricks-genie-agents/SKILL.md) (skill `databricks-genie-agents`)**: no-code agents over tables + documents (replaces legacy Knowledge Assistants / Supervisor Agents). Prefer this over hand-rolling agents.
+- **[databricks-mlflow-evaluation](../databricks-mlflow-evaluation/SKILL.md) (skill `databricks-mlflow-evaluation`)** — evaluate model/agent quality before promoting `@prod`.
+- **[databricks-vector-search](../databricks-vector-search/SKILL.md) (skill `databricks-vector-search`)** — vector indexes used as retrieval tools in agents.
+- **[databricks-jobs](../databricks-jobs/SKILL.md) (skill `databricks-jobs`)** — create and update job tasks, compute, triggers, and schedules.
+- **[databricks-unity-catalog](../databricks-unity-catalog/SKILL.md) (skill `databricks-unity-catalog`)** — UC governs the registered model: permissions, lineage, audit.

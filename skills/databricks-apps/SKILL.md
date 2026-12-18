@@ -1,9 +1,9 @@
 ---
 name: databricks-apps
-description: "Build apps on Databricks Apps platform. Use when asked to create data apps, analytics tools, or custom interactive visualizations. A plain \"create a dashboard\" request means a managed AI/BI (Lakeview) dashboard → use databricks-aibi-dashboards, not this skill. Evaluates data access patterns (analytics vs Lakebase synced tables) before scaffolding. Invoke BEFORE starting implementation."
+description: "Build and change apps on the Databricks Apps platform (AppKit). Use when asked to create data apps, analytics tools, or custom interactive visualizations, and when changing an existing AppKit app (its package.json uses @databricks/appkit): adding or changing a page, form, chart, table or query, fixing a page, keeping it type-checking, reviewing it, or deploying it. For a Python app (FastAPI, Flask, Dash, Streamlit, Gradio), use databricks-apps-python. A plain \"create a dashboard\" request means a managed AI/BI (Lakeview) dashboard → use databricks-aibi-dashboards, not this skill. Evaluates data access patterns (analytics vs Lakebase synced tables) before scaffolding. Invoke BEFORE starting implementation."
 compatibility: Requires databricks CLI (>= v0.294.0)
 metadata:
-  version: "0.1.6"
+  version: "0.1.7"
   cli_command_groups: "apps"
   project_files: "app.yaml, app.yml, */app.yaml, */app.yml"
 parent: databricks-core
@@ -84,7 +84,7 @@ Build apps that deploy to Databricks Apps platform.
 
 ## Data Discovery
 
-Before writing any SQL, unless the user gave every table as `catalog.schema.table`, find the tables with the `databricks-data-discovery` skill, using the app's `--profile` (if that skill isn't installed, use the catalog-scoped search in the parent skill's [Manual Data Exploration](../databricks-core/manual-data-exploration.md)). Then batch `discover-schema` for the tables you need. Do NOT skip `discover-schema`.
+Before writing any SQL, unless the user gave every table as `catalog.schema.table`, find the tables with the `databricks-data-discovery` skill, using the app's `--profile` (if that skill isn't installed, use the catalog-scoped search in the parent skill's [Manual Data Exploration](../databricks-core/manual-data-exploration.md) (skill `databricks-core`, file `manual-data-exploration.md`)). Then batch `discover-schema` for the tables you need. Do NOT skip `discover-schema`.
 
 **State Storage Guidance (evaluate BEFORE the Decision Gate):**
 

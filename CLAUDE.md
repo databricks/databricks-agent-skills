@@ -50,6 +50,8 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md#skill-anatomy) for the full per-skill fi
 python3 scripts/skills.py              # sync metadata/icons, then generate manifest.json + all plugin manifests (default)
 python3 scripts/skills.py sync         # sync Codex metadata + icons only
 python3 scripts/skills.py validate     # check metadata + icons + manifest + plugin manifests are up to date (CI)
+python3 scripts/skills.py render-links ROOT      # rewrite skill links under ROOT in place for files served as they are (publishing runs it; never on the source)
+python3 scripts/skills.py check-rendered [ROOT]  # fail on a skill:// link or a link that does not resolve from its file
 ```
 
 ## Plugin manifests (generated from `metaplugin/plugin.meta.json`)

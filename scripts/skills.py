@@ -149,6 +149,8 @@ from skillsgen.validators import (
     check_skill_cli_command_groups,
     check_skill_project_files,
     _MD_CODE_REF_RE,
+    check_bundle_skill_links,
+    check_rendered_skill_links,
     check_skill_file_references,
     _HOOK_PY_RE,
     _check_hook_wiring,

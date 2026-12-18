@@ -7,7 +7,7 @@ Reference for querying a specific Genie Agent via the Conversation API and autho
 > **Scope:** use this to query **one specific Genie Agent** — typically to validate an Agent
 > after creating or editing it, or to lean on its curated business logic and certified queries.
 > For general natural-language data questions or finding data across your workspace, don't use
-> this — route to the **[databricks-data-discovery](../../databricks-data-discovery/SKILL.md)**
+> this — route to the **[databricks-data-discovery](../../databricks-data-discovery/SKILL.md) (skill `databricks-data-discovery`)**
 > skill (Genie One) instead.
 
 Ask questions via three CLI primitives: `start-conversation`, `create-message` (follow-ups), and `get-message` (state + SQL + text). `--no-wait` returns immediately with `{conversation_id, message_id}`; poll `get-message` until `.status` is `COMPLETED`, `FAILED`, or `CANCELLED`. Intermediate states: `SUBMITTED`, `FILTERING_CONTEXT`, `ASKING_AI`, `EXECUTING_QUERY`.
@@ -195,4 +195,4 @@ If a Genie Agent's data source is a **metric view** (not a plain table), Genie's
 - Use a pre-built blended measure (e.g. `MEASURE(blended_spread)`) instead of reconstructing per-dimension branching with `CASE WHEN`.
 - **Never** put a measure column in `WHERE` or `GROUP BY` — measures are only valid via `MEASURE()` in `SELECT`. Filter NULL/unwanted results with `HAVING` or an outer query/CTE.
 
-See [databricks-metric-views/query-patterns.md](../../../skills/databricks-metric-views/references/query-patterns.md) for full rules and examples.
+See [databricks-metric-views/query-patterns.md](../../databricks-metric-views/references/query-patterns.md) (skill `databricks-metric-views`, file `references/query-patterns.md`) for full rules and examples.

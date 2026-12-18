@@ -201,7 +201,7 @@ agent = create_agent(ChatDatabricks(endpoint="databricks-claude-sonnet-4-5"), [r
 result = agent.invoke({"messages": [{"role": "user", "content": "How do I govern my data?"}]})
 ```
 
-To deploy this as a `ResponsesAgent` on Model Serving, see the `databricks-ml-training` skill ([genai-agents.md](../../databricks-ml-training/references/genai-agents.md)) and [Connect agents to unstructured data](https://docs.databricks.com/aws/en/agents/custom-agents/unstructured-retrieval-tools). Log the agent by file path with Models from Code, not as an instance: an `AISearchIndex` holds a `threading.Lock` (databricks-ai-search 0.78+), so pickling an agent that holds one fails. Pin `databricks-ai-search>=0.79` in `pip_requirements`.
+To deploy this as a `ResponsesAgent` on Model Serving, see the `databricks-ml-training` skill ([genai-agents.md](../../databricks-ml-training/references/genai-agents.md) (skill `databricks-ml-training`, file `references/genai-agents.md`)) and [Connect agents to unstructured data](https://docs.databricks.com/aws/en/agents/custom-agents/unstructured-retrieval-tools). Log the agent by file path with Models from Code, not as an instance: an `AISearchIndex` holds a `threading.Lock` (databricks-ai-search 0.78+), so pickling an agent that holds one fails. Pin `databricks-ai-search>=0.79` in `pip_requirements`.
 
 ### Without an Agent Framework
 

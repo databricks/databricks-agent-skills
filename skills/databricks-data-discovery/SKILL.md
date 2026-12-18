@@ -128,7 +128,7 @@ of `genie ask`) or can't find the data or answer the question. Before deciding i
 with `databricks genie ask --help` (or `databricks experimental genie ask --help` on a
 CLI older than v1.9.0); don't assume the command is missing. Then do the discovery
 yourself with the parent skill's commands: see
-**[Manual Data Exploration](../databricks-core/manual-data-exploration.md)** (a
+**[Manual Data Exploration](../databricks-core/manual-data-exploration.md) (skill `databricks-core`, file `manual-data-exploration.md`)** (a
 catalog-scoped table search, `discover-schema`, and `tools query`). Running SQL you
 already have (the user's, or the SQL Genie returned) that way is fine on its own. Until Genie has had its
 chance, don't default to `databricks tables list` or raw UC REST for data-location

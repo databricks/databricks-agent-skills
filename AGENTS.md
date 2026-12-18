@@ -78,7 +78,12 @@ frontmatter key in every `SKILL.md`. Check these points:
   check that the PR's own skill changes obey it.
 - **Scope.** This applies while the published version comes from the
   `metadata.version` in the source. When the publish step sets each skill's
-  version itself, follow that step's rule instead.
+  version itself, follow that step's rule instead. When a job bumps a skill's
+  version after merge (today `databricks-jobs` and `databricks-pipelines`), the
+  PR does not bump that skill.
+- **The check.** In the internal source of truth, a test fails a change that
+  misses a bump. Its error message names the skill and the command that
+  updates the version lock after the bump.
 
 ## Review guideline: skill text that sends data off the machine
 

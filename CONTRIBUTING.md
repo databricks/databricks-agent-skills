@@ -78,9 +78,14 @@ python3 scripts/skills.py generate
 
 # 4. Confirm validate passes (this is what CI runs).
 python3 scripts/skills.py validate
+
+# 5. Databricks maintainers: record the new skill in the version lock of the
+#    internal source of truth. The lock test names the command.
 ```
 
 `generate` is idempotent — re-running it never overwrites your `SKILL.md`, `references/`, or hand-edited `agents/openai.yaml`; it only fills in what's missing.
+
+**Updating an existing skill**: in the same change, raise `metadata.version` in the `SKILL.md` of every skill whose published files you change (a patch bump is enough). `metadata.version` is optional for a new skill, but a skill without it publishes as `0.0.1`, and `databricks aitools update` skips a skill whose version did not change. In the internal source of truth, a test fails a change that misses a bump, and its error message names the command that updates the version lock. For the details and the exceptions, see "Review guideline: a change to many skills bumps each one" in [AGENTS.md](./AGENTS.md).
 
 ### CI
 

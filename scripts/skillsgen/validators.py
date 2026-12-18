@@ -344,16 +344,23 @@ def check_skill_project_files(repo_root: Path) -> list[str]:
 
 
 _MD_CODE_REF_RE = re.compile(r"^[^`\s]+?\.md$")
+# The label that rendering puts after a link to another skill's file names that file in backticks.
+_RENDERED_LABEL_BEFORE_FILE_RE = re.compile(r"\(skill `[^`\n]+`, file $")
 
-# Which link forms skill sources may use. The public channel and the plugin bundles still copy
-# source files byte for byte, so until their build renders links (and publishing is gated on that),
-# a source link must work on disk: no `skill://` links, and a link inside a skill must resolve from
-# its own file. The resolver itself accepts both forms, as the MCP tree needs. The channel cutover
-# changes this to "any".
+# Which link forms skill sources may use. Publishing renders the links of the copied skills
+# (render_links.py) before they reach the public repository and its plugin bundles, and checks the
+# result, so the source could use `skill://` links and paths from the skill root. It must not
+# yet: other consumers read the source as it is (the plugin bundles that plugin_build.py makes
+# for the internal marketplace and evals, and code that loads the skill files directly), so
+# until they render too, a source link must work on disk: no `skill://` links, and a link inside
+# a skill must resolve from its own file. The resolver itself accepts both forms, as the MCP tree
+# needs. The migration changes this to "any".
 SOURCE_LINK_FORMS = "filesystem-only"
 
 
-def check_skill_file_references(repo_root: Path, *, check_cross_skill: bool = True) -> list[str]:
+def check_skill_file_references(
+    repo_root: Path, *, check_cross_skill: bool = True, link_forms: str | None = None
+) -> list[str]:
     """Flag broken or unsupported links, and `.md` mentions that name no file.
 
     Agents load skill files by path, so a reference they cannot turn into a
@@ -372,9 +379,10 @@ def check_skill_file_references(repo_root: Path, *, check_cross_skill: bool = Tr
 
     Code fences, inline code, HTML comments and frontmatter are skipped when
     reading links. A root holding a single staged skill passes
-    `check_cross_skill=False`, since the skills it links to are not there.
-    Returns a list of error strings.
+    `check_cross_skill=False`, since the skills it links to are not there. `link_forms`
+    overrides SOURCE_LINK_FORMS. Returns a list of error strings.
     """
+    forms = SOURCE_LINK_FORMS if link_forms is None else link_forms
     errors: list[str] = []
     duplicates: list[str] = []
     catalog = links.SkillCatalog.from_directories(
@@ -400,16 +408,18 @@ def check_skill_file_references(repo_root: Path, *, check_cross_skill: bool = Tr
                 source_file=md.relative_to(skill_dir).as_posix(),
                 catalog=catalog,
                 check_cross_skill=check_cross_skill,
-                prefer_file_relative=SOURCE_LINK_FORMS == "filesystem-only",
+                prefer_file_relative=forms == "filesystem-only",
             ):
                 errors.append(f"{rel}:{issue.line}: {issue.message}")
-            if SOURCE_LINK_FORMS == "filesystem-only":
+            if forms == "filesystem-only":
                 errors += _filesystem_only_link_errors(
                     text, md, rel, skill_dir, catalog, check_cross_skill
                 )
             for span in links.find_inline_code_spans(text):
                 ref = span.content
                 if not _MD_CODE_REF_RE.match(ref):
+                    continue
+                if _RENDERED_LABEL_BEFORE_FILE_RE.search(text[max(0, span.start - 120) : span.start]):
                     continue
                 candidates = own_paths_by_name.get(Path(ref).name)
                 if not candidates:
@@ -420,6 +430,39 @@ def check_skill_file_references(repo_root: Path, *, check_cross_skill: bool = Tr
                     f"{rel}:{span.line}: '{ref}' is not a path to a file in this skill; "
                     f"use {' or '.join(repr(c) for c in candidates)}."
                 )
+    return errors
+
+
+def check_rendered_skill_links(root: Path, *, bundles: bool = True) -> list[str]:
+    """The gate for skill files that are published as they are: a published `skills/` folder
+    and every plugin bundle under `plugins/databricks/`. Only skill folders are checked, not
+    the other Markdown a repository holds.
+
+    Their readers follow a link from its own file, so no `skill://` link may be left, and every
+    link must name a file that exists next to or below the path it is written with (and a heading
+    that exists). This holds whatever SOURCE_LINK_FORMS lets the source write. `bundles=False`
+    checks the skill folders only, for a source sync whose plugin bundles are the last release's.
+    """
+    errors = check_skill_file_references(root, link_forms="filesystem-only")
+    if bundles:
+        errors += check_bundle_skill_links(root)
+    return errors
+
+
+def check_bundle_skill_links(repo_root: Path) -> list[str]:
+    """Run the rendered-links gate on each plugin bundle's copy of the skills."""
+    errors: list[str] = []
+    bundles = repo_root / BUNDLE_DIR
+    if not bundles.is_dir():
+        return errors
+    for bundle in sorted(bundles.iterdir()):
+        if not (bundle / "skills").is_dir():
+            continue
+        prefix = bundle.relative_to(repo_root).as_posix()
+        errors += [
+            f"{prefix}/{error}"
+            for error in check_skill_file_references(bundle, link_forms="filesystem-only")
+        ]
     return errors
 
 
@@ -442,8 +485,8 @@ def _filesystem_only_link_errors(
         )
         if link.destination.lower().startswith("skill:"):
             errors.append(
-                f"{rel}:{link.line}: '{link.destination}' is a skill:// link, which source "
-                "files cannot use yet; write the path relative to this file."
+                f"{rel}:{link.line}: '{link.destination}' is a skill:// link, which a file served "
+                "as it is cannot follow; render it, or write the path relative to this file."
             )
             continue
         local = resolved.kind in (
@@ -465,7 +508,7 @@ def _filesystem_only_link_errors(
         ):
             errors.append(
                 f"{rel}:{link.line}: link target '{target}' must resolve relative to this "
-                "file; links written from the skill root are not supported in source yet."
+                "file, as a file served as it is is read; a path written from the skill root does not."
             )
     return errors
 
