@@ -37,6 +37,7 @@ Stdlib only; keep it that way, the module ships in the public repository.
 
 from __future__ import annotations
 
+import copy
 import html
 import os
 import posixpath
@@ -88,6 +89,7 @@ _REFERENCE_DEFINITION_RE = re.compile(r"^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*\S", re.
 _HTML_ID_RE = re.compile(
     r"<a\s[^>]{0,1024}?\b(?:id|name)\s*=\s*[\"']([^\"']+)[\"']", re.IGNORECASE
 )
+_SETEXT_UNDERLINE_RE = re.compile(r"^ {0,3}(?:=+|-+)[ \t]*$")
 _BLOCKQUOTE_PREFIX_RE = re.compile(r"^[ \t]*>")
 _ATX_HEADING_RE = re.compile(r"^(?:[ \t]*>)* {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$")
 
@@ -586,6 +588,7 @@ class SkillCatalog:
         self._tiers = dict(tiers or {})
         self._included = None if included is None else frozenset(included)
         self._heading_loader = headings
+        self._unknown_skills_are_mistakes = False
         self._directories: dict[str, frozenset[str]] = {}
         for skill, paths in self._files.items():
             directories: set[str] = set()
@@ -657,6 +660,28 @@ class SkillCatalog:
     @property
     def skills(self) -> frozenset[str]:
         return frozenset(self._files)
+
+    def with_included(
+        self, included: Iterable[str], excluded: Mapping[str, str] | None = None
+    ) -> SkillCatalog:
+        """A catalog of the same skills in which only `included` are present in the channel.
+
+        `excluded` maps the names of other skills that exist in the source (but are not in this
+        catalog's tree) to their tier, so a link to one reads as "not included here" while a link
+        to a name that exists nowhere is still unknown.
+        """
+        clone = copy.copy(self)
+        clone._included = frozenset(included)
+        if excluded is not None:
+            clone._files = {**self._files, **{name: frozenset({SKILL_ENTRY_FILE}) for name in excluded}}
+            clone._tiers = {**self._tiers, **excluded}
+            clone._unknown_skills_are_mistakes = True
+        return clone
+
+    @property
+    def unknown_skills_are_mistakes(self) -> bool:
+        """Whether a link to a skill this catalog does not know is a mistake, not a left-out skill."""
+        return self._unknown_skills_are_mistakes
 
     def has_skill(self, skill: str) -> bool:
         return skill in self._files
@@ -988,8 +1013,13 @@ def render_link(
     source_file: str,
     catalog: SkillCatalog | None = None,
     own_headings: Sequence[Heading] = (),
+    following: str = "",
+    in_heading: bool = False,
 ) -> str | None:
     """Render one link for a channel, or None to leave the original text alone.
+
+    `following` is the text right after the link: a label that is already there
+    is not added again, so rendering rendered text changes nothing.
 
     Images, titled links, external and invalid links are never rewritten. A
     dangling `#anchor` is dropped from the non-filesystem renderings, since
@@ -1009,12 +1039,23 @@ def render_link(
         # every reader can follow it, and a rewrite would only make the text longer.
         return None
 
+    if (
+        catalog is not None
+        and resolved.cross_skill
+        and catalog.unknown_skills_are_mistakes
+        and not catalog.has_skill(address.skill)
+    ):
+        # Left as written, so the link check reports it.
+        return None
     if catalog is not None and (
         (resolved.cross_skill and not catalog.is_included(address.skill))
         or not catalog.is_shipped(
             address.skill, address.path, folder=resolved.kind == LinkKind.FOLDER
         )
     ):
+        # A label in a heading would change the heading's anchor, and so break links to it.
+        if in_heading:
+            return label
         if not resolved.cross_skill:
             return f"{label} (not included here)"
         return f"{label}{_cross_skill_suffix(resolved, None, not_included=True)}"
@@ -1027,9 +1068,22 @@ def render_link(
         if resolved.cross_skill:
             path = _filesystem_path(source_skill, source_file, address, folder, catalog)
             suffix = _cross_skill_suffix(resolved, None)
+            # A label in a heading would change the heading's anchor, and so break links to it.
+            if in_heading or following.startswith(suffix):
+                suffix = ""
         else:
             start = posixpath.dirname(source_file) or "."
             path = posixpath.relpath(address.path, start) + ("/" if folder else "")
+            # A plain path is read from the skill root first; keep it explicitly file-relative
+            # when the skill root holds a different file of that name.
+            if (
+                catalog is not None
+                and start != "."
+                and not path.startswith(".")
+                and posixpath.normpath(path) != address.path
+                and catalog.file_exists(address.skill, posixpath.normpath(path))
+            ):
+                path = "./" + path
             suffix = ""
         return f"[{label}]({_written_destination(path, address.anchor)}){suffix}"
 
@@ -1041,8 +1095,22 @@ def render_link(
 
     suffix = _cross_skill_suffix(resolved, section)
     if profile == Profile.MCP_EXTENSION and not folder:
+        if following.startswith(suffix):
+            suffix = ""
         return f"[{label}]({address.resource_uri}){suffix}"
     return f"{label}{suffix}"
+
+
+def _is_heading_line(scan: _Scan, index: int) -> bool:
+    """Whether line `index` (0-based) is an ATX heading, or the text of a setext heading."""
+    text = scan.text
+    line = text[scan.line_starts[index] : scan._line_end(index)].rstrip("\r\n")
+    if _ATX_HEADING_RE.match(line):
+        return True
+    if not line.strip() or index + 1 >= len(scan.line_starts):
+        return False
+    below = text[scan.line_starts[index + 1] : scan._line_end(index + 1)].rstrip("\r\n")
+    return _SETEXT_UNDERLINE_RE.match(below) is not None
 
 
 def render_markdown(
@@ -1052,8 +1120,11 @@ def render_markdown(
     source_file: str,
     profile: Profile,
     catalog: SkillCatalog | None = None,
+    prefer_file_relative: bool = False,
 ) -> str:
     """Rewrite every link in `text` for a channel and return the new text.
+
+    `prefer_file_relative` reads an ambiguous plain path as a filesystem does (see `resolve_link`).
 
     Text inside fenced code, inline code, HTML comments and frontmatter is
     never touched. `source_file` is the path of the file from the skill root.
@@ -1063,7 +1134,14 @@ def render_markdown(
     pieces: list[str] = []
     cursor = 0
     for link in _extract_links(scan):
-        resolved = resolve_link(link.destination, source_skill, source_file, catalog=catalog)
+        resolved = resolve_link(
+            link.destination,
+            source_skill,
+            source_file,
+            catalog=catalog,
+            prefer_file_relative=prefer_file_relative,
+        )
+        in_heading = _is_heading_line(scan, link.line - 1)
         rendered = render_link(
             link,
             resolved,
@@ -1072,6 +1150,8 @@ def render_markdown(
             source_file=source_file,
             catalog=catalog,
             own_headings=own_headings,
+            following=text[link.end : link.end + 300],
+            in_heading=in_heading,
         )
         if rendered is None or link.start < cursor:
             continue

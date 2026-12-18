@@ -1,6 +1,6 @@
 # Reduce context cost without losing quality
 
-Use this after traces show excessive input tokens, latency, or context-window failures. Measure a baseline with the [bundled trace-metrics guide](../../../../databricks-mlflow-tracing/references/mlflow-trace-metrics/guide.md) and inspect the costly spans with the [bundled trace-analysis guide](../../../../databricks-mlflow-tracing/references/mlflow-trace-analysis/guide.md). Keep an evaluation dataset and scorer suite fixed while testing each change; lower token usage alone is not success.
+Use this after traces show excessive input tokens, latency, or context-window failures. Measure a baseline with the [bundled trace-metrics guide](../../../../databricks-mlflow-tracing/references/mlflow-trace-metrics/guide.md) (skill `databricks-mlflow-tracing`, file `references/mlflow-trace-metrics/guide.md`) and inspect the costly spans with the [bundled trace-analysis guide](../../../../databricks-mlflow-tracing/references/mlflow-trace-analysis/guide.md) (skill `databricks-mlflow-tracing`, file `references/mlflow-trace-analysis/guide.md`). Keep an evaluation dataset and scorer suite fixed while testing each change; lower token usage alone is not success.
 
 ## Choose the smallest change that fixes the measured cause
 

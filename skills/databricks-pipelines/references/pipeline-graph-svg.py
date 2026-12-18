@@ -1,4 +1,6 @@
-"""SVG drawing for pipeline-graph-renderer.py, styled like the workspace pipeline graph. Python 3.10+."""
+"""SVG drawing for pipeline-graph-renderer.py, styled like the workspace pipeline graph."""
+
+from __future__ import annotations
 
 import textwrap
 import unicodedata

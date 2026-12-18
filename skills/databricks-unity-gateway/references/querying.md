@@ -4,7 +4,7 @@ Read this reference when writing Python that invokes a Unity Gateway model servi
 provider service. Python is for inference; continue to use the Databricks CLI for service
 lifecycle and permission management.
 
-A model service is required to query a Unity Gateway model. Databricks-hosted models already exist as model services in `system.ai`. Reference [Model services](./model-services.md) if you need to create a new model service with its own governance.
+A model service is required to query a Unity Gateway model. Databricks-hosted models already exist as model services in `system.ai`. Reference [Model services](model-services.md) if you need to create a new model service with its own governance.
 
 ## Access paths
 

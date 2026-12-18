@@ -30,7 +30,7 @@ Two ways to define measures:
    }
    ```
 
-2. **Metric-view source** — if the dataset's `asset_name` (or `FROM` clause) is a UC metric view, its YAML-defined measures are already queryable. **Do not redeclare them** in `columns`. See [databricks-metric-views](../../databricks-metric-views/SKILL.md).
+2. **Metric-view source** — if the dataset's `asset_name` (or `FROM` clause) is a UC metric view, its YAML-defined measures are already queryable. **Do not redeclare them** in `columns`. See [databricks-metric-views](../../databricks-metric-views/SKILL.md) (skill `databricks-metric-views`).
 
 Either way, widgets reference the measure by name:
 

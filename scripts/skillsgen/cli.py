@@ -36,10 +36,13 @@ from skillsgen.validators import (
     check_plugin_components,
     check_routing_tables,
     check_skill_cli_command_groups,
+    check_bundle_skill_links,
+    check_rendered_skill_links,
     check_skill_file_references,
     check_skill_frontmatter,
     check_skill_project_files,
 )
+from skillsgen.render_links import render_skill_links
 
 
 # ---------------------------------------------------------------------------
@@ -54,17 +57,43 @@ def main() -> None:
         "mode",
         nargs="?",
         default="generate",
-        choices=["sync", "generate", "validate", "validate-committed-manifest"],
+        choices=[
+            "sync",
+            "generate",
+            "validate",
+            "validate-committed-manifest",
+            "render-links",
+            "check-rendered",
+        ],
         help=(
             "sync: ensure every skill has assets + agents/openai.yaml. "
             "generate: sync + (re)build manifest.json (default). "
             "validate: check assets, metadata, and manifest are up to date. "
             "validate-committed-manifest: before regenerating, check that any "
-            "committed manifest.json points only at files present in the repo."
+            "committed manifest.json points only at files present in the repo. "
+            "render-links ROOT: rewrite the links of the skills under ROOT for "
+            "readers that follow them from their own file (in place). "
+            "check-rendered [ROOT]: fail if a skill under ROOT or a plugin bundle holds "
+            "a link that is not rendered or does not resolve."
         ),
     )
+    parser.add_argument(
+        "root",
+        nargs="?",
+        help="the tree render-links and check-rendered work on (default: this repository)",
+    )
 
+    parser.add_argument(
+        "--skills-only",
+        action="store_true",
+        help="check-rendered: check the skill folders but not the plugin bundles",
+    )
     args = parser.parse_args()
+    if args.root and args.mode not in ("render-links", "check-rendered"):
+        parser.error(f"{args.mode} works on this repository and takes no root")
+    if args.mode == "render-links" and not args.root:
+        # Without a root this would rewrite the editable source in place.
+        parser.error("render-links needs the ROOT of the tree to render")
     repo_root = Path(__file__).resolve().parent.parent.parent
 
     match args.mode:
@@ -95,6 +124,24 @@ def main() -> None:
             print(
                 f"Generated {result['bundle']} file(s) in the plugins/databricks/ bundle"
             )
+
+        case "render-links":
+            root = Path(args.root) if args.root else repo_root
+            changed = render_skill_links(root)
+            print(f"Rendered links in {len(changed)} file(s) under {root}")
+
+        case "check-rendered":
+            root = Path(args.root) if args.root else repo_root
+            rendered_errors = check_rendered_skill_links(root, bundles=not args.skills_only)
+            if rendered_errors:
+                print(
+                    f"ERROR: {root} holds links that readers of published files cannot follow:",
+                    file=sys.stderr,
+                )
+                for err in rendered_errors:
+                    print(f"  - {err}", file=sys.stderr)
+                sys.exit(1)
+            print(f"All links under {root} are rendered and resolve.")
 
         case "validate-committed-manifest":
             errors = check_manifest_file_references(repo_root)
@@ -163,6 +210,17 @@ def main() -> None:
                     file=sys.stderr,
                 )
                 for err in reference_errors:
+                    print(f"  - {err}", file=sys.stderr)
+                ok = False
+
+            bundle_link_errors = check_bundle_skill_links(repo_root)
+            if bundle_link_errors:
+                print(
+                    "ERROR: a plugin bundle holds links that readers of the copied "
+                    "files cannot follow (unrendered skill:// link or broken path):",
+                    file=sys.stderr,
+                )
+                for err in bundle_link_errors:
                     print(f"  - {err}", file=sys.stderr)
                 ok = False
 
