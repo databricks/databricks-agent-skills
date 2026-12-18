@@ -34,8 +34,8 @@ jobs:
   gate:
     if: github.repository == 'databricks/databricks-agent-skills' && github.ref == 'refs/heads/main'
     runs-on:
-      group: databricks-protected-runner-group
-      labels: linux-ubuntu-latest
+      group: databricks-ghec-public-repos-runner-group-small
+      labels: linux-ubuntu-latest-public-2core-8gb
     permissions:
       contents: read
     outputs:
@@ -72,8 +72,8 @@ jobs:
     # The ref check repeats the gate's so the job holding the credentials enforces it itself.
     if: github.ref == 'refs/heads/main' && needs.gate.outputs.should_release == 'true'
     runs-on:
-      group: databricks-protected-runner-group
-      labels: linux-ubuntu-latest
+      group: databricks-ghec-public-repos-runner-group-small
+      labels: linux-ubuntu-latest-public-2core-8gb
     # release-is holds the DECO-SDK-Tagging GitHub App credentials below.
     environment: "release-is"
     permissions:
