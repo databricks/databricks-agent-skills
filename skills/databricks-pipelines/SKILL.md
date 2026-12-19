@@ -1,9 +1,9 @@
 ---
 name: "databricks-pipelines"
-description: "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, and pipeline settings. Also covers continuous mode, run-as, parameters, rewind, views, sinks and ForEachBatch, append flows, pipeline setup, migrating from legacy DLT, cluster keys, streaming state, and dedup or windowed aggregations. Also file ingestion from volumes, cloud storage, SFTP, Google Drive, SharePoint or OneDrive and document parsing; showing pipeline run history and health, debugging failed, slow, or flaky updates; migrating dbt or Informatica projects to SDP; and Python unit testing and notebook refactoring."
+description: "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, and pipeline settings. Also covers continuous mode through Jobs schedules, run-as, parameters, rewind, views, sinks and ForEachBatch, append flows, pipeline setup, migrating from legacy DLT, cluster keys, streaming state, and dedup or windowed aggregations. Also file ingestion from volumes, cloud storage, SFTP, Google Drive, SharePoint or OneDrive and document parsing; showing pipeline run history and health, debugging failed, slow, or flaky updates; migrating dbt or Informatica projects to SDP; authoring, deploying, verifying and publishing community connectors; and Python unit testing and notebook refactoring."
 compatibility: "Requires databricks CLI (>= v1.0.0)"
 metadata:
-  version: "0.4.6"
+  version: "0.4.7"
 parent: "databricks-core"
 ---
 
@@ -134,8 +134,21 @@ Pipelines publish to the default catalog/schema in their settings.
 - To answer questions about or change pipeline settings, read [pipeline-settings.md](references/pipeline-settings.md) first.
 - **Make a pipeline continuous / always-on / "run continuously", or set its maintenance window** → do NOT just set `continuous: true`; read [continuous-pipeline.md](references/continuous-pipeline.md) first, as the mechanism depends on flags and the pipeline's current mode.
 
+## Preview a pipeline input or output
+
+**For a table preview, run the renderer below, including on follow-up turns.** Resolve the input or output table or view from the pipeline context. Use `uv run python` in a managed uv environment, otherwise `python3`.
+
+```sh
+<python> <skill-directory>/references/table-preview.py <catalog.schema.table> --profile <profile>
+```
+
+**The renderer prints the final answer.** Copy its entire output into one fenced `text` block. Preserve the column grid, sample rows (five by default), spacing and final limit hint. Do not convert it to a Markdown table or substitute a SQL query. See [Table preview](references/table-preview.md) for schema-only requests, custom limits and JSON.
+
+Use the data discovery skill for discovery, analysis, filters or SQL generation, and the Unity Catalog skill for permissions.
+
 ## Related skills
 
+- [community-connectors](references/community-connectors.md) — Author connectors. Before deployment or correctness advice, read [pipeline setup](references/community-connectors/pipeline.md). For publishing (including `community-connector publish`) or wheel/import errors, read [publishing](references/community-connectors/publishing.md).
 - [file-ingestion-and-processing](references/file-ingestion-and-processing.md) — Ingest files from volumes, cloud storage, SFTP, Google Drive, SharePoint, or OneDrive and parse documents.
 - [migrate-to-sdp](references/migrate-to-sdp.md) — Migrate a dbt or Informatica ETL project to Spark Declarative Pipelines.
 - [pipeline-debugging](references/pipeline-debugging.md) — Diagnose failed, slow, or flaky pipeline updates and materialized-view incrementalization.
@@ -150,6 +163,8 @@ Pipelines publish to the default catalog/schema in their settings.
 - [Querying SCD Type 2 Tables](references/scd-2-querying.md)
 - [Rapid Iteration with CLI (no DAB)](references/rapid-iteration.md)
 - [Run history](references/pipeline-history.md)
+- [Table preview](references/table-preview.md)
 - [pipeline-graph-renderer](references/pipeline-graph-renderer.py)
 - [pipeline-graph-svg](references/pipeline-graph-svg.py)
 - [pipeline-history](references/pipeline-history.py)
+- [table-preview](references/table-preview.py)
