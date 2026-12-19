@@ -1,9 +1,9 @@
 ---
 name: databricks-python-sdk
-description: "Databricks development guidance including Python SDK, Databricks Connect, CLI, and REST API. Use when working with databricks-sdk, databricks-connect, or Databricks APIs."
+description: "Databricks development guidance including Python SDK, Databricks Connect, CLI, and REST API. Use when writing code with databricks-sdk, databricks-connect, or Databricks APIs. To run code now and see its result (Databricks Connect, a one-off serverless run, an interactive cluster), use databricks-execution-compute; to set up a local Python environment, use databricks-setup-local."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 parent: databricks-core
 ---
 

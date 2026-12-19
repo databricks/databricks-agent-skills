@@ -212,7 +212,7 @@ WHERE o.customer_id IS NOT NULL;
 
 ## Monitoring
 
-- View metrics in pipeline UI under the **Data quality** tab
+- View metrics in pipeline UI
 - Query the event log for detailed analytics
 - Metrics available for `warn` and `drop` actions
 - Metrics unavailable if pipeline fails or no updates occur
