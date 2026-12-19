@@ -1,9 +1,9 @@
 ---
 name: databricks-ai-functions
-description: "Use Databricks built-in AI Functions (ai_classify, ai_decide, ai_extract, ai_summarize, ai_mask, ai_translate, ai_fix_grammar, ai_gen, ai_analyze_sentiment, ai_similarity, ai_parse_document, ai_prep_search, ai_query, ai_forecast) to add AI capabilities directly to SQL and PySpark pipelines without managing model endpoints. Use when the user wants to redact, mask or anonymize PII (names, email addresses, phone numbers, street addresses) in a text column (to restrict who can see a column, use a Unity Catalog column mask: databricks-unity-catalog); classify, tag or route text; extract fields from text or documents; summarize, translate or score sentiment; or forecast a time series in SQL. Also covers document parsing and building custom RAG pipelines (parse → prep_search → index → query)."
+description: "Use Databricks built-in AI Functions (ai_classify, ai_decide, ai_extract, ai_summarize, ai_mask, ai_translate, ai_fix_grammar, ai_gen, ai_analyze_sentiment, ai_similarity, ai_parse_document, ai_prep_search, ai_query, ai_forecast) to add AI capabilities directly to SQL and PySpark pipelines without managing model endpoints. Use when the user wants to redact, mask or anonymize PII (names, email addresses, phone numbers, street addresses) in a text column (for access control, use databricks-unity-catalog); classify, tag or route text; extract fields from text or documents; summarize, translate or score sentiment; or forecast a time series in SQL. Also covers document parsing and building custom RAG pipelines (parse → prep_search → index → query)."
 compatibility: Requires databricks CLI (>= v1.11.0)
 metadata:
-  version: "0.3.1"
+  version: "0.3.2"
 parent: databricks-core
 ---
 

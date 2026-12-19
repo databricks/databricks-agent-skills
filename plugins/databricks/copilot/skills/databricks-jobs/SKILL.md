@@ -60,7 +60,7 @@ If the edit fails, show the full error message to the user. Do NOT retry automat
 
 ## Task Types
 
-Each task type is documented in its own file. Read the matching local file **before** writing that task's JSON — field names, required `environments` entries and the serverless-vs-classic rules differ per type and are not repeated anywhere else in this skill. Never author a task type from memory, and never substitute a different task type because its shape is already familiar. Every task type this skill supports is listed below; if a path is not in this table it does not exist, so never guess a sibling filename.
+Each task type is documented in its own file. Read the matching file **before** writing that task's JSON — field names, required `environments` entries and the serverless-vs-classic rules differ per type and are not repeated anywhere else in this skill. Never author a task type from memory, and never substitute a different task type because its shape is already familiar. Every task type this skill supports is listed below; if a path is not in this table it does not exist, so never guess a sibling filename.
 
 | File | Read it when |
 | --- | --- |
@@ -78,7 +78,7 @@ Each task type is documented in its own file. Read the matching local file **bef
 | `tasks/ai-function.md` | Creating, changing or explaining `ai_extract`, `ai_parse_document` or `ai_classify` tasks, including reprocessing. Read for advice-only questions too. Prefer `ai_function_task` over SQL/notebook/Python calls: parse files in a volume or table; extract/classify a table column |
 ## Trigger & scheduling configuration
 
-For a single trigger using the legacy fields, pick one row below. The shape is the value of the named field within the job settings. Use the multiple-trigger guidance below when the user requests more than one trigger or the job already uses `triggers[]`. Do **NOT** search documentation for these payload shapes.
+For a single trigger using the legacy fields, pick one row below. The shape is the value of the named field within the job settings. Use the multiple-trigger guidance below when the user requests more than one trigger or the job already uses `triggers[]`. Do **NOT** search the docs for these shapes.
 
 | User intent                                                                | Field                                                         | Payload shape                                                                                                                                                                                                                                          |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -160,7 +160,7 @@ Before passing a result from one task to a later task, or answering how large a 
 
 A **SQL condition** is a gate evaluated **after** a trigger or schedule fires and **before** a run is created: the run proceeds only if the condition is satisfied; otherwise no run starts. Use this section when the user asks to **add, change, or remove** a SQL condition on a job's schedule or trigger.
 
-When the user needs help **writing or reviewing** the condition query itself ("only run my job when/if ..."), read the local `QUERY_PATTERNS.md` file first — it has validated templates (upstream jobs, column updates, data quality, backlog size, all tables current, time windows, a catalog, date or threshold from a job parameter), job parameter rules, and how to pick the mode.
+When the user needs help **writing or reviewing** the condition query itself ("only run my job when/if ..."), read `QUERY_PATTERNS.md` first — it has validated templates (upstream jobs, column updates, data quality, backlog size, all tables current, time windows, a catalog, date or threshold from a job parameter), job parameter rules, and how to pick the mode.
 
 ### Where a SQL condition attaches
 
@@ -206,7 +206,7 @@ The condition object has this shape:
 
 Set `warehouse_id`, `trigger_mode` and exactly one of `sql_query_id` or `file`. Do **not** guess any of them — confirm the values with the user.
 
-- `sql_query_id`: the ID (a UUID) of a **saved Databricks SQL query**. Inline SQL is not accepted. If the user already has a saved query, use its ID. If they paste a SQL string or only describe the check they want, **draft and save the query for them**: read the local `QUERY_PATTERNS.md` file for validated templates, show the user the final SQL and the mode it needs, then create it with `databricks queries create --json '{"query": {"display_name": "<name>", "query_text": "<sql>", "warehouse_id": "<warehouse_id>"}}'` (requires user approval) — and use the returned `id`. The query runs in a **read-only** session (INSERT/UPDATE/DELETE/CREATE and other mutating statements are rejected). It can use named markers such as `:catalog`, which get the job's parameter values as text (see the parameter rules in `QUERY_PATTERNS.md`); `{{ }}` query parameters are rejected. If a marker would get no value at check time, for example because the job lacks that parameter, stop before saving anything: explain, propose a fix, ask for any value the user hasn't given, and wait for their reply.
+- `sql_query_id`: the ID (a UUID) of a **saved Databricks SQL query**. Inline SQL is not accepted. If the user already has a saved query, use its ID. If they paste a SQL string or only describe the check they want, **draft and save the query for them**: read `QUERY_PATTERNS.md` for validated templates, show the user the final SQL and the mode it needs, then create it with `databricks queries create --json '{"query": {"display_name": "<name>", "query_text": "<sql>", "warehouse_id": "<warehouse_id>"}}'` (requires user approval) — and use the returned `id`. The query runs in a **read-only** session (INSERT/UPDATE/DELETE/CREATE and other mutating statements are rejected). It can use named markers such as `:catalog`, which get the job's parameter values as text (see the parameter rules in `QUERY_PATTERNS.md`); `{{ }}` query parameters are rejected. If a marker would get no value at check time, for example because the job lacks that parameter, stop before saving anything: explain, propose a fix, ask for any value the user hasn't given, and wait for their reply.
 - `file`: instead of a saved query, `"file": {"path": "/Workspace/..."}`, an absolute path to a `.sql` file with one statement, read at every check as the run-as identity. Markers work the same way.
 - `warehouse_id`: a SQL warehouse the job's run-as identity can access. If the user does not specify one and none is configured, ask which warehouse to use.
 - `trigger_mode`:
@@ -231,7 +231,7 @@ Set `warehouse_id`, `trigger_mode` and exactly one of `sql_query_id` or `file`. 
 - **Add or change** a condition: pass the **entire** parent `schedule` or `trigger` object — every sub-field you read via `jobs/get` (cron expression, timezone, periodic interval/unit, file-arrival URL, table names, pause status, etc.) **plus** the `sql_condition`. Sending only `sql_condition` would drop the rest of the schedule/trigger.
 - **Remove** a condition: pass the **entire** parent `schedule`/`trigger` **without** the `sql_condition` key. `fields_to_remove` does not work for it — it removes only **top-level** fields, and `sql_condition` is nested. Re-sending the parent without it replaces the schedule/trigger with one that has no condition, leaving the trigger itself intact.
 
-If the edit fails, or the condition later fails to evaluate, show the full error message to the user and do **NOT** retry automatically. To explain the cause, read the failure list in the local `QUERY_PATTERNS.md` file.
+If the edit fails, or the condition later fails to evaluate, show the full error message to the user and do **NOT** retry automatically. To explain the cause, read the failure list in `QUERY_PATTERNS.md`.
 
 ## Job Cluster Compute (`new_cluster` / `job_clusters`)
 

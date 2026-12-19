@@ -1,7 +1,7 @@
 interface:
   display_name: "Databricks Execution Compute"
-  short_description: "Execute code and manage compute on Databricks."
+  short_description: "Run code on Databricks compute now and manage that compute."
   icon_small: "./assets/databricks.svg"
   icon_large: "./assets/databricks.png"
   brand_color: "#FF3621"
-  default_prompt: "Use $databricks-execution-compute for execute code and manage compute on databricks."
+  default_prompt: "Use $databricks-execution-compute to run code on Databricks compute now and manage that compute."

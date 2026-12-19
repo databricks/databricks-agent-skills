@@ -1,10 +1,10 @@
 ---
 name: databricks-execution-compute
-description: "Execute code and manage compute on Databricks: run Python/Scala/SQL/R via serverless, classic, or interactive clusters, and create/resize/delete clusters and SQL warehouses."
+description: "Run code on Databricks compute now and manage that compute. Use when the user wants to run code and see its result: local PySpark code with Databricks Connect (serverless or a cluster), a one-off script or notebook run on serverless compute (`databricks jobs submit`, not a saved job), or Python/Scala/SQL/R commands on an interactive cluster; and to create, resize, start, stop or delete clusters and SQL warehouses. For a saved job or pipeline that is created, deployed or scheduled, use databricks-jobs or databricks-pipelines, and databricks-serverless for its compute. To only set up a local Python environment, use databricks-setup-local."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.1.0"
-  cli_command_groups: "clusters, warehouses"
+  version: "0.1.1"
+  cli_command_groups: "clusters, warehouses, jobs submit"
 parent: databricks-core
 ---
 

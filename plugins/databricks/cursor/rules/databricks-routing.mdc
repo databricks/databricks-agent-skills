@@ -28,7 +28,7 @@ that matches the request:
 - Python data apps (Streamlit, Dash, Gradio, Flask, FastAPI) -> databricks-apps-python
 - Databricks SQL warehouses -> databricks-dbsql
 - Databricks documentation lookup (llms.txt) -> databricks-docs
-- Executing code on Databricks compute -> databricks-execution-compute
+- Running code now: Databricks Connect, one-off serverless runs (jobs submit), interactive clusters; managing (create, resize, start, stop, delete) clusters and SQL warehouses -> databricks-execution-compute
 - Databricks Sandbox: serverless sandboxes for untrusted / agent-generated code (Databricks SDK) -> databricks-sandbox
 - Local Python environment matched to Databricks compute (setup-local, Databricks Connect) -> databricks-setup-local
 - Apache Iceberg tables / UniForm / Iceberg REST Catalog -> databricks-iceberg
@@ -38,10 +38,10 @@ that matches the request:
 - ML model training -> databricks-ml-training
 - MLflow agent evaluation / scorers / optimization -> databricks-mlflow-evaluation
 - MLflow tracing / observability / trace analysis / metrics -> databricks-mlflow-tracing
-- Python SDK / Databricks Connect / REST API -> databricks-python-sdk
+- Writing code with the Python SDK, Databricks Connect APIs or REST API -> databricks-python-sdk
 - Spark Structured Streaming -> databricks-spark-structured-streaming
 - Synthetic / test data generation (Faker) -> databricks-synthetic-data-gen
-- Unity Catalog governance, access control & system tables -> databricks-unity-catalog
+- Unity Catalog governance, access control (column mask) & system tables -> databricks-unity-catalog
 - Unity Gateway (formerly Unity AI Gateway): model services, MCP services & model provider services -> databricks-unity-gateway
 - Synthetic PDF generation for RAG -> databricks-unstructured-pdf-generation
 - Zerobus streaming ingest -> databricks-zerobus-ingest

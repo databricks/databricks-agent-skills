@@ -27,6 +27,19 @@ driving it:
 Confirm which case you are in by reading the latest update (`databricks pipelines list-updates <pipeline-id> --max-results 1` for its `update_id`, then `databricks pipelines get-update <pipeline-id> <update-id>`, because `list-updates` does not return `mode`): `mode: "CONTINUOUS"` on a pipeline whose spec is `continuous: false` means a
 continuous schedule is driving it, and `cause: "JOB_TASK"` confirms a job started that update.
 
+## Before creating or changing a schedule
+
+Resolve the maintenance window before making changes:
+
+- **No window requested yet:** offer a maintenance window in one short question, then wait. Skip it if
+  they already declined or asked you not to ask questions.
+- **Window requested:** require a start hour (0–23), day of week (`MONDAY`…`SUNDAY`), and IANA
+  timezone. If any is absent, ask for the missing values; never assume UTC.
+- **Window declined:** proceed without a window and do not ask again.
+
+A maintenance window belongs to the wrapping job's `continuous` settings, never the pipeline spec.
+It is an optional weekly hour when Databricks may restart the job for maintenance.
+
 ## Creating a continuous schedule
 
 Ask the user before creating an always-on job, and tell them it keeps running until it is stopped.
@@ -34,22 +47,14 @@ Create a job whose only task runs the pipeline (a `pipeline_task` with its `pipe
 settings have a top-level `continuous` block, for example `"continuous": {"pause_status": "UNPAUSED"}`.
 Use `databricks jobs create --json`, or add the job to the bundle in a bundle project.
 
+Verify the job and pipeline after applying the change. A new schedule must leave an initially
+triggered pipeline at `continuous: false`; if you changed that field, restore it before reporting success.
+
 If you cannot create the job (for example, no permission), tell the user to use
 the **Schedule** button on the pipeline and choose the continuous trigger type. Do not fall back to
 updating the pipeline settings with `continuous: true`.
 
 ## Maintenance window
-
-A continuous schedule (the wrapping job) can carry an optional weekly maintenance window: when
-Databricks may restart the job for maintenance. It lives on the job's `continuous` settings, never
-in the pipeline spec. It has three required fields with no defaults: start hour (0–23), day of week
-(`MONDAY`…`SUNDAY`), and IANA timezone (e.g. `America/New_York`). If the user leaves any of them
-unspecified (e.g. "8am on Saturday" names no timezone), ask for the missing value(s) before calling
-any tool rather than guessing.
-
-When you make a pipeline continuous, offer a maintenance window in one short question before creating
-the schedule, unless the user already said whether they want one or asked you not to ask questions.
-Don't suggest values. If they decline, create the schedule without a window and don't ask again.
 
 - **No continuous schedule yet:** create one as above, with the window in the job's `continuous`
   block: `"maintenance_window": {"start_hour": <0-23>, "day_of_week": "<DAY>", "timezone_id": "<tz>"}`.
