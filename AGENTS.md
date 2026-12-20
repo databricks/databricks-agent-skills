@@ -114,12 +114,25 @@ to the tool's text that is not in a release yet does not remove this need.
 
 ## Validating skill changes (internal tooling)
 
-If you have access to the internal tooling (caj-creator, AHP Studio), use it as follows; otherwise skip this section.
+This section is for Databricks maintainers, who use the internal tooling (caj-creator,
+AHP Studio). Other contributors skip it. A maintainer with no access to the tooling
+requests it first: the "Contribute to Public Agent Skills" page of the internal tech
+docs says how.
 
 - Before you ask for review on a PR that changes skill text under `skills/`, ask your
   coding agent to use the caj-creator skill. It runs an A/B test when the change needs
   one.
-- Run it again after a push that changes skill text. A push that changes only other
-  files needs no new run.
 - The A/B run works only on an internal development machine. The skill says what to do
   on any other machine.
+- The PR description holds the result in a `## A/B results` section. When a run
+  finished, its first line, `Tested commit: <short SHA>`, names the commit that the run
+  tested. Each PR that needs a run gets at least one run of its own changes. A run on an
+  earlier commit of the same PR counts. After a rebase, keep the SHA that the run used; a
+  line `Same skill text as: <short SHA>` can name the rebased commit. Results copied from
+  another PR, or from a reverted earlier attempt, do not count.
+- `Not run: <reason>` and `AHP-Waiver: <reason>` take only the reasons that the
+  caj-creator change types allow. No access to the tooling is not one of them.
+- Add the `ahp-tested` label when the full A/B run of this PR finished, whatever its
+  verdict. The label says that a run of this PR finished on the tested commit. It does not
+  say that the change helps, or that the head was tested: it stays after later pushes. The
+  reland bot copies the original PR's labels, but a reland still needs its own run.
