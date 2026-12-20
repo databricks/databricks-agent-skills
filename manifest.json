@@ -397,13 +397,13 @@
         "supervisor-agents"
       ],
       "description": "Create, manage, and query Databricks Genie Agents (formerly Genie Spaces): curated agents over Unity Catalog tables, Metric Views, and documents in UC volumes.",
-      "digest": "sha256:4f9c039018d481b7fce31ccb8c4a9135748497e62f49813abda778f0b56b1831",
+      "digest": "sha256:54b66a1e6c17d293439173b9bf3328589b0897aabfe8bbfa76f7c6c7f95a92ae",
       "file_digests": {
-        "SKILL.md": "sha256:9dcc2de493e9e6900c177b9cc8a4a243766e7673b672894af89580aae8fa2632",
+        "SKILL.md": "sha256:0ee155d9aa5143788038a3b35c2b8a3174ed985a0bba971f0a75bc24b2a28b95",
         "agents/openai.yaml": "sha256:af0e0861ca2535b6722b39b28de3bdbbef72119a321c0d7f02b8597dcbaf9c2d",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
-        "references/create-genie-agent.md": "sha256:91163c9a65b82ad7fb7b20c7089861738efafc0b496177a04ff8c2e390802a0d",
+        "references/create-genie-agent.md": "sha256:05ff5509f231004d712f0142f00dcdbaf03030a3c431c85d553789e30de7cd0f",
         "references/genie-agent-cicd.md": "sha256:6574ba3289c555dff0b62d9d3147107de9c7b95b2304486602c6b2f88dc6c485",
         "references/improve-genie-agent.md": "sha256:e5742399c3892716a6b53c026f7304e46d5ecadf4980674ec3246b5caafc438e",
         "references/legacy-ka-supervisor.md": "sha256:b73d131190671439b60cb3e9b6dec207397316efec224153c7233ba826facf43",
@@ -423,7 +423,7 @@
         "references/uc-persistence.md"
       ],
       "repo_dir": "skills",
-      "version": "0.2.0"
+      "version": "0.2.1"
     },
     "databricks-genie-agents-geospatial": {
       "description": "Geospatial add-on for building Databricks Genie Agents (Genie Spaces) over spatial data: tables with GEOMETRY / WKT / WKB / lat-lon / H3 columns, admin boundaries, POIs, buildings, roads, raster gr...",
