@@ -30,7 +30,7 @@ dp.create_auto_cdc_from_snapshot_flow(
 
 Parameters:
 
-- `target` (str): Target table name (must exist). **Required.**
+- `target` (str): Target table name (must exist). **Required.** The target cannot have an identity column (`GENERATED ... AS IDENTITY`).
 - `source` (str or callable): **Required.** Can be one of:
   - **String**: Source table name containing the full snapshot (most common)
   - **Callable**: Function for processing historical snapshots with type `SnapshotAndVersionFunction = Callable[[SnapshotVersion], SnapshotAndVersion]`

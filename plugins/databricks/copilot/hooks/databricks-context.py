@@ -141,25 +141,44 @@ def build_context(platform="claude"):
     else:
         lines.append("CLI present (version unknown).")
 
+    env_profile = os.environ.get("DATABRICKS_CONFIG_PROFILE")
     cfg, profiles, default_profile = config_profiles()
     if profiles:
         shown = [_sanitize(n) for n in profiles[:MAX_PROFILES]]
         more = f" (+{len(profiles) - len(shown)} more)" if len(profiles) > len(shown) else ""
         lines.append(f"Profiles in {_sanitize(Path(cfg).name)}: {', '.join(shown)}{more}.")
-        if default_profile:
+        if default_profile and not env_profile:
             lines.append(
                 f"Default profile (from [__settings__]): `{_sanitize(default_profile)}`; "
                 "the CLI uses it when `--profile` is omitted."
             )
-        lines.append("Never auto-select a profile. Pass `--profile <name>` and let the user choose.")
+        if not env_profile:
+            lines.append(
+                "Never auto-select a profile, unless the user gave one with `--profile` or "
+                "DATABRICKS_CONFIG_PROFILE. Then use that profile and do not ask. Otherwise pass "
+                "`--profile <name>` and let the user choose."
+            )
     else:
         # Basename only, matching the branch above: the full path (possibly a
         # custom DATABRICKS_CONFIG_FILE) stays out of the injected context.
         lines.append(f"No profiles found in {_sanitize(Path(cfg).name)}.")
 
-    env_profile = os.environ.get("DATABRICKS_CONFIG_PROFILE")
     if env_profile:
-        lines.append(f"DATABRICKS_CONFIG_PROFILE is set to `{_sanitize(env_profile)}`.")
+        # The user's environment already picked the workspace, so asking again
+        # stops the task for a choice that was made. DATABRICKS_HOST outranks
+        # the profile's host, so name the workspace that commands really reach.
+        if os.environ.get("DATABRICKS_HOST"):
+            target = (
+                "DATABRICKS_HOST is also set and overrides that profile's host, so commands "
+                "without `--profile` go to the DATABRICKS_HOST workspace"
+            )
+        else:
+            target = "commands without `--profile` use that profile"
+        lines.append(
+            f"DATABRICKS_CONFIG_PROFILE is set to `{_sanitize(env_profile)}`, so the environment "
+            f"already selects the workspace: {target}. Use it; do not ask which profile to use "
+            "unless the task names another workspace."
+        )
     if os.environ.get("DATABRICKS_HOST"):
         authed = " with DATABRICKS_TOKEN set" if os.environ.get("DATABRICKS_TOKEN") else ""
         lines.append(f"DATABRICKS_HOST is set{authed} (env / in-platform auth).")

@@ -3,7 +3,7 @@ name: "databricks-core"
 description: "Databricks CLI operations and the parent/entry-point skill for Databricks CLI use: authentication, profile selection, and bundles. Load this first for CLI, auth, profile, and bundle tasks, then load the matching product skill. For finding or exploring data, answering questions about the data, or generating SQL, load the databricks-data-discovery skill (it routes to Genie One). Contains up-to-date guidelines for Databricks-related CLI tasks."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.2.3"
+  version: "0.2.4"
   cli_command_groups: "auth, experimental aitools"
 ---
 
@@ -52,12 +52,19 @@ skill isn't installed, or Genie can't find the data or answer the question.
 
 ## Profile Selection - CRITICAL
 
-**NEVER auto-select a profile.**
+**Never auto-select a profile, unless the user gave one with `--profile` or `DATABRICKS_CONFIG_PROFILE`. Then use that profile and do not ask.**
+
+When the user gave no profile:
 
 1. List profiles: `databricks auth profiles`
 2. Present ALL profiles to user with workspace URLs
 3. Let user choose (even if only one exists)
 4. Offer to create new profile if needed
+
+**Exception:** if `DATABRICKS_CONFIG_PROFILE` is set in your environment, the user already selected that profile, and
+commands without `--profile` use it. If `DATABRICKS_HOST` is also set, its host overrides the profile's host. Use the
+workspace the environment selects, say which one you use, and do not ask the user to choose. Ask only when the task
+names another workspace or profile, or when that profile fails to authenticate.
 
 ## Claude Code - IMPORTANT
 

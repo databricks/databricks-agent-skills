@@ -225,9 +225,9 @@
         "experimental aitools"
       ],
       "description": "Databricks CLI operations and the parent/entry-point skill for Databricks CLI use: authentication, profile selection, and bundles.",
-      "digest": "sha256:833c71eacfc702461aedac7b04886fca66535b115c1f9b53401c630168e57c2c",
+      "digest": "sha256:18a81e7aeab2e8563f5ff8ba84694ce984aac8261eff28ff75e5fda0817a7638",
       "file_digests": {
-        "SKILL.md": "sha256:acfeff5f814c4c4e3e99936c850a432bcc2d281778100bf9dbaf8195212ad4f7",
+        "SKILL.md": "sha256:f760468fd5106ac0dbc244efe95f36f3f65d01748327e7304174259c2b898c22",
         "agents/openai.yaml": "sha256:8c6cc7d4ea613427f5c460357f6dda4c6de340fdf1fa0077ebfefb7afe8b82be",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -245,16 +245,16 @@
         "manual-data-exploration.md"
       ],
       "repo_dir": "skills",
-      "version": "0.2.3"
+      "version": "0.2.4"
     },
     "databricks-dabs": {
       "commands": [
         "bundle"
       ],
       "description": "Create, configure, validate, deploy, run, and manage Declarative Automation Bundles (DABs, formerly Databricks Asset Bundles).",
-      "digest": "sha256:0a8b9c76817cafbb61d720e44b3ed12137e76b64496645efa762b5d18be0d3e9",
+      "digest": "sha256:8484b087da42e6719b0c048e4abf1977a570a1b2f4a2c3301556dd35250acfd2",
       "file_digests": {
-        "SKILL.md": "sha256:e541aa58f41dca170f95aef8e31c491b2b5c9b60b8cb5c67f3470d8f82a0057b",
+        "SKILL.md": "sha256:1ae50d5bc8a88bf421863876a37859d9d84d3d104b2ea0ccb1c2c159c8a42a08",
         "agents/openai.yaml": "sha256:52f6b4aa18c3b2b0e51ee0f2bc5c5013926d88b72774059969cc4d2db749aef9",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -263,7 +263,7 @@
         "references/deploy-and-run.md": "sha256:46fe59e7477f46742577649ebaa6e31ebe120bd277031400bc0fc65c2e43b821",
         "references/private-wheels.md": "sha256:7e7c208a08d941ede26f523b6cb1086ae2e0e4961d23e64e91470435bafa6e0e",
         "references/resource-permissions.md": "sha256:8bd92af4b51a21822b417782817bd5e196b9916473d1c206c99fa7f18008c601",
-        "references/sdp-pipelines.md": "sha256:0764eb42f01abc4c6c88231bc8baae9cfc8af421d0ab6b44052cf6c3035f36e9"
+        "references/sdp-pipelines.md": "sha256:b2d46d64f30ff445cd647c2761d536dc46b5a42fae40462994a8909717c29814"
       },
       "files": [
         "SKILL.md",
@@ -286,7 +286,7 @@
         "resources/*.yaml"
       ],
       "repo_dir": "skills",
-      "version": "0.0.1"
+      "version": "0.0.2"
     },
     "databricks-data-discovery": {
       "commands": [
@@ -397,13 +397,13 @@
         "supervisor-agents"
       ],
       "description": "Create, manage, and query Databricks Genie Agents (formerly Genie Spaces): curated agents over Unity Catalog tables, Metric Views, and documents in UC volumes.",
-      "digest": "sha256:4f9c039018d481b7fce31ccb8c4a9135748497e62f49813abda778f0b56b1831",
+      "digest": "sha256:54b66a1e6c17d293439173b9bf3328589b0897aabfe8bbfa76f7c6c7f95a92ae",
       "file_digests": {
-        "SKILL.md": "sha256:9dcc2de493e9e6900c177b9cc8a4a243766e7673b672894af89580aae8fa2632",
+        "SKILL.md": "sha256:0ee155d9aa5143788038a3b35c2b8a3174ed985a0bba971f0a75bc24b2a28b95",
         "agents/openai.yaml": "sha256:af0e0861ca2535b6722b39b28de3bdbbef72119a321c0d7f02b8597dcbaf9c2d",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
-        "references/create-genie-agent.md": "sha256:91163c9a65b82ad7fb7b20c7089861738efafc0b496177a04ff8c2e390802a0d",
+        "references/create-genie-agent.md": "sha256:05ff5509f231004d712f0142f00dcdbaf03030a3c431c85d553789e30de7cd0f",
         "references/genie-agent-cicd.md": "sha256:6574ba3289c555dff0b62d9d3147107de9c7b95b2304486602c6b2f88dc6c485",
         "references/improve-genie-agent.md": "sha256:e5742399c3892716a6b53c026f7304e46d5ecadf4980674ec3246b5caafc438e",
         "references/legacy-ka-supervisor.md": "sha256:b73d131190671439b60cb3e9b6dec207397316efec224153c7233ba826facf43",
@@ -423,7 +423,7 @@
         "references/uc-persistence.md"
       ],
       "repo_dir": "skills",
-      "version": "0.2.0"
+      "version": "0.2.1"
     },
     "databricks-genie-agents-geospatial": {
       "description": "Geospatial add-on for building Databricks Genie Agents (Genie Spaces) over spatial data: tables with GEOMETRY / WKT / WKB / lat-lon / H3 columns, admin boundaries, POIs, buildings, roads, raster gr...",
@@ -529,11 +529,11 @@
         "jobs"
       ],
       "description": "Create and update Lakeflow Jobs: tasks, triggers, schedules, parameters, notifications, retries, timeouts, compute, and run-as. Diagnose failed, incorrect, or slow runs and run history. Use for pas...",
-      "digest": "sha256:ebaca65302d551f882641bcdc6182a659d1b3994bae3d9fea7d4400da8deb0ae",
+      "digest": "sha256:5759506361ec06b80474bc8d4746c2597501985f0656c0ac12f86cc855276179",
       "file_digests": {
         "DATE_ARITHMETIC.md": "sha256:414b85ef712210284d8433ff87b68c8ef921ff2703f34c25070c393c053eda39",
         "QUERY_PATTERNS.md": "sha256:63d94abb8e10ae8303aee8b53edd00a584f7cc7f4c1e1ca47c59f3115b1cde4c",
-        "SKILL.md": "sha256:da6c413525119f1f6e4c76d55dbf04bab556fc2353fd140fdef1aa8c2a549ba9",
+        "SKILL.md": "sha256:997a6f4e86cfbd7972938e3b4219617c4e9f3bf391f157fc2f870a8650747edc",
         "agents/openai.yaml": "sha256:61e879cea71a422e32a5a27b06ea43705db0264cb99e92b62bb8db77f0a5d865",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -557,7 +557,7 @@
         "tasks/dbt.md": "sha256:5d619c61e773e67049e9bea82c53273053ce62e700490d861425b69d67bfd0c1",
         "tasks/jar.md": "sha256:4dc6a70f3ed2cf2c42cd3ed8f8323b3c6839550ceac61e4df8fbd36d21e1bc15",
         "tasks/notebook.md": "sha256:7cd260ceaa7bbc4624911b7ddb1de76ccaf0102fb5ac4d20f15225b15f572e11",
-        "tasks/pipeline.md": "sha256:12292aa61fd78f10d73f8bf1fc8a2d89106ddd50f0e190a9c9617adf235bd62a",
+        "tasks/pipeline.md": "sha256:bcd26f3a6e9a5a078f5b788c8469489d93f91a72a57a9d603aea771387faaf88",
         "tasks/python-file.md": "sha256:e6ca2d702bd23ab6d033f964f617f188509fc1eb1e14ca3604f6a2f3f59f2c52",
         "tasks/python-wheel.md": "sha256:e455cf9847e2765f9506952f48960f9c852298c61e3582eb1faf6929b4562a3e",
         "tasks/sql-file.md": "sha256:723457a9c9ecaed771c56c26531ac530203615c3ae6c27066e34d8ad2f64652e",
@@ -597,7 +597,7 @@
         "tasks/sql-query.md"
       ],
       "repo_dir": "skills",
-      "version": "0.3.1"
+      "version": "0.3.2"
     },
     "databricks-lakebase": {
       "commands": [
@@ -955,13 +955,13 @@
     },
     "databricks-pipelines": {
       "description": "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, and pipeline settings. Also covers continuous mode through Jo...",
-      "digest": "sha256:d152b46b530b7550cf8207d7518d7cda562634d3d4dc50253d636541196ff63d",
+      "digest": "sha256:3acc91d2be258997cc73f1b37bfce2e16dcad1c51216aafed802a117f5bc6609",
       "file_digests": {
-        "SKILL.md": "sha256:4a8fa32e92917eb89d1e25955213770c121bea5c3f316a27a22906108a0ac1dd",
+        "SKILL.md": "sha256:73d0bf7c01b2b0c0e1dc58560b4fca7b6e65d154a2a87d4bd0d8b421d055a73d",
         "agents/openai.yaml": "sha256:92845e3f025be5b77b93904fa2b84e1a47636ab92c07e67c29760088b97cdb2a",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
-        "references/auto-cdc-from-snapshot-python.md": "sha256:004856bed1753f69b10925f50ecaa48f573ed0e5bd17c8b7b7044721e1c1f357",
+        "references/auto-cdc-from-snapshot-python.md": "sha256:2849485b8d1abaf8d017894420cb68f5e1ef5082560d2e42300e282d9da7d912",
         "references/auto-cdc-from-snapshot.md": "sha256:9214c4ee85c56b47c7248eeb41e429e0318706073ded6abf9673cafee9eedd56",
         "references/auto-cdc-python.md": "sha256:ca02ff806e3aa4e4c2d4684de5f73f1e8b5c9e76b35da03246b028f34edd9eb6",
         "references/auto-cdc-sql.md": "sha256:feed0848a57c7a117b5bb2092a097a69986a5b2645c0c1974744bdaa40598c40",
@@ -1039,6 +1039,7 @@
         "references/pipeline-history.md": "sha256:539240f1b7b2d0f150fe04fede4a381c58ad932e27fd747d5f7067969bbee2cd",
         "references/pipeline-history.py": "sha256:2d2a399335965069ef2b60f246788bdf1ffd474dba6ccebaa151c4d262020dd3",
         "references/pipeline-settings.md": "sha256:18d50abb2c9c601166fca960d36977710e938039a5eb9b6ad463eaaf788f6f95",
+        "references/pipeline-unit-tests.md": "sha256:d73e517d73350c816a5095fa8b136670bf3ccfcf900845a2015bdbb6aa5cc8c7",
         "references/pipeline-visualization-html-artifact.md": "sha256:edfb63a6e2d9d8fdef766b5b5fc0ca7ec870f430fb2677ccc6fe17deb3370904",
         "references/pipeline-visualization.md": "sha256:219e86f1af274ca50302b2931a598d83237dd3f6abfb2034326fc984b2d4cd86",
         "references/project-initialization.md": "sha256:17aaed9378e99010863707a73be9d8e1e6647c37732f20e473cb3fac54111129",
@@ -1151,6 +1152,7 @@
         "references/pipeline-history.md",
         "references/pipeline-history.py",
         "references/pipeline-settings.md",
+        "references/pipeline-unit-tests.md",
         "references/pipeline-visualization-html-artifact.md",
         "references/pipeline-visualization.md",
         "references/project-initialization.md",
@@ -1181,7 +1183,7 @@
         "references/writing-unit-tests/reference-spark-declarative-pipelines.md"
       ],
       "repo_dir": "skills",
-      "version": "0.4.7"
+      "version": "0.4.8"
     },
     "databricks-python-sdk": {
       "description": "Databricks development guidance including Python SDK, Databricks Connect, CLI, and REST API.",

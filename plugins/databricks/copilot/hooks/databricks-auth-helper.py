@@ -113,7 +113,8 @@ AUTH_HINT_TEMPLATE = (
     "`databricks auth login --host <workspace-url> --profile <name>` "
     "(on CLI v1.29.0+, add `--use-device-code` if no browser can open here, "
     "with a host the user confirmed; `{setup_cmd}` walks through it). "
-    "Never auto-select a profile for the user."
+    "Never auto-select a profile for the user, unless they gave one with "
+    "`--profile` or DATABRICKS_CONFIG_PROFILE."
 )
 
 
