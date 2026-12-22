@@ -3,7 +3,7 @@ name: "databricks-jobs"
 description: "Create and update Lakeflow Jobs: tasks, triggers, schedules, parameters, notifications, retries, timeouts, compute, and run-as. Diagnose failed, incorrect, or slow runs and run history. Use for passing results between tasks and task-value size limits, trigger recommendations, Lakeflow integrations, approved remediation plans, and document-processing workflows with native AI Function tasks for parsing, classification, or extraction."
 compatibility: "Requires databricks CLI (>= v1.0.0)"
 metadata:
-  version: "0.3.1"
+  version: "0.3.2"
   cli_command_groups: "jobs"
 parent: "databricks-core"
 ---
@@ -57,6 +57,8 @@ For a few fields, call `POST /api/2.2/jobs/update` with `job_id` and `new_settin
 - To **remove** a field, list it in `fields_to_remove`, a task or job cluster as `tasks/<task_key>` or `job_clusters/<job_cluster_key>` (omitting it from `tasks` keeps it). For example, to switch scheduling modes per the **Trigger & scheduling configuration** rule: `{"job_id": <job_id>, "new_settings": {"continuous": {"pause_status": "UNPAUSED"}}, "fields_to_remove": ["schedule", "trigger"]}`.
 
 If the edit fails, show the full error message to the user. Do NOT retry automatically — wait for user guidance.
+
+A read-back confirms the settings you saved, not that a task's target (pipeline, notebook, file, query) exists: say a target exists only if you looked it up in this session.
 
 ## Task Types
 

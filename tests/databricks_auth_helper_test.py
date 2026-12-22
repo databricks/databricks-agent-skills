@@ -116,6 +116,10 @@ class PlatformTest(unittest.TestCase):
         self.assertIn("/databricks:doctor", hint)
         self.assertIn("/databricks:setup", hint)
 
+    def test_hint_keeps_a_profile_the_user_gave(self):
+        hint = helper.check("Bash", "databricks jobs list --profile dev", self.AUTH_ERROR)
+        self.assertIn("unless they gave one with `--profile` or DATABRICKS_CONFIG_PROFILE", hint)
+
     def test_cursor_platform_parsed(self):
         self.assertEqual(helper._platform_from_argv(["--platform", "cursor"]), "cursor")
         self.assertEqual(helper._platform_from_argv(["--platform=cursor"]), "cursor")

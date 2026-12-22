@@ -109,6 +109,39 @@ class BuildContextTest(unittest.TestCase):
         self.assertIn("Default profile", out)
         self.assertIn("`prod`", out)
 
+    def _banner_with_profiles(self, env):
+        f = tempfile.NamedTemporaryFile("w", suffix=".cfg", delete=False)
+        f.write("[__settings__]\ndefault_profile = prod\n\n[prod]\nhost = https://y\n\n[dev]\nhost = https://z\n")
+        f.close()
+        self.addCleanup(os.unlink, f.name)
+        with mock.patch.dict(os.environ, {"DATABRICKS_CONFIG_FILE": f.name, **env}), \
+             mock.patch.object(ctx.shutil, "which", return_value="/usr/bin/databricks"), \
+             mock.patch.object(ctx, "cli_version", return_value=(1, 2, 3)):
+            return ctx.build_context()
+
+    def test_without_env_profile_the_user_chooses(self):
+        out = self._banner_with_profiles({"DATABRICKS_CONFIG_PROFILE": ""})
+        self.assertIn("Never auto-select a profile", out)
+        # A profile that the user names with --profile is their choice too, so it is used without asking.
+        self.assertIn("unless the user gave one with `--profile` or DATABRICKS_CONFIG_PROFILE", out)
+
+    def test_env_profile_is_used_without_asking(self):
+        with mock.patch.dict(os.environ):
+            os.environ.pop("DATABRICKS_HOST", None)
+            out = self._banner_with_profiles({"DATABRICKS_CONFIG_PROFILE": "dev"})
+        self.assertNotIn("Never auto-select", out)
+        self.assertNotIn("Default profile", out)
+        self.assertIn("`dev`, so the environment already selects the workspace", out)
+        self.assertIn("commands without `--profile` use that profile", out)
+        self.assertIn("do not ask which profile to use unless", out)
+
+    def test_env_host_overrides_the_env_profile(self):
+        out = self._banner_with_profiles(
+            {"DATABRICKS_CONFIG_PROFILE": "dev", "DATABRICKS_HOST": "https://x"}
+        )
+        self.assertIn("overrides that profile's host", out)
+        self.assertNotIn("use that profile", out)
+
 
 class PlatformTest(unittest.TestCase):
     """The --platform flag picks command names and the output envelope."""
