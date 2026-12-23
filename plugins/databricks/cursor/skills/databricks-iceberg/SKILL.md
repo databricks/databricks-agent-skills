@@ -3,7 +3,7 @@ name: databricks-iceberg
 description: "Apache Iceberg tables on Databricks — Managed Iceberg tables, External Iceberg Reads (fka Uniform), Compatibility Mode, Iceberg REST Catalog (IRC), Iceberg v3, Snowflake interop, PyIceberg, OSS Spark, external engine access and credential vending. Use when creating Iceberg tables, enabling External Iceberg Reads (uniform) on Delta tables (including Streaming Tables and Materialized Views via compatibility mode), configuring external engines to read Databricks tables via Unity Catalog IRC, integrating with Snowflake catalog to read Foreign Iceberg tables"
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.1.0"
+  version: "0.1.2"
 parent: databricks-core
 ---
 
@@ -123,9 +123,9 @@ SET TBLPROPERTIES (
 
 | Issue | Solution |
 |-------|----------|
-| **No Change Data Feed (CDF)** | CDF is not supported on managed Iceberg tables. Use Delta + UniForm if you need CDF. |
+| **Change Data Feed (CDF)** | Automatic CDF works on managed Iceberg v3 tables (DBR 19+): read changes with `table_changes()` or `readChangeFeed`, with no table property. External Iceberg readers can't read it. Iceberg v2 tables have no CDF, and legacy CDF (`delta.enableChangeDataFeed`) is Delta-only. |
 | **UniForm async delay** | Iceberg metadata generation is asynchronous. After a write, there may be a brief delay before external engines see the latest data. Check status with `DESCRIBE EXTENDED table_name`. |
-| **Compression codec change** | Managed Iceberg tables use `zstd` compression by default (not `snappy`). Older Iceberg readers that don't support zstd will fail. Verify reader compatibility or set `write.parquet.compression-codec` to `snappy`. |
+| **Compression codec** | Managed Iceberg tables always write `zstd`, and the codec can't be changed: don't set `write.parquet.compression-codec`. An external reader must support zstd; upgrade an older reader instead of changing the table. |
 | **Snowflake 1000-commit limit** | Snowflake's Iceberg catalog integration can only see the last 1000 Iceberg commits. High-frequency writers must compact metadata or Snowflake will lose visibility of older data. |
 | **Deletion vectors with UniForm** | UniForm requires deletion vectors to be disabled (`delta.enableDeletionVectors = false`). If your table has deletion vectors enabled, disable them before enabling UniForm. |
 | **No shallow clone for Iceberg** | `SHALLOW CLONE` is not supported for Iceberg tables. Use `DEEP CLONE` or `CREATE TABLE ... AS SELECT` instead. |

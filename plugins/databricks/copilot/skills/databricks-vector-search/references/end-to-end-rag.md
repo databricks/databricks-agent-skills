@@ -84,7 +84,7 @@ index = client.create_delta_sync_index(
     pipeline_type="TRIGGERED",
     primary_key="doc_id",
     embedding_source_column="content",
-    embedding_model_endpoint_name="databricks-gte-large-en",
+    embedding_model_endpoint_name="databricks-qwen3-embedding-0-6b",
 )
 ```
 

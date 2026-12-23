@@ -41,7 +41,13 @@ GRANT EXTERNAL USE SCHEMA ON SCHEMA my_catalog.my_schema TO `my-service-principa
 GRANT EXTERNAL USE SCHEMA ON SCHEMA my_catalog.my_schema TO `data-engineers`;
 ```
 
-> **Important**: `EXTERNAL USE SCHEMA` is separate from `SELECT` or `MODIFY` grants. A user needs both data permissions AND the external use grant.
+> **Important**: `EXTERNAL USE SCHEMA` is separate from the data grants. The principal also needs `USE CATALOG` on the catalog, `USE SCHEMA` on the schema, and `SELECT` on each table it reads (`MODIFY` to write):
+
+```sql
+GRANT USE CATALOG ON CATALOG my_catalog TO `my-service-principal`;
+GRANT USE SCHEMA ON SCHEMA my_catalog.my_schema TO `my-service-principal`;
+GRANT SELECT ON TABLE my_catalog.my_schema.my_table TO `my-service-principal`;
+```
 
 ---
 

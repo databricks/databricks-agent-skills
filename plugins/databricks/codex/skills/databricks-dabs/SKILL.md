@@ -2,7 +2,7 @@
 name: databricks-dabs
 description: 'Create, configure, validate, deploy, run, and manage Declarative Automation Bundles (DABs, formerly Databricks Asset Bundles). Use when working with Databricks resources via DABs including dashboards, jobs, pipelines, alerts, volumes, and apps. Use whenever you read or edit a databricks.yml or a job, pipeline, or app it defines (job parameters and dynamic value references such as `{{job.start_time}}`, run_as, libraries and private wheels, lifecycle settings), or fix bundle validate or deploy errors (for example resource name conflicts between users in a shared workspace).'
 metadata:
-  version: "0.0.2"
+  version: "0.0.3"
   cli_command_groups: "bundle"
   project_files: "databricks.yml, databricks.yaml, bundle.yml, bundle.yaml, resources/*.yml, resources/*.yaml"
 ---
@@ -50,7 +50,9 @@ Load this skill for any request involving:
 - **Run one job as a group.** Set `run_as: {group_name: <group>}` in that job's own definition (`resources.jobs.<key>.run_as`). Since CLI 1.20.0, the top-level and target `run_as` also accept `group_name`, for jobs and pipelines. Tell the user what `bundle validate` can't check: the group must be an account group assigned to the workspace (not a workspace-local group, `admins`, `users`, or `account users`), the deploying user must be a member of it or, for a group used for exclusive access, have the Assume permission on it. A bundle deploys to the deploying user's home folder by default, which the group cannot read, so set `workspace.root_path` to a shared folder that the group can view. Changing `workspace.root_path` on a target that is already deployed can make the next deploy miss the existing state and create new resources, so set it before the first deploy. The group also needs access to everything the job uses, such as its files.
 - **Shift a date in a job or task parameter.** Dynamic value references support date arithmetic: `{{(job.start_time - 1.day).iso_date}}` is the day before the run started. Use any time reference (`job.start_time`, `job.trigger.time`) and `minutes`, `hours`, `days`, `weeks`, `months`, or `years`. Put the expression in the parameter value; no extra task or notebook code is needed. It is an admin-managed beta ("Math in Parameters"), so say that an admin may need to turn it on.
 - **Protect or start a resource on deploy.** `lifecycle.prevent_destroy: true` makes `bundle destroy`, and any deploy that would delete or recreate the resource, fail. It does not stop deletion in the UI or API. `lifecycle.started: true` deploys an app, cluster, or SQL warehouse running. Tell the user the deletion limit.
+- **Remove a set field from a deployed resource.** The direct deployment engine (the only engine since CLI 1.20.0) resets a field that you delete from the config to the resource's default on the next deploy, for example no `timeout_seconds` or one concurrent run. The Terraform engine left the deployed value as it was. A value that is "already set in the workspace" stays only while the config sets it. Before you delete a set field, tell the user that the next deploy resets it, and keep it unless they want the default.
 - **Use a package from a private index.** Follow [Private Wheels](references/private-wheels.md): download the wheel with the token in `PIP_INDEX_URL`, then reference it from the job.
+- **Run a JAR on serverless.** Read [JAR Job on Serverless](references/bundle-structure.md#jar-job-on-serverless) first: for a local JAR, `java_dependencies` must name the uploaded copy (`${workspace.artifact_path}/.internal/<jar>`) with an `artifacts` entry for the JAR, never a local path.
 
 ## Required App Completion Contract
 

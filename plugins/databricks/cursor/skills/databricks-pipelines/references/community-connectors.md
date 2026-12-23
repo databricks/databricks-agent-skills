@@ -99,17 +99,16 @@ the discrepancy.
 
 ### Step 3 — Start from the example connector, then modify it
 
-**Do not author a connector from a blank file.** Import the OSS repo's example
-connector as a Git folder and modify it. Read
+**Name the OSS repo in your plan.** Clone `databrickslabs/lakeflow-community-connectors`
+into a new Git folder and adapt `sources/example`. Never start from a blank file. Read
 [the connector template (`community-connectors/template.md`)](community-connectors/template.md) for the exact clone
 parameters and rename steps.
 
-**Clone into a fresh folder, and never touch an existing connector.** Always clone into a
-**new** `<source_name>_<timestamp>` folder. Do **not** clone into an existing pipeline's
-root (it fails with `RESOURCE_ALREADY_EXISTS`), and do **not** search the workspace for an
-existing community-connector folder or pipeline to build on — editing one silently
-corrupts a pipeline the user still relies on. If an already-open pipeline needs to run this
-connector, read its settings and show the proposed change before asking to repoint its
+**Never touch an existing connector.** Name the new folder `<source_name>_<timestamp>`.
+Do **not** clone into an existing pipeline's root (it fails with `RESOURCE_ALREADY_EXISTS`).
+Do **not** search the workspace for an existing connector folder or pipeline to reuse.
+Editing one can silently corrupt a pipeline the user still relies on. If an open pipeline
+needs this connector, read its settings and show the proposed change before asking to repoint its
 `root_path` to the new folder's `src/`. Use `databricks pipelines update` only after approval.
 [The connector template (`community-connectors/template.md`)](community-connectors/template.md) has the rule.
 

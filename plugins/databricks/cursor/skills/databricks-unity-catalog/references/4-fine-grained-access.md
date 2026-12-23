@@ -73,6 +73,27 @@ RETURN is_account_group_member('region_admins')
 A column mask is a UDF whose first parameter is the column being masked; its return value
 replaces the column for unauthorized callers.
 
+**A mask or row filter must be a SQL UDF.** For Python or Scala logic, create the Python UDF
+(`LANGUAGE PYTHON`, `DETERMINISTIC` where possible), wrap it in a SQL UDF, and set the wrapper as the mask.
+Setting the Python UDF directly fails with `[ROUTINE_NOT_FOUND]`:
+
+```sql
+CREATE OR REPLACE FUNCTION analytics.gold.email_mask_python(email STRING)
+RETURNS STRING
+LANGUAGE PYTHON
+DETERMINISTIC
+AS $$
+import re
+return re.sub(r'^[^@]+', lambda m: '*' * len(m.group()), email)
+$$;
+
+-- The wrapper can add the caller checks (is_account_group_member) before it calls the Python UDF.
+CREATE OR REPLACE FUNCTION analytics.gold.email_mask_sql(email STRING)
+RETURN analytics.gold.email_mask_python(email);
+
+ALTER TABLE analytics.gold.customers ALTER COLUMN email SET MASK analytics.gold.email_mask_sql;
+```
+
 ```sql
 -- 1. Create the mask UDF: pii_readers see the real value; everyone else sees it redacted
 CREATE OR REPLACE FUNCTION analytics.gold.ssn_mask(ssn STRING)

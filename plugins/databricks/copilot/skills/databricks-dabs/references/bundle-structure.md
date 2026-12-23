@@ -137,6 +137,48 @@ resources:
               max_workers: 4
 ```
 
+### JAR Job on Serverless
+
+A serverless job gets a JAR only from its environment's `java_dependencies`, and the CLI does not upload a local path there. So a JAR job on serverless compute, with a local JAR that is built or prebuilt, Scala or Java, needs three parts that agree:
+
+1. `workspace.artifact_path` is where `bundle deploy` uploads the JAR. The default, a folder in the bundle's workspace path, works on serverless. When the JAR must go to a Unity Catalog volume, set a folder of that volume, with its own folder for each bundle and target (and for each workspace, when several workspaces deploy the same target into one volume): each deploy deletes the earlier artifacts in that folder, so bundles that share one folder delete each other's JARs.
+2. An `artifacts` entry lists the JAR under `files`, so `bundle deploy` uploads it. Add `build` (the command that makes the JAR) only when the bundle builds it. If the bundle has no `artifacts` block yet and builds a Python wheel from `setup.py`, also add that wheel as an artifact: with any `artifacts` block, the CLI stops building it automatically.
+3. The job environment's `java_dependencies` points at the **uploaded** copy: `${workspace.artifact_path}/.internal/<jar file name>`.
+
+```yaml
+workspace:
+  # only when the JAR must go to a volume; the default is a workspace folder
+  artifact_path: /Volumes/<catalog>/<schema>/<volume>/${bundle.name}/${bundle.target}
+
+artifacts:
+  <artifact_key>:
+    # build: <command that makes the JAR>   # only when the bundle builds it
+    files:
+      - source: <local path of the JAR>
+
+resources:
+  jobs:
+    <job_key>:
+      name: <job name>
+      tasks:
+        - task_key: <task_key>
+          spark_jar_task:
+            main_class_name: <main class>
+          environment_key: default
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: '4'
+            java_dependencies:
+              - ${workspace.artifact_path}/.internal/<jar file name>
+```
+
+- Never put the local JAR path in `java_dependencies`. The CLI uploads local paths in a task's `libraries` (for example `- jar: <local path>` on a classic job cluster) and in an environment's `dependencies`, but not in `java_dependencies`, so the job would reference a file that is not in the workspace.
+- `workspace.artifact_path` applies to every local file the bundle uploads, also to the `libraries` of classic tasks. Before you move it to a volume, make sure that the compute of those tasks can read the volume.
+- A JAR that is already in a volume or a workspace folder, outside the bundle's artifact folder, needs none of this: put its path in `java_dependencies` directly, with no `artifacts` entry. An `artifacts` file source is a local path, so a `/Volumes` path there fails with `no matching files`. Never point at a JAR in the artifact folder that the bundle no longer uploads: the next deploy deletes it.
+- `bundle validate` and `bundle deploy` check that the artifact volume exists, also when the same bundle defines that volume. If validate fails only for that, say so: the rest of the configuration is right, but the volume must exist before the first deploy. A volume that the bundle defines must be deployed first, with another artifact path.
+- When each user deploys their own copy of a target (`mode: development`, or any target that keeps the default `root_path` in the user's home folder), a `/Volumes` artifact path must contain the user, so that users don't share a folder: add `${workspace.current_user.userName}` to it (`short_name` can be the same for two users in different email domains).
+
 ## Registered Model Resources
 
 ```yaml

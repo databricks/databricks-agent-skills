@@ -64,7 +64,7 @@ Other worked examples follow `references/sources/<source_type>/examples/<pattern
 ### Step 0: Detect source and gather parameters
 
 1. **Detect `source_type`**. Read [the source index](migrate-to-sdp/00-index.md) and inspect the project
-   root the user provided — list and read it directly (see *Reading
+   root the user provided — inspect its files directly (see *Reading
    project files* above; never use executed code). If detection is
    ambiguous, ask the user. Supported today: `dbt`, `informatica`. Refuse to
    proceed for unsupported sources and surface the detection table.
@@ -76,8 +76,8 @@ Other worked examples follow `references/sources/<source_type>/examples/<pattern
 
 Do NOT ask the user for a target catalog or schema. The migration writes SDP files
 into the pipeline and the pipeline's existing catalog/schema apply at runtime. If
-the user wants a different target, they adjust it when you show them the proposed
-pipeline settings in Phase 2.
+the user wants a different target, they can adjust the proposed pipeline settings
+before approving them in Phase 2.
 
 ### Step 1: Research
 
@@ -117,7 +117,7 @@ Once all node files are written, configure the pipeline:
   pipeline resolves them. See [the generation phase](migrate-to-sdp/generate-phase.md).
 - Do NOT explicitly set `catalog` or `schema` unless the user told you to. The
   pipeline's existing catalog/schema apply by default. If the user wants a
-  different target, they can change it when you show them the proposed settings.
+  different target, they can change it before approving the settings.
 
 ### Step 3: Validate and repair (loop)
 
@@ -147,8 +147,8 @@ the list of generated files. The migration is done.
 - Never override decisions in the IR during generation. Only the repair phase may
   change the IR, and only via explicit `ir_amendments`.
 - Do NOT pre-collect catalog or schema from the user in Step 0. The pipeline's
-  existing catalog/schema apply. The Phase 2 settings confirmation is where the
-  user reviews and (if needed) overrides those values.
+  existing catalog/schema apply. The user can review and override those
+  values before approving the pipeline settings.
 - Always read [the SDP syntax reference](migrate-to-sdp/sdp-syntax.md) and the source pack's
   conversion-rules.md reference before writing or patching SDP code. Do not improvise SDP
   syntax.

@@ -191,7 +191,7 @@ A more efficient mode for streaming tables and materialized views is expected in
 | Criteria | Managed Iceberg | UniForm | Compatibility Mode |
 |----------|:-:|:-:|:-:|
 | **Full Iceberg read/write** | Yes | Read-only (as Iceberg) | Read-only (as Iceberg) |
-| **Works with Delta features (CDF)** | No | Partial* | Partial*  |
+| **Works with Delta features (CDF)** | Automatic CDF on v3 only (DBR 19+) | Partial* | Partial*  |
 | **Streaming tables / MVs** | No | No | Yes |
 | **External engine write via IRC** | Yes | No | No |
 | **Existing Delta investment** | Requires migration | No migration | No migration |
@@ -202,6 +202,6 @@ A more efficient mode for streaming tables and materialized views is expected in
 streaming tables, materialized views, data classification, vector search, data profiling. For Synced tables to Lakebase, only snapshot mode is supported.
 ### When to Choose Each
 
-- **Managed Iceberg**: You want a native Iceberg table with full read/write from both Databricks and external engines. You don't need Delta-specific features (e.g., CDF).
+- **Managed Iceberg**: You want a native Iceberg table with full read/write from both Databricks and external engines. You don't need Delta-specific features (e.g., legacy CDF).
 - **UniForm**: You have existing Delta tables and want to make them readable as Iceberg by external engines without migrating. You want to keep Delta features internally.
 - **Compatibility Mode**: You have streaming tables or materialized views that need to be readable as Iceberg by external engines.

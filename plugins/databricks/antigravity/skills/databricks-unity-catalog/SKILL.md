@@ -3,7 +3,7 @@ name: databricks-unity-catalog
 description: "Unity Catalog governance, access control, and observability. Use to grant or revoke access (GRANT/REVOKE), reason about the privilege model and ownership, set up row-level security and column masks, create external locations and storage credentials, define catalogs/schemas/tables/volumes, answer \"who can read this table\", query system tables (audit, lineage, billing), work with volume files in /Volumes/, and set up connection passwords (secret scopes, Azure Key Vault, AWS Secrets Manager)."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.4.2"
+  version: "0.4.4"
   cli_command_groups: "catalogs, schemas, tables, volumes, grants, fs, external-locations, storage-credentials, system-schemas, external-lineage, connections"
 parent: databricks-core
 ---
@@ -124,6 +124,9 @@ databricks fs mkdirs dbfs:/Volumes/catalog/schema/volume/new_folder
 GRANT USE CATALOG ON CATALOG analytics TO `data_readers`;
 GRANT USE SCHEMA ON SCHEMA analytics.gold TO `data_readers`;
 GRANT SELECT ON SCHEMA analytics.gold TO `data_readers`;
+
+-- A registered model is a function: grant on it with ON FUNCTION, not ON MODEL
+GRANT EXECUTE ON FUNCTION analytics.ml.demand_forecast TO `data_readers`;
 
 -- Who can access this table?
 SHOW GRANTS ON TABLE analytics.gold.customers;

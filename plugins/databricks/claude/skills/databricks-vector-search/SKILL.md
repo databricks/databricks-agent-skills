@@ -3,7 +3,7 @@ name: databricks-vector-search
 description: "Databricks AI Search (formerly Vector Search) endpoints and indexes for RAG and semantic search. Use when asked to: create Standard or Storage-Optimized endpoints and Delta Sync or Direct Access indexes with AISearchClient; query with ANN, hybrid, or full-text search and filters; sync, monitor, or migrate indexes; run the built-in index search quality evaluation; set a target QPS, triage 429s, or load-test an endpoint; wire an index into an agent as a retriever tool. NOT for: MLflow evaluation of RAG apps/agents (databricks-mlflow-evaluation); no-code document Q&A (databricks-genie-agents); serving-endpoint CRUD (databricks-model-serving); custom ResponsesAgent authoring and deployment (databricks-ml-training)."
 compatibility: Requires databricks-ai-search >= 0.79 (Python); >= 0.80 for start_endpoint/stop_endpoint; 0.82+ for the databricks-ai-search CLI
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
   cli_command_groups: "vector-search-endpoints, vector-search-indexes"
 parent: databricks-core
 ---
@@ -121,9 +121,11 @@ index = client.create_delta_sync_index(
     pipeline_type="TRIGGERED",  # "CONTINUOUS" is Standard-only
     primary_key="id",
     embedding_source_column="content",
-    embedding_model_endpoint_name="databricks-gte-large-en"
+    embedding_model_endpoint_name="databricks-qwen3-embedding-0-6b"
 )
 ```
+
+Use the embedding model that the user or the project (for example, its README or config) names. When none is named, use `databricks-qwen3-embedding-0-6b`, which the AI Search docs recommend for production. See [Embedding Models](#embedding-models).
 
 **An index on an endpoint with no other active indexes can wait for compute even while the endpoint says `ONLINE`.** This typically takes 5-15 minutes, occasionally longer. Its `status.detailed_state` is `PROVISIONING_ENDPOINT` ("pending endpoint provisioning"), and `sync()` is rejected as not ready. The initial sync starts on its own. This also happens when an existing endpoint has released its compute after all indexes were deleted; deleting and recreating the only index can prolong the wait.
 

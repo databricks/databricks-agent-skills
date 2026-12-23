@@ -120,7 +120,7 @@ index = client.create_delta_sync_index(
     pipeline_type="TRIGGERED",
     primary_key="id",
     embedding_source_column="content",
-    embedding_model_endpoint_name="databricks-gte-large-en",
+    embedding_model_endpoint_name="databricks-qwen3-embedding-0-6b",
     columns_to_sync=["id", "content", "title"]  # Exclude large unused columns
 )
 ```
@@ -173,7 +173,7 @@ index_v2 = client.create_delta_sync_index(
     pipeline_type="TRIGGERED",
     primary_key="id",
     embedding_source_column="content",
-    embedding_model_endpoint_name="databricks-gte-large-en"
+    embedding_model_endpoint_name="databricks-qwen3-embedding-0-6b"
 )
 
 # Step 3: Wait for the initial sync (index_v2.sync() is rejected while the index is provisioning).

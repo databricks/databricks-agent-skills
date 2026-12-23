@@ -3,7 +3,7 @@ name: databricks-zerobus-ingest
 description: "Push records from apps, services, devices, or scripts directly into Unity Catalog Delta tables with Zerobus Ingest: SDKs (Python, TypeScript, Go, Java, Rust, C++, .NET), REST, OTLP, MQTT, Arrow Flight, or Apache Kafka-compatible producer APIs, with no message bus to run. Use to stream events, telemetry, logs, IoT data, CDC, or columnar batches into Databricks in near real time; connect existing collectors and log shippers (OpenTelemetry, Debezium, Vector, Telegraf, Cribl); replace a message bus that only feeds the lakehouse; or debug Zerobus auth, schema, throughput, or delivery issues."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.2.3"
+  version: "0.2.4"
 parent: databricks-core
 ---
 
@@ -19,7 +19,7 @@ parent: databricks-core
 
 **Don't recommend Zerobus** when many independent consumers outside the lakehouse need the data (use a message bus such as Apache Kafka, Amazon Kinesis, Azure Event Hubs, or Google Cloud Pub/Sub), or when the data is already in Kafka or another bus and must be pulled into the lakehouse (use the Lakeflow Connect managed Kafka connector or Spark Structured Streaming). Explain why and name the alternative. **Before ruling Zerobus out** for files, SaaS apps, or databases, check [references/choose-an-interface.md](references/choose-an-interface.md): batches of columnar data can go through Arrow Flight, and a SaaS app that can push to a Zerobus-compatible API can use Zerobus.
 
-**Prefer an off-the-shelf path.** If the source already speaks **OpenTelemetry**, **Kafka**, or **MQTT**, or runs **Debezium, Vector, Telegraf, or Cribl**, point the user to that path instead of writing SDK code. All of these, plus the full decision tree, are in [references/choose-an-interface.md](references/choose-an-interface.md). For existing **Kafka producers**, read [references/kafka.md](references/kafka.md); for **MQTT v5** devices, [references/mqtt.md](references/mqtt.md); for **columnar batches** (Parquet, Arrow, DataFrames), [references/arrow-flight.md](references/arrow-flight.md); for migrating a pipeline from Kafka or a Kafka-compatible system, read [references/migration-from-kafka-compatible-systems.md](references/migration-from-kafka-compatible-systems.md).
+**Prefer an off-the-shelf path.** If the source already speaks **OpenTelemetry**, **Kafka**, or **MQTT**, or runs **Debezium, Vector, Telegraf, or Cribl**, point the user to that path instead of writing SDK code. All of these, plus the full decision tree, are in [references/choose-an-interface.md](references/choose-an-interface.md). For existing **Kafka producers**, read [references/kafka.md](references/kafka.md), and tell the user that Zerobus ingests only the record value (UTF-8 JSON that matches the table): record keys, headers, partition and timestamp are not stored, so a field that the table needs must be in the value; for **MQTT v5** devices, [references/mqtt.md](references/mqtt.md); for **columnar batches** (Parquet, Arrow, DataFrames), [references/arrow-flight.md](references/arrow-flight.md); for migrating a pipeline from Kafka or a Kafka-compatible system, read [references/migration-from-kafka-compatible-systems.md](references/migration-from-kafka-compatible-systems.md).
 
 ## Workflow
 

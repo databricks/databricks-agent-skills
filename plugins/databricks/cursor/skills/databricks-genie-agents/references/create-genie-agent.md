@@ -166,6 +166,7 @@ Don't prefix non-columns: string literals, `<placeholders>`, `:params`, and CTE-
 - **Sort order:** id-keyed arrays sorted by `id`; `data_sources.tables`/`metric_views` by `identifier`; `column_configs` by `column_name`.
 - **Sample-question sequence:** the API exports `sample_questions` in ascending ID order. To preserve a requested sequence in API readback, generate and sort the IDs first, then assign them to the questions in that sequence. Sorting question objects after assigning random IDs scrambles their order. After creating the space, read it back with `--include-serialized-space` and check the question sequence; the chat UI may separately sample or shuffle starter chips.
 - **`text_instructions` ≤ 1 item.** **Data sources (tables, views, metric views) ≤ 50** by default (the account team can raise it). **`volumes` ≤ 10**, MANAGED volumes only, whole volume indexed. Per-string field ≤ 25,000 chars; total JSON ≤ 3.5 MB.
+- **Instructions ≤ 100 per Agent** in total: each example SQL query, each SQL function, and the whole General instructions block (`text_instructions`) count as one. Table descriptions, joins and SQL expressions (measures, filters, dimensions) share a separate limit of 200 knowledge store snippets.
 - Common errors → cause: `sample_question.id must be provided` (missing hex id); `Expected an array for <field>` (string where an array is required); `must be sorted by id`; `Unknown field 'benchmarks'` (nested under `instructions` instead of top-level).
 
 ### column_configs sub-fields

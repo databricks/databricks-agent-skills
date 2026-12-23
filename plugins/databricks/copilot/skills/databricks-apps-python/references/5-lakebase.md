@@ -40,10 +40,10 @@ env:
       resource: database
 ```
 
-4. Add the Postgres driver to **`requirements.txt`** — `psycopg2`/`asyncpg` are **NOT** pre-installed in the Databricks Apps runtime, so the app crashes on start without it:
+4. Add the Postgres driver to the app's dependencies (**`pyproject.toml`** then `uv lock`, or **`requirements.txt`**) — `psycopg2`/`asyncpg` are **NOT** pre-installed in the Databricks Apps runtime, so the app crashes on start without it:
 
 ```
-psycopg2-binary
+psycopg2-binary==<version you tested>
 ```
 
 ---
@@ -125,17 +125,17 @@ def get_db_connection():
 
 ---
 
-## Critical: requirements.txt
+## Critical: declare the Postgres driver
 
-`psycopg2` and `asyncpg` are **NOT pre-installed** in the Databricks Apps runtime. You **MUST** include them in `requirements.txt` or the app will crash on startup:
+`psycopg2` and `asyncpg` are **NOT pre-installed** in the Databricks Apps runtime. You **MUST** declare them (in `pyproject.toml` with `uv.lock`, or in `requirements.txt`) or the app will crash on startup:
 
 ```
-psycopg2-binary
+psycopg2-binary==<version you tested>
 ```
 
 For async apps:
 ```
-asyncpg
+asyncpg==<version you tested>
 ```
 
 **This is the most common cause of Lakebase app failures.**

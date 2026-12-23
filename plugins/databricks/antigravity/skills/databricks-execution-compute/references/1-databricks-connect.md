@@ -45,6 +45,18 @@ df = spark.range(1000)...
 df.write.mode('overwrite').saveAsTable("catalog.schema.table")
 ```
 
+## Not available over Databricks Connect
+
+From the Databricks Connect for Python limitations page. Replace these when you port notebook code:
+
+| Not available | Use instead |
+|---------------|-------------|
+| `CREATE TABLE <name> AS SELECT ...` (also `CREATE OR REPLACE TABLE ... AS SELECT`) | `spark.sql("SELECT ...").write.saveAsTable("<name>")` |
+| `display()` and `dataframe.display()` | `.show()` |
+| Spark Context (`sc`) and RDDs, and libraries that use them | DataFrame APIs, such as `spark.createDataFrame(...)` |
+
+Also not available: Databricks Utilities `credentials`, `library` and `notebook workflow`, and changing the log4j log level through `SparkContext`.
+
 ## Common Issues
 
 | Issue | Solution |

@@ -2,7 +2,7 @@
 
 **Docs**: https://docs.databricks.com/dev-tools/databricks-apps/app-runtime (app.yaml, runtime, env config) · https://docs.databricks.com/dev-tools/databricks-apps/system-env (pre-installed package versions)
 
-All frameworks below are **pre-installed** in the Databricks Apps runtime. This guide covers only **Databricks-specific** patterns — general framework usage is out of scope.
+The pre-installed Python libraries in Databricks Apps are deprecated. Don't rely on them: Databricks updates their versions for security patches, and they will be removed. **Declare the framework and every package your app imports in `pyproject.toml`, with a committed `uv.lock`** (or, for an existing `pip` app, in `requirements.txt` pinned with `==`), so the app installs exactly the versions it was written and tested against. See the Dependencies section of [SKILL.md](../SKILL.md#dependencies). This guide covers only **Databricks-specific** patterns — general framework usage is out of scope.
 
 **Default: FastAPI** unless the user explicitly asks otherwise. Streamlit / Dash / Gradio are opt-in for UI-first prototypes; Flask and Reflex are edge cases.
 
@@ -38,8 +38,8 @@ async def get_data(request: Request):
 
 | Detail | Value |
 |--------|-------|
-| Pre-installed version | 0.115.0 |
-| app.yaml command | `["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]` |
+| Dependencies | `fastapi==<version you tested>` and `uvicorn[standard]==<version you tested>` (the `app.yaml` command runs `uvicorn`) in `pyproject.toml` (or `requirements.txt`); declare and pin it, don't rely on the deprecated pre-installed libraries |
+| app.yaml command | `["uvicorn", "app:app"]` |
 | Auth header | `request.headers.get('x-forwarded-access-token')` via `Request` |
 
 **Databricks tips**:
@@ -87,7 +87,7 @@ env:
 
 | Detail | Value |
 |--------|-------|
-| Pre-installed version | 3.0.3 |
+| Dependencies | `flask==<version you tested>` and `gunicorn==<version you tested>` (the `app.yaml` command runs `gunicorn`) in `pyproject.toml` (or `requirements.txt`); declare and pin it, don't rely on the deprecated pre-installed libraries |
 | app.yaml command | `["gunicorn", "app:app", "-w", "4", "-b", "0.0.0.0:8000"]` |
 | Auth header | `request.headers.get('x-forwarded-access-token')` |
 
@@ -117,7 +117,7 @@ app = dash.Dash(
 
 | Detail | Value |
 |--------|-------|
-| Pre-installed version | 2.18.1 |
+| Dependencies | `dash==<version you tested>` in `pyproject.toml` (or `requirements.txt`); declare and pin it, don't rely on the deprecated pre-installed libraries |
 | app.yaml command | `["python", "app.py"]` |
 | Default port | 8050 — override in code: `app.run(port=int(os.environ.get("DATABRICKS_APP_PORT", 8000)))` |
 | Auth header | `request.headers.get('x-forwarded-access-token')` (Flask under the hood) |
@@ -156,7 +156,7 @@ def get_connection():
 
 | Detail | Value |
 |--------|-------|
-| Pre-installed version | 1.38.0 |
+| Dependencies | `streamlit==<version you tested>` in `pyproject.toml` (or `requirements.txt`); declare and pin it, don't rely on the deprecated pre-installed libraries |
 | app.yaml command | `["streamlit", "run", "app.py"]` |
 | Auth header | `st.context.headers.get('x-forwarded-access-token')` |
 
@@ -201,7 +201,7 @@ demo.launch(server_name="0.0.0.0", server_port=port)
 
 | Detail | Value |
 |--------|-------|
-| Pre-installed version | 4.44.0 |
+| Dependencies | `gradio==<version you tested>` in `pyproject.toml` (or `requirements.txt`); declare and pin it, don't rely on the deprecated pre-installed libraries |
 | app.yaml command | `["python", "app.py"]` |
 | Default port | 7860 — override in code: `server_port=int(os.environ.get("DATABRICKS_APP_PORT", 8000))` |
 | Auth header | `request.headers.get('x-forwarded-access-token')` via `gr.Request` |
@@ -251,8 +251,7 @@ class State(rx.State):
 
 ## Common: All Frameworks
 
-- All frameworks are **pre-installed** — no need to add them to `requirements.txt`
-- Add only additional packages your app needs to `requirements.txt`
+- Declare the framework and every package the app imports in `pyproject.toml` and commit `uv.lock` (or use `requirements.txt` pinned with `==` for a `pip` app). Never rely on the pre-installed libraries: they are deprecated, their versions change for security patches, and an app that relies on them can break
 - SDK `Config()` auto-detects credentials from injected environment variables
 - Apps must bind to `DATABRICKS_APP_PORT` env var (defaults to 8000). Streamlit is auto-configured by the runtime; for other frameworks, read the env var in code or hardcode 8000 in `app.yaml` command. **Never use 8080**
 - For framework-specific deployment commands, see [4-deployment.md](4-deployment.md)

@@ -37,7 +37,7 @@ index = client.create_delta_sync_index(
     pipeline_type="TRIGGERED",  # or "CONTINUOUS" (Standard only)
     primary_key="doc_id",
     embedding_source_column="content",
-    embedding_model_endpoint_name="databricks-gte-large-en",
+    embedding_model_endpoint_name="databricks-qwen3-embedding-0-6b",
     columns_to_sync=["doc_id", "content", "title", "category"]  # See the Storage-Optimized note in SKILL.md
 )
 ```
@@ -81,7 +81,7 @@ index = client.create_delta_sync_index(
     index_name="catalog.schema.custom_index",
     pipeline_type="TRIGGERED",
     primary_key="doc_id",
-    embedding_dimension=1024,  # databricks-gte-large-en output size
+    embedding_dimension=1024,  # databricks-qwen3-embedding-0-6b output size
     embedding_vector_column="embedding"
 )
 ```
@@ -97,7 +97,7 @@ w = WorkspaceClient()
 
 def get_embeddings(texts: list[str]) -> list[list[float]]:
     response = w.serving_endpoints.query(
-        name="databricks-gte-large-en",
+        name="databricks-qwen3-embedding-0-6b",
         input=texts
     )
     return [item.embedding for item in response.data]
@@ -198,7 +198,7 @@ index = client.create_direct_access_index(
     primary_key="id",
     embedding_dimension=1024,  # must match the attached model's output
     embedding_vector_column="embedding",
-    embedding_model_endpoint_name="databricks-gte-large-en",  # Enables query_text
+    embedding_model_endpoint_name="databricks-qwen3-embedding-0-6b",  # Enables query_text
     schema={...}
 )
 ```

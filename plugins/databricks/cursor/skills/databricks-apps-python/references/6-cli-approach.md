@@ -45,7 +45,8 @@ my_app/
 ├── app.py             # Main application
 ├── models.py          # Pydantic models
 ├── backend.py         # Data access layer
-├── requirements.txt   # Additional dependencies
+├── pyproject.toml     # Python dependencies (uv)
+├── uv.lock            # Locked versions (uv lock)
 └── app.yaml           # Databricks Apps configuration
 ```
 

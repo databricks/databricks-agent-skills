@@ -216,12 +216,12 @@ SET TBLPROPERTIES ('format-version' = '3');
 | Limitation | Details |
 |------------|---------|
 | **No Vector Search** | Vector Search indexes are not supported on Iceberg tables |
-| **No Change Data Feed (CDF)** | CDF is a Delta-only feature; use Delta + UniForm if CDF is required |
+| **Change Data Feed (CDF)** | Automatic CDF works on managed Iceberg v3 tables (DBR 19+): read changes with `table_changes()` or `readChangeFeed`, with no table property. External Iceberg readers can't read it. Iceberg v2 tables have no CDF, and legacy CDF (`delta.enableChangeDataFeed`) is Delta-only. |
 | **Parquet only** | Iceberg tables on Databricks use Parquet as the underlying file format |
 | **No shallow clone** | `SHALLOW CLONE` is not supported; use `DEEP CLONE` or CTAS |
 | **`PARTITIONED BY` maps to Liquid Clustering** | `PARTITIONED BY` is supported and recommended for cross-platform scenarios — it maps to Liquid Clustering, not traditional partitions. Only plain column references work; expression transforms (`bucket()`, `years()`, etc.) are not supported. |
 | **No Structured Streaming sink** | Cannot use `writeStream` to write to Iceberg tables directly; use `INSERT INTO` or `MERGE` in batch or SDP |
-| **Compression** | Default compression is `zstd`; older readers may need `snappy` — set `write.parquet.compression-codec` if needed |
+| **Compression** | Always `zstd`; changing the codec isn't supported, so don't set `write.parquet.compression-codec`. Readers must support zstd |
 | **Do not set metadata path** | Never set `write.metadata.path` or `write.metadata.previous-versions-max` |
 | **Do not install Iceberg library** | DBR includes built-in support; installing an Iceberg JAR causes conflicts |
 

@@ -52,8 +52,6 @@ Uses the `AWS_MSK_IAM` SASL mechanism. The JAAS config contains no secrets — c
 `kafka.sasl.client.callback.handler.class` => 'shadedmskiam.software.amazon.msk.auth.iam.IAMClientCallbackHandler'
 ```
 
-> **Note:** For auth methods that require embedding passwords in JAAS config strings (SCRAM, PLAIN), prefer the Python API which can use `dbutils.secrets.get()` to build the config string safely.
-
 ---
 
 ## SCRAM-SHA-256 / SCRAM-SHA-512

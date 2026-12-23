@@ -38,7 +38,7 @@ leaves the grantee unable to reach it.
 | `CREATE TABLE` | schema | Create tables in the schema |
 | `CREATE VOLUME` | schema | Create volumes in the schema |
 | `CREATE FUNCTION` | schema | Create UDFs in the schema |
-| `EXECUTE` | function | Invoke a UDF |
+| `EXECUTE` | function, registered model | Invoke a UDF, or load a registered model for inference. A registered model is a function in grants: `ON FUNCTION`, not `ON MODEL` |
 | `READ VOLUME` | volume | List/read files in a volume |
 | `WRITE VOLUME` | volume | Write/delete files in a volume |
 | `READ FILES` / `WRITE FILES` | external location | Read/write paths under an external location |
@@ -71,6 +71,9 @@ GRANT CREATE TABLE, CREATE VOLUME ON SCHEMA analytics.bronze TO `data_engineers`
 
 -- Execute a UDF
 GRANT EXECUTE ON FUNCTION analytics.gold.mask_email TO `analysts`;
+
+-- Use a registered model (models are functions in grants; ON MODEL is not valid here)
+GRANT EXECUTE ON FUNCTION analytics.ml.demand_forecast TO `ml_users`;
 
 -- Metadata-only visibility (no data access)
 GRANT BROWSE ON CATALOG analytics TO `all_users`;
