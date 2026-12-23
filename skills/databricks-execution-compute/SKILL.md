@@ -3,7 +3,7 @@ name: databricks-execution-compute
 description: "Run code on Databricks compute now and manage that compute. Use when the user wants to run code and see its result: local PySpark code with Databricks Connect (serverless or a cluster), a one-off script or notebook run on serverless compute (`databricks jobs submit`, not a saved job), or Python/Scala/SQL/R commands on an interactive cluster; and to create, resize, start, stop or delete clusters and SQL warehouses. For a saved job or pipeline that is created, deployed or scheduled, use databricks-jobs or databricks-pipelines, and databricks-serverless for its compute. To only set up a local Python environment, use databricks-setup-local."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   cli_command_groups: "clusters, warehouses, jobs submit"
 parent: databricks-core
 ---
@@ -53,6 +53,8 @@ spark = DatabricksSession.builder.profile("my-local-profile").serverless(True).g
 
 python my_spark_script.py
 ```
+
+Notebook code does not all run over Databricks Connect. When you port it, replace `CREATE TABLE ... AS SELECT` with `spark.sql("SELECT ...").write.saveAsTable(...)`, `display()` with `.show()`, and Spark Context or RDD code with DataFrames. The full list is in the [reference](references/1-databricks-connect.md#not-available-over-databricks-connect).
 
 ### Serverless Job → [reference](references/2-serverless-job.md)
 

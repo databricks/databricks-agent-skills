@@ -3,7 +3,7 @@ name: databricks-genie-agents
 description: "Create, manage, and query Databricks Genie Agents (formerly Genie Spaces): curated agents over Unity Catalog tables, Metric Views, and documents in UC volumes. Use when building, migrating, tuning, or asking a specific Agent, and for document Q&A or docs + data agents (replaces the legacy Knowledge Assistant and Supervisor Agent). For data questions across the workspace, use databricks-data-discovery."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.2.1"
+  version: "0.2.2"
   cli_command_groups: "genie, knowledge-assistants, supervisor-agents"
 ---
 

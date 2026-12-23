@@ -5,12 +5,12 @@ Auto CDC in Declarative Pipelines processes change events from streaming sources
 **API Reference:**
 
 **CREATE FLOW ... AS AUTO CDC INTO**
-Applies CDC operations (inserts, updates, deletes) from a streaming source to a target table. Supports SCD Type 1 (latest) and Type 2 (history). Must be used with a pre-created streaming table.
+Applies CDC operations (inserts, updates, deletes) from a streaming source to a target table.
 
 ```sql
 CREATE OR REFRESH STREAMING TABLE <target_table>;
 
-CREATE FLOW <flow_name> AS AUTO CDC INTO <target_table>
+CREATE FLOW <flow_name> AS AUTO CDC [ONCE] INTO <target_table>
 FROM <source>
 KEYS (<key1>, <key2>)
 [IGNORE NULL UPDATES [ON {<column_list> | * EXCEPT (<except_column_list>)}]]
@@ -39,6 +39,7 @@ Parameters:
 - `COLUMNS TO UPDATE <status_column>` (optional): For partial updates — names a source column of type `ARRAY<STRING>` listing, per change record, exactly which columns to write. Listed columns are written (including explicit NULLs); unlisted columns keep their existing value. Mutually exclusive with `IGNORE NULL UPDATES`; not supported with `STORED AS BITEMPORAL`. See Pattern 12.
 - `STORED AS` (optional): `SCD TYPE 1` for latest values (default), `SCD TYPE 2` for full history with `__START_AT`/`__END_AT` columns, or `BITEMPORAL` for two-axis history — see Pattern 11
 - `TRACK HISTORY ON` (optional): For SCD Type 2, columns to track history for (others use Type 1)
+- `ONCE` (optional): Run one time; backfills: [auto-cdc-backfill.md](auto-cdc-backfill.md)
 
 **Common Patterns:**
 
