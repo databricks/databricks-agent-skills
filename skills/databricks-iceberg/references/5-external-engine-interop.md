@@ -4,7 +4,7 @@ This file covers connecting external engines to Databricks via the Iceberg REST 
 
 **Prerequisites for all engines**:
 - Databricks workspace with external data access enabled
-- `EXTERNAL USE SCHEMA` granted on target schemas
+- `EXTERNAL USE SCHEMA` granted on target schemas, plus `USE CATALOG`, `USE SCHEMA` and `SELECT` (or `MODIFY` to write) on the data. See [3-iceberg-rest-catalog.md](3-iceberg-rest-catalog.md#3-grant-external-use-schema)
 - PAT or OAuth (service principal) credentials for authentication with the required permissions.
 - **Network access**: The client must reach the Databricks workspace on HTTPS (port 443). If workspace **IP access lists** are enabled, add the client's egress CIDR to the allowlist — this is a common setup issue that blocks connectivity even when credentials and grants are correct.
 

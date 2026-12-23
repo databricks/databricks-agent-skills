@@ -3,7 +3,7 @@ name: "databricks-jobs"
 description: "Create and update Lakeflow Jobs: tasks, triggers, schedules, parameters, notifications, retries, timeouts, compute, and run-as. Diagnose failed, incorrect, or slow runs and run history. Use for passing results between tasks and task-value size limits, trigger recommendations, Lakeflow integrations, approved remediation plans, and document-processing workflows with native AI Function tasks for parsing, classification, or extraction."
 compatibility: "Requires databricks CLI (>= v1.0.0)"
 metadata:
-  version: "0.3.2"
+  version: "0.3.3"
   cli_command_groups: "jobs"
 parent: "databricks-core"
 ---

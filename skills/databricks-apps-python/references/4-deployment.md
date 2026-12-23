@@ -32,7 +32,7 @@ env:
 | Streamlit | `["streamlit", "run", "app.py"]` |
 | Gradio | `["python", "app.py"]` |
 | Flask | `["gunicorn", "app:app", "-w", "4", "-b", "0.0.0.0:8000"]` |
-| FastAPI | `["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]` |
+| FastAPI | `["uvicorn", "app:app"]` |
 | Reflex | `["reflex", "run", "--env", "prod"]` |
 
 ### Excluded directories

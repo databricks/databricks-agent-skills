@@ -3,7 +3,7 @@ name: "databricks-core"
 description: "Databricks CLI operations and the parent/entry-point skill for Databricks CLI use: authentication, profile selection, and bundles. Load this first for CLI, auth, profile, and bundle tasks, then load the matching product skill. For finding or exploring data, answering questions about the data, or generating SQL, load the databricks-data-discovery skill (it routes to Genie One). Contains up-to-date guidelines for Databricks-related CLI tasks."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.2.4"
+  version: "0.2.6"
   cli_command_groups: "auth, experimental aitools"
 ---
 
@@ -31,6 +31,8 @@ names the catalog, schema, or table. Use the AI-tool commands below and
 [Manual Data Exploration](manual-data-exploration.md) to run SQL you already have (the
 user's, or Genie's), or to find tables yourself when Genie One isn't available, that
 skill isn't installed, or Genie can't find the data or answer the question.
+
+Genie is the primary path for analytics questions, also when the user asks how to connect you to their data: `databricks genie ask -s <session-label> "<question>" --profile <PROFILE>` (CLI >= v1.9.0). Offer SQL only as a backup, for exact queries or SQL the user already has.
 
 ## Prerequisites
 
@@ -168,6 +170,17 @@ databricks bundle init --profile <PROFILE>
 databricks bundle validate --profile <PROFILE>
 databricks bundle deploy -t <TARGET> --profile <PROFILE>
 databricks bundle run <RESOURCE> -t <TARGET> --profile <PROFILE>
+```
+
+## Agent Bricks Projects (`agent.toml`)
+
+A folder with an `agent.toml` is an Agent Bricks project. It has its own CLI, `agentbricks` (Beta), which is not `databricks agent-bricks`. If `agentbricks` isn't installed, show the user the install command (`uv tool install databricks-agentbricks`) and run it only after they agree. To give the agent an MCP service as a tool, run `agentbricks tools add mcp <catalog>.<schema>.<service>`, for example `agentbricks tools add mcp system.ai.dbsql`. It checks that the service exists in the workspace and records a `[[tools]]` entry in `agent.toml`. The tool runs as the user who sends the request (`auth = "user"`); add `--auth app` to run it as the app's service principal. `agentbricks tools list --kind mcp` lists the built-in services. When the command can't run now (for example, the user isn't logged in), show it, and write the same entry in `agent.toml` yourself: `agent.toml` is the project's source of truth, and the command only checks the service and adds an entry like this one (the ID is the last part of the service name unless `--name` sets it):
+
+```toml
+[[tools]]
+id = "web_search"
+auth = "user"
+source = { kind = "mcp", service = "system.ai.web_search" }
 ```
 
 ## Troubleshooting

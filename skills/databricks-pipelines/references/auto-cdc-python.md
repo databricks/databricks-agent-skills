@@ -3,7 +3,7 @@ Auto CDC in Spark Declarative Pipelines processes change data capture (CDC) even
 **API Reference:**
 
 **dp.create_auto_cdc_flow() / dlt.create_auto_cdc_flow()**
-Applies CDC operations (inserts, updates, deletes) from a streaming source to a target table. Supports SCD Type 1 (latest) and Type 2 (history). Does NOT return a value - call at top level without assignment.
+Applies CDC operations (inserts, updates, deletes) from a streaming source to a target table. Does NOT return a value - call at top level without assignment.
 
 `apply_changes()` is the older, deprecated name for this function. Write every new flow with `create_auto_cdc_*`, including in files that `import dlt` or already call `apply_changes()` (use `dlt.create_auto_cdc_flow()` there). Leave existing calls unchanged unless asked.
 
@@ -49,7 +49,7 @@ Parameters:
 - `ignore_null_updates_column_list` (list): Subset of columns for which NULLs are ignored (keep the existing value); all other columns apply NULLs. SQL: `IGNORE NULL UPDATES ON (...)`.
 - `ignore_null_updates_except_column_list` (list): Inverse of the above — every column except these ignores NULLs. SQL: `IGNORE NULL UPDATES ON * EXCEPT (...)`.
 - `name` (str): Flow name (for multiple flows to same target)
-- `once` (bool): Process once and stop (default: False)
+- `once` (bool): Run one time; backfills: [auto-cdc-backfill.md](auto-cdc-backfill.md)
 
 When each input is a complete copy of the table, not a feed of changes (a timestamp column doesn't decide it), use `create_auto_cdc_from_snapshot_flow`: read `auto-cdc-from-snapshot-python.md`.
 

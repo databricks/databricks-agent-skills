@@ -11,8 +11,8 @@
 
 - `read_kafka(bootstrapServers => '...', subscribe => '...')` - Apache Kafka
 - `read_kinesis(streamName => '...', region => '...')` - AWS Kinesis
-- `read_pubsub(subscriptionId => '...', topicId => '...')` - Google Cloud Pub/Sub
-- `read_pulsar(serviceUrl => '...', topics => '...')` - Apache Pulsar
+- `read_pubsub(subscriptionId => '...', projectId => '...', topicId => '...')` - Google Cloud Pub/Sub
+- `read_pulsar(serviceUrl => '...', topic => '...')` - Apache Pulsar
 - Event Hubs: Use `read_kafka()` with Kafka-compatible Event Hubs config
 
 #### Critical Rules
