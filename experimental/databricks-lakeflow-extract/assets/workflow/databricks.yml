@@ -11,8 +11,8 @@ workspace:
 sync:
   include:
     - databricks.yml
-    - udp_workflow.yaml
-    - udp_workflow.schema.json
+    - lakeflow_extract.yml
+    - lakeflow_extract.schema.json
     - README.md
     - SPEC.md
     - AGENTS.md

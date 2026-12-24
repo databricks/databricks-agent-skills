@@ -124,6 +124,8 @@ response = client.chat.completions.create(
 print(response.choices[0].message.content)
 ```
 
+**Structured output from Claude 5.5** (`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`): Chat Completions rejects `response_format` for these models with HTTP 400. Use the Anthropic Messages API (`/ai-gateway/anthropic/v1/messages`, for example the `anthropic` client with `base_url=<workspace>/ai-gateway/anthropic`) and put the JSON schema in the `format` field of `output_config`, with `stream` off. See the docs' "Structured outputs" and "Query with the Anthropic Messages API" pages.
+
 ### Native APIs
 
 Use a native API only when the backing model supports that format:

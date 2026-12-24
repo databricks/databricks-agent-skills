@@ -49,6 +49,8 @@ A skill that a project's files point to may also set `metadata.project_files` to
 
 Omit the field for a skill with no project files. `validate` rejects a value that is not a quoted, non-empty list of unique patterns that follow these rules.
 
+Keep each `description` short: it is the only text an agent reads to decide whether to load the skill. Codex-based agents list every skill's description in a budget of 2% of the model's context window, 5,440 tokens for a 272k-token window. Over that budget, the agent cuts every long description to an equal share of the budget, and the routing advice at the end ("Not for X, use Y") is lost. `validate` prints the catalog's cost, and warns when the stable skills' descriptions together go over that budget, less the agent's own rows. The warning names the descriptions that the agent would cut. It does not fail the check, because the budget is a limit of those agents, not of this repo. All stable skills share this budget. Put the most important words first, and move detail into the skill body.
+
 **Referencing other files**: agents load skill files by path, so write a real path, never a bare file name. Markdown links resolve relative to the file they are in (`[x](references/x.md)` from `SKILL.md`, `[y](y.md)` between references). Backticked mentions of the skill's own files use the path from the skill root (`` `references/x.md` ``). `validate` rejects references that resolve to no file.
 
 **File size**: keep every text file of a skill, `SKILL.md` and each reference, to 40,000 characters or fewer. No file is exempt. An agent that loads a skill file through a tool gets the whole file back as one tool result, and agents cap the size of a tool result: Claude Code, for example, saves a tool result over 50,000 characters to a file instead of returning it, so the model does not read the content directly. When a file outgrows the limit, move a section into a reference file of its own and link to it from where the section was.
@@ -100,6 +102,8 @@ python3 scripts/skills.py validate
 - Every target's `plugin.json` + each root `marketplace.json` catalog is byte-identical to what the generator produces from `plugin.meta.json` (no drift across the five targets).
 - The whole `plugins/databricks/` per-provider bundle matches a fresh build of the source — no missing, stale, hand-edited, or extra file.
 - Every catalog source is scoped to its provider subfolder `plugins/databricks/<provider>` (never a whole-repo `"./"`).
+
+Validation also warns, without a failure, when the stable skills' descriptions go over the skill list budget of Codex-based agents (see Skill anatomy).
 
 If validation fails the error tells you which file is missing or stale; the fix is always `python3 scripts/skills.py generate` and committing the result.
 

@@ -1,9 +1,9 @@
 ---
 name: databricks-model-serving
-description: "Databricks Model Serving endpoint lifecycle and ops. Use when asked to: serve a Feature Views model with automatic online feature lookup (databricks-ml-training, real-time predictions); CRUD serving endpoints (CLI or MLflow Deployments client); route traffic for A/B / canary deploys and zero-downtime version swaps; retrieve OpenAPI schemas; inspect logs and metrics; inspect, grant or fix serving endpoint permissions (CAN_QUERY); manage legacy AI Gateway rate limits (not Unity Gateway); discover Foundation Model API endpoints at runtime; integrate endpoints into Databricks Apps; or stream from off-platform clients (Vercel AI SDK v6, standalone Node.js). NOT for: Unity Gateway CRUD and management (databricks-unity-gateway), training, MLflow autologging, UC registration, custom PyFunc/ResponsesAgent authoring (databricks-ml-training); no-code document / data agents incl. legacy Knowledge Assistants & Supervisor Agents (databricks-genie-agents); MLflow evaluation (databricks-mlflow-evaluation)."
+description: "Databricks Model Serving endpoint ops: endpoint CRUD (CLI or MLflow Deployments client), A/B, canary and zero-downtime version swaps, OpenAPI schemas, diagnosing latency from logs and metrics, inspecting, granting or fixing endpoint permissions (CAN_QUERY), legacy AI Gateway rate limits, Foundation Model API endpoints, serving Feature Views models (with databricks-ml-training), and calls from Databricks Apps or Vercel AI SDK clients. Not for Unity Gateway (databricks-unity-gateway); training, MLflow autologging, UC registration, custom PyFunc or ResponsesAgent authoring (databricks-ml-training); Knowledge Assistants and Supervisor Agents (databricks-genie-agents); MLflow evaluation (databricks-mlflow-evaluation)."
 compatibility: Requires databricks CLI (>= v0.294.0)
 metadata:
-  version: "0.6.1"
+  version: "0.6.5"
   cli_command_groups: "serving-endpoints"
 parent: databricks-core
 ---
@@ -16,6 +16,9 @@ parent: databricks-core
 > Model Serving endpoint, such as `serving-endpoints put-ai-gateway`. An explicit Unity
 > Gateway / Unity AI Gateway request or any `databricks ai-gateway` model service, MCP
 > service, or model provider service belongs to `databricks-unity-gateway`.
+> An AI Gateway endpoint on the AI Gateway page (`/ml/ai-gateway/<name>`) is not this
+> block either, even when a serving endpoint has the same name: read its routing, rate
+> limits, and guardrails as `databricks-unity-gateway` says.
 
 Model Serving provides managed endpoints for serving LLMs, custom ML models, and external models as scalable REST APIs. Endpoints are identified by **name** (unique per workspace).
 
@@ -208,6 +211,23 @@ Before a permissions change:
 - When a `set-permissions` drops or lowers direct grants that the user did not name, show the user the current direct grants from `get-permissions` (the `all_permissions` items whose `inherited` is false; inherited grants stay) and the new list, and ask first. Just before the write, read `get-permissions` again: if the grants changed, show the new list and ask again. When the user asked to replace all grants, skip the ask.
 - Always say so when the change removes or lowers the caller's `CAN_MANAGE`, direct or through a group: a caller who is not an admin then cannot manage the endpoint.
 
+## Diagnose latency, errors and sizing from metrics
+
+Read the endpoint's metrics over the window before and after the change, its events in that window, and each served entity's sizing from `get`. Report how each metric moved, not only its latest value.
+
+- **Demand** is `requestRate`, requests in flight (`numParallelRequests`; when it is absent, `requestRate` × `p50Latency` in seconds) and queue time. **Capacity** is `numConcurrency`: the concurrency provisioned at that time, as the endpoint autoscales. It is not requests in flight, so at its limit it does not show by itself that capacity is used up.
+- End-to-end latency (`p50Latency`, `p99Latency`) minus prediction latency (`p50PredictionLatency`, `p99PredictionLatency`, the model's own time) is queue and infrastructure time.
+- An entity's capacity limit is the top of its `workload_size` range or its `max_provisioned_concurrency`. Get each size's range from the docs, and change capacity in the same mode.
+
+| Pattern | Cause | Fix |
+|---------|-------|-----|
+| Demand up, queue or end-to-end latency up, `numConcurrency` at the limit | The endpoint can't scale further | More capacity: the next `workload_size`, or a higher `max_provisioned_concurrency` |
+| Demand up, `numConcurrency` still rising below the limit | Autoscaling is catching up | Wait, or a higher minimum for a faster response; not a bigger size |
+| `requestRate` flat, prediction latency up with end-to-end latency | The model is slower; a deploy near the change is the likely cause | Compare with the previous version or roll back; not more capacity |
+| `requestRate` and prediction latency flat, end-to-end latency up | Queueing or infrastructure | More capacity only if requests in flight are near the limit |
+| 5xx share (`errorRate5XX` ÷ `requestRate`) jumps after a deploy | The new version | Roll back, or read its `logs` |
+| Demand far below the bottom of the range | Overprovisioned | A smaller size or lower concurrency bounds |
+
 ## What's Next
 
 ### Integrate with a Databricks App
@@ -258,6 +278,8 @@ databricks serving-endpoints list \
 ```
 
 **Defaults when the user doesn't specify**: pick the highest-numbered Claude Sonnet for agents, the highest-numbered `-codex-max` for code, `databricks-gte-large-en` for embeddings — resolve actual names from the live list above.
+
+**Structured output from Claude 5.5** (`databricks-claude-opus-5-5`, `databricks-claude-sonnet-5-5`, `databricks-claude-haiku-5-5`): Chat Completions rejects `response_format` for these models with HTTP 400. Use the Anthropic Messages API (`/ai-gateway/anthropic/v1/messages`, for example the `anthropic` client with `base_url=<workspace>/ai-gateway/anthropic`) and put the JSON schema in the `format` field of `output_config`, with `stream` off. See the docs' "Structured outputs" and "Query with the Anthropic Messages API" pages.
 
 ## Off-platform streaming
 
