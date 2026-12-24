@@ -5,7 +5,7 @@ A metric view is the right home for a measure only when it **re-aggregates corre
 **A measure needs a governed UC SQL function (not a metric view) when *any* of these hold:**
 
 1. **Computed per-entity, then aggregated — and the per-entity step isn't a sum/count/ratio-of-sums.** The value is derived at a finer grain (per customer / household / account) and then combined — e.g. a per-entity *min or max across two periods*, a threshold on a per-entity distinct count, or a set operation on each entity's history. A metric-view measure cannot express the per-entity step.
-2. **The result changes with the user's selection** (selection-dependent redistribution). Filtering to a subset shifts *every* cell — e.g. an "all others" bucket that recomputes whenever the selected set changes. A metric-view measure is a fixed expression; it can't redistribute against the query's own filter.
+2. **The result changes with the user's selection** (selection-dependent redistribution). Filtering to a subset shifts *every* cell — e.g. an "all others" bucket that recomputes whenever the selected set changes. A metric-view measure is a fixed expression; it can't redistribute against the query's own filter. A rank over the groups in the query's result is not this case: it is a valid measure ([Pattern 11](create-patterns.md#pattern-11-ranking-and-top-n)).
 3. **It requires an iterative step** — repeats until convergence (e.g. panel reweighting), which no single-pass aggregate can express.
 4. **It returns a bundle of tables**, not a single measure — e.g. a matrix plus per-row totals plus a residual, delivered together.
 

@@ -1,9 +1,9 @@
 ---
 name: databricks-serverless
-description: "Serverless compute for saved Databricks jobs, Lakeflow pipelines and Declarative Automation Bundles (DABs), with STANDARD or PERFORMANCE_OPTIMIZED and classic only where serverless cannot run the workload. Use when creating, deploying, scheduling or editing a job or pipeline, or deciding its compute. Invoke BEFORE writing a job spec. Not for running code once to see its result (a one-off `jobs submit` run, Databricks Connect, an interactive cluster): use databricks-execution-compute. To move an existing job, pipeline or notebook from classic compute to serverless (job clusters, init scripts, cluster libraries, unsupported APIs), use databricks-serverless-migration."
+description: "Serverless compute for saved Databricks jobs, Lakeflow pipelines and Declarative Automation Bundles (DABs): STANDARD or PERFORMANCE_OPTIMIZED, and classic only where needed. Use when creating, deploying, scheduling or editing a job or pipeline, or choosing its compute. Invoke BEFORE writing a job spec. To run code once (a jobs submit run, Databricks Connect, an interactive cluster), use databricks-execution-compute. To move an existing classic job, pipeline or notebook to serverless (job clusters, init scripts, cluster libraries, unsupported APIs), use databricks-serverless-migration."
 compatibility: Requires databricks CLI (>= v0.292.0)
 metadata:
-  version: "0.3.3"
+  version: "0.3.4"
 parent: databricks-core
 ---
 

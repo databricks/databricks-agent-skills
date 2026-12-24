@@ -413,23 +413,23 @@ Heatmap limit: 64K rows / 10MB. For larger data, pre-aggregate to a smaller grid
 
 Stage-by-stage conversion: how many users / records make it from step 1 to step N.
 
-- `version`: **1**
+- `version`: **3**
 - `widgetType`: "funnel"
+- **The axes are swapped from a bar chart:** `x` is the measure (quantitative scale), `y` is the stage (categorical scale).
 
 ```json
 "spec": {
-  "version": 1,
+  "version": 3,
   "widgetType": "funnel",
   "encodings": {
-    "x":     {"fieldName": "stage"},
-    "y":     {"fieldName": "count",      "scale": {"type": "quantitative"}},
-    "color": {"fieldName": "count"}
+    "x": {"fieldName": "count", "scale": {"type": "quantitative"}},
+    "y": {"fieldName": "stage", "scale": {"type": "categorical"}}
   },
   "frame": {"showTitle": true, "title": "Signup funnel"}
 }
 ```
 
-Dataset SQL typically returns one row per stage, with an ordering column. Use `ORDER BY stage_order` in the SQL to guarantee top-to-bottom visualization.
+Dataset SQL typically returns one row per stage. Stages run in category order, so number the stage names for a process sequence (`1 Visit`, `2 Signup`, …).
 
 ---
 
@@ -437,12 +437,12 @@ Dataset SQL typically returns one row per stage, with an ordering column. Use `O
 
 Distribution summary (median, quartiles, whiskers, outliers). Compare distributions across categories.
 
-- `version`: **1**
+- `version`: **3**
 - `widgetType`: "box"
 
 ```json
 "spec": {
-  "version": 1,
+  "version": 3,
   "widgetType": "box",
   "encodings": {
     "x": {"fieldName": "return_flag",      "displayName": "Return flag"},
@@ -459,23 +459,22 @@ Distribution summary (median, quartiles, whiskers, outliers). Compare distributi
 
 Cumulative effect of positive/negative deltas — useful for P&L bridges, MoM revenue walks, factor decomposition.
 
-- `version`: **1**
+- `version`: **3**
 - `widgetType`: "waterfall"
 
 ```json
 "spec": {
-  "version": 1,
+  "version": 3,
   "widgetType": "waterfall",
   "encodings": {
-    "x": {"fieldName": "monthly(date_col)",
-          "expression": "DATE_TRUNC(\"MONTH\", `date_col`)"},
+    "x": {"fieldName": "monthly(date_col)", "scale": {"type": "temporal"}},
     "y": {"fieldName": "sum(amount)", "scale": {"type": "quantitative"}}
   },
   "frame": {"showTitle": true, "title": "Monthly P&L"}
 }
 ```
 
-Dataset typically returns one row per period with signed values (positive contributions, negative deductions).
+Each axis needs a `scale`. The `DATE_TRUNC` goes in the query field (``{"name": "monthly(date_col)", "expression": "DATE_TRUNC(\"MONTH\", `date_col`)"}``), not on the encoding. Dataset typically returns one row per period with signed values (positive contributions, negative deductions).
 
 ---
 

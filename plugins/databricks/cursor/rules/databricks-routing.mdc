@@ -35,7 +35,7 @@ that matches the request:
 - Lakeflow Connect database connectors (SQL Server, PostgreSQL, MySQL, Oracle, query-based) -> databricks-lakeflow-connect
 - Lakeflow Connect SaaS connectors (Salesforce, Workday, ServiceNow, SharePoint, Google Ads, Jira, Kafka, ...) -> databricks-lakeflow-connect-saas
 - Metric Views / governed metrics -> databricks-metric-views
-- ML model training -> databricks-ml-training
+- ML model training, including hyperparameter searches (grid search, Optuna) and running a training script on Databricks -> databricks-ml-training
 - MLflow agent evaluation / scorers / optimization -> databricks-mlflow-evaluation
 - MLflow tracing / observability / trace analysis / metrics -> databricks-mlflow-tracing
 - Writing code with the Python SDK, Databricks Connect APIs or REST API -> databricks-python-sdk

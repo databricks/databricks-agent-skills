@@ -309,6 +309,29 @@ measures:
     expr: "SUM(o_totalprice) / MEASURE(`All Priorities Sales`)"
 ```
 
+### Pattern 11: Ranking and Top N
+
+A rank is a measure: a SQL window function (an `OVER` clause, not the `window:` block of [Pattern 8](#pattern-8-window-measures)) over an aggregate. It recomputes for the filters and the grouping of each query. A query by customer ranks customers. A query by customer and year ranks all (customer, year) pairs together; for a rank within each year, partition by the year. A query filtered to one year ranks on that year's sales only. Needs DBR 18.0+.
+
+```yaml
+dimensions:
+  - name: Order Priority
+    expr: o_orderpriority
+measures:
+  - name: Total Sales
+    expr: SUM(o_totalprice)
+  - name: Sales Rank
+    expr: RANK() OVER (ORDER BY SUM(o_totalprice) DESC)
+  - name: Sales Rank in Priority
+    expr: RANK() OVER (PARTITION BY `Order Priority` ORDER BY SUM(o_totalprice) DESC)
+```
+
+- Write the aggregate itself in the window (`SUM(o_totalprice)`). With ``MEASURE(`Total Sales`)`` in the window, the view is created, but its queries fail with `UNRESOLVED_COLUMN`.
+- Pick the function by its tie rule: `RANK()` (ties share a rank, then a gap), `DENSE_RANK()` (no gap), `ROW_NUMBER()` with an aggregated tie-breaker that differs for each group, such as `ORDER BY SUM(o_totalprice) DESC, MIN(o_orderkey)` (one row per position, in the same order each time), `NTILE(n)` (buckets such as quartiles), `PERCENT_RANK()` / `CUME_DIST()` (relative standing).
+- `PARTITION BY` a dimension for "within each" rankings; a query of that measure must group by the dimension, or it fails with `MISSING_AGGREGATION`.
+- Build a rank that follows the reader's filters. Ask the user first only if the request needs a rank that stays the same under every filter (an official scorecard).
+- A top N is a filter on the rank in the query, not a dimension of the view: `RANK() <= N` returns more than N rows on a tie at the cut. See [query-patterns.md §Ranking and top N](query-patterns.md#ranking-and-top-n).
+
 ---
 
 ## YAML Field Reference
@@ -346,14 +369,14 @@ See Patterns 1–4 and 3B for code examples.
 | Field | Req | Notes |
 |-------|-----|-------|
 | `name` | Yes | Queried via `` MEASURE(`name`) `` — backtick-quote names with spaces |
-| `expr` | Yes | Aggregate function (SUM/COUNT/AVG/MIN/MAX); supports `FILTER (WHERE ...)`; composed measures reference atomics via `MEASURE()` |
+| `expr` | Yes | Aggregate function (SUM/COUNT/AVG/MIN/MAX); supports `FILTER (WHERE ...)`; composed measures reference atomics via `MEASURE()`; a window over an aggregate for a rank ([Pattern 11](#pattern-11-ranking-and-top-n)) |
 | `comment` | No | Description (v1.1+, DBR 17.2+) |
 | `synonyms` | No | Up to 10 alternate names for Genie (DBR 17.3+) |
 | `display_name` | No | Human-readable label in visualizations (DBR 17.3+) |
 | `format` | No | Display format hint — see [Format Specifications](#format-specifications) (DBR 17.3+) |
 | `window` | No | Window block for cumulative/trailing/semiadditive measures; see [Pattern 8](#pattern-8-window-measures) |
 
-`MEASURE()` cannot be used with the `OVER` clause.
+`MEASURE()` can't be a window function itself: ``MEASURE(`Total Sales`) OVER (...)`` fails with `METRIC_VIEW_MISSING_MEASURE_FUNCTION`. A window around `MEASURE()` in a query works (``RANK() OVER (ORDER BY MEASURE(`Total Sales`) DESC)``), and a measure's `expr` can be a window over an aggregate, such as a rank ([Pattern 11](#pattern-11-ranking-and-top-n)).
 
 **Window spec fields:**
 
@@ -457,7 +480,7 @@ See [Pattern 7](#pattern-7-materialized-metric-view) for a code example. **Requi
 
 | Issue | Solution |
 |-------|----------|
-| **DBR version error** | `version: 1.1` requires DBR 17.2+; `version: 0.1` requires DBR 16.4+. `synonyms`/`display_name`/`format` need DBR 17.3+ |
+| **DBR version error** | `version: 1.1` requires DBR 17.2+; `version: 0.1` requires DBR 16.4+. `synonyms`/`display_name`/`format` need DBR 17.3+; SQL window functions in measures (rank measures) need DBR 18.0+ |
 | **Materialization not working** | Serverless compute must be enabled; check pipeline state in Workflows → Pipelines |
 | **`format:` block deploy error** | Every `format:` block requires a `type:` discriminator |
 | **Sharing metric views** | Share them with OpenSharing (formerly Delta Sharing) to Databricks recipients only; recipients query them on serverless compute. See [Add metric views to a share](https://docs.databricks.com/opensharing/create-share#metric-views) |

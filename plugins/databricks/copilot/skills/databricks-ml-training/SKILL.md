@@ -1,9 +1,9 @@
 ---
 name: databricks-ml-training
-description: "Train ML models on Databricks, and build real-time ML end to end. Use for: real-time / online predictions served from an endpoint (Feature Views -> online feature store -> Model Serving with automatic feature lookup; see references/realtime-serving.md); classification/regression/deep-learning (XGBoost, scikit-learn, LightGBM, PyTorch) with Optuna, @prod/@challenger aliases, batch scoring (spark_udf for plain models, fe.score_batch for Feature Views-backed), custom PyFunc, custom ResponsesAgent (LangGraph + UC Function/Vector Search); Databricks Feature Store work: feature engineering with Feature Views (Feature, create_feature, DeltaTableSource/SdpSource/StreamSource/RequestSource, RollingWindow/SawtoothWindow/SlidingWindow/TumblingWindow, compute_features, point-in-time create_training_set, materialize_features to offline Delta + Lakebase online store, streaming features, Feature Serving). NOT for: endpoint ops (databricks-model-serving), MLflow evaluation (databricks-mlflow-evaluation)."
+description: "Train ML models on Databricks and build real-time ML end to end: classification, regression and deep learning (XGBoost, scikit-learn, LightGBM, PyTorch) with Optuna or a grid search, @prod/@challenger aliases, batch scoring (spark_udf, fe.score_batch), custom PyFunc and ResponsesAgent (LangGraph) models; Feature Store and Feature Views (create_feature, time windows, point-in-time create_training_set, materialize_features to offline and Lakebase online stores, streaming features, Feature Serving); real-time predictions with automatic feature lookup (references/realtime-serving.md). Not for endpoint ops (databricks-model-serving) or MLflow evaluation (databricks-mlflow-evaluation)."
 compatibility: Requires databricks CLI (>= v0.294.0)
 metadata:
-  version: "0.4.0"
+  version: "0.4.2"
 parent: databricks-core
 ---
 
@@ -265,6 +265,12 @@ For endpoint create / update / version-swap, traffic config, AI Gateway, queryin
 ## Train + deploy as a serverless job
 
 Training notebooks run a few minutes (Optuna + UC register; endpoint warmup adds 5–15 min if you also deploy). Submit as a serverless one-time run so the CLI doesn't block. The notebook ends with `dbutils.notebook.exit(json.dumps({...}))` so the structured result (`model_version`, `val_auc`, `endpoint_name`) reaches `.notebook_output.result`.
+
+**Size a long run before you submit it.** Single-node training (scikit-learn, for example) shows no progress until a fit ends, and a scikit-learn search that is stopped returns nothing: no model, no results. Size any training that can take more than a few minutes (a large table, many trees or boosting rounds, cross-validation, any hyperparameter search) before the full run starts:
+
+1. **Time a small version first**, with the settings of the full run (estimator, `n_jobs`, compute): one fit on a sample (for example 10% of the rows), or the slowest combination on one fold, as its own short run. Print the fit time from inside the code, since the run's duration also counts startup and data load. Submit that run without `--no-wait`: `databricks jobs submit` then waits for it (up to `--timeout`, 20 minutes by default), and you get the timing without a poll loop. Give the shell call a timeout that covers the run. Estimate the full run: the number of fits (combinations × folds, plus the final refit) × the time per fit, scaled to the full row count, divided by the fits that run at the same time. Fits run side by side only when each uses fewer than all the cores. Add half again: estimates come out low.
+2. **Over about 40 minutes: stop before you start it**, even when the user wrote the exact grid. Tell the user the estimate and offer the choices: the full run as a background job with `timeout_seconds` set, or a smaller search (`RandomizedSearchCV` with `n_iter`, `HalvingGridSearchCV` (experimental: import `sklearn.experimental.enable_halving_search_cv` first), Optuna with `n_trials` or `timeout`, early stopping, fewer folds, a sample) with its own estimate. Wait for the answer, unless the user already said how to handle a long run.
+3. **After a timeout or a stopped run, re-plan from step 1.** Don't submit the same fit or search again unchanged, or with a longer timeout.
 
 ```bash
 # 1. Upload the training notebook

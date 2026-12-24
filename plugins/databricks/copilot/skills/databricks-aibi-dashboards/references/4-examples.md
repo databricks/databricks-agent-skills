@@ -22,8 +22,8 @@ A working dashboard JSON that exercises the new feature set:
 | Widget | Version |
 |---|---|
 | `counter`, `table`, `filter-*`, `range-slider`, `symbol-map` | **2** |
-| `bar`, `line`, `area`, `pie`, `pivot`, `histogram`, `heatmap` | **3** |
-| `combo`, `choropleth-map`, `forecast-line`, `sankey`, `funnel`, `box`, `waterfall` | **1** |
+| `bar`, `line`, `area`, `pie`, `pivot`, `histogram`, `heatmap`, `funnel`, `box`, `waterfall` | **3** |
+| `combo`, `choropleth-map`, `forecast-line`, `sankey` | **1** |
 
 See [1-widget-specifications.md § Widget Index](1-widget-specifications.md#widget-index-version--where-documented) for the full version table.
 

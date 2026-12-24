@@ -1,6 +1,6 @@
 ---
 name: "databricks-pipelines"
-description: "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, and pipeline settings. Also covers continuous mode through Jobs schedules, run-as, parameters, rewind, views, sinks and ForEachBatch, append flows, pipeline setup, migrating from legacy DLT, cluster keys, streaming state, and dedup or windowed aggregations. Also file ingestion from volumes, cloud storage, SFTP, Google Drive, SharePoint or OneDrive and document parsing; showing pipeline run history and health, debugging failed, slow, or flaky updates; migrating dbt or Informatica projects to SDP; authoring, deploying, verifying and publishing community connectors; and Python unit testing and notebook refactoring."
+description: "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, pipeline settings, continuous mode through Jobs schedules, run-as, parameters, rewind, sinks, ForEachBatch, append flows, cluster keys, streaming state, dedup and windowed aggregations, and migration from legacy DLT. Also file ingestion from volumes, cloud storage, SFTP, Google Drive, SharePoint or OneDrive; document parsing; run history and health; debugging failed, slow or flaky updates; dbt or Informatica migration; authoring, deploying, verifying and publishing community connectors; Python unit tests and notebook refactoring."
 compatibility: "Requires databricks CLI (>= v1.0.0)"
 metadata:
   version: "0.4.9"

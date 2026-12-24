@@ -7,6 +7,15 @@
 | **OAuth tokens** | 1 hour (must refresh) | Interactive sessions, workspace-integrated apps |
 | **Native Postgres passwords** | No expiry | Long-running processes, tools without token rotation |
 
+**Native passwords need the project setting.** Password login is off by default for new projects, and a password role cannot log in until it is on. Turn it on (each compute can also block password connections):
+
+```bash
+databricks postgres update-project projects/<PROJECT_ID> spec.enable_pg_native_login \
+  --json '{"spec": {"enable_pg_native_login": true}}' --profile <PROFILE>
+```
+
+Then create the role over an OAuth connection: `CREATE ROLE <name> WITH LOGIN PASSWORD '<password>';` (`create-role` without `identity_type` also makes a password role, but returns no password). Never use a personal access token as the Postgres password: Postgres rejects it.
+
 **Connection timeouts:** 24h idle timeout is guaranteed. Max connection lifetime beyond 24h is not guaranteed — implement reconnection logic. Always use `sslmode=require`.
 
 ## Connection Patterns (Python)

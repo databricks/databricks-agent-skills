@@ -3,7 +3,7 @@ name: databricks-data-discovery
 description: "Discover, explore, and query Databricks data via Genie — the CLI equivalent of the Genie One MCP. MUST be invoked whenever the user asks to find or locate data ('what tables are in X', 'where does X live', 'which catalog/schema has Y'), answer a natural-language question about the data, or write a SQL query."
 compatibility: Requires databricks CLI >= v1.9.0 for `databricks genie ask` (older CLIs fall back to the deprecated `databricks experimental genie ask` alias)
 metadata:
-  version: "0.1.2"
+  version: "0.1.3"
   cli_command_groups: "genie ask"
 parent: databricks-core
 ---
@@ -85,6 +85,12 @@ databricks genie ask -s trips "Top 5 destinations by revenue" --output json --pr
 
 Pass the same `--profile` as the rest of the task, so Genie searches the workspace you are
 working in.
+
+**Keep every condition of the user's request in the question:** each filter (for example
+"for Python" or "in EMEA"), the time window and the measure, in the user's words. Genie
+answers only what you ask, and a dropped filter gives a correct-looking total over the wrong
+rows. Pass `--include-sql` and check that the SQL applies each condition; if one is missing,
+ask again in the same session with that condition.
 
 Genie searches across all the data you can see, runs SQL, and streams a grounded
 answer — rendered with the executed SQL and, where it helps, a terminal chart. It

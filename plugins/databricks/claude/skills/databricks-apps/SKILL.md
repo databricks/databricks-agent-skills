@@ -1,9 +1,9 @@
 ---
 name: databricks-apps
-description: "Build and change apps on the Databricks Apps platform (AppKit). Use when asked to create data apps, analytics tools, or custom interactive visualizations, and when changing an existing AppKit app (its package.json uses @databricks/appkit): adding or changing a page, form, chart, table or query, fixing a page, keeping it type-checking, reviewing it, or deploying it. For a Python app (FastAPI, Flask, Dash, Streamlit, Gradio), use databricks-apps-python. A plain \"create a dashboard\" request means a managed AI/BI (Lakeview) dashboard → use databricks-aibi-dashboards, not this skill. Evaluates data access patterns (analytics vs Lakebase synced tables) before scaffolding. Invoke BEFORE starting implementation."
+description: 'Build and change apps on the Databricks Apps platform (AppKit): data apps, analytics tools, custom interactive visualizations, and changes to an existing AppKit app (package.json uses @databricks/appkit), such as a page, form, chart, table or query, type checks, review and deploy. Chooses data access (analytics or Lakebase synced tables) before scaffolding. Invoke BEFORE implementation. For a Python app (FastAPI, Flask, Dash, Streamlit, Gradio), use databricks-apps-python. A plain "create a dashboard" request is an AI/BI dashboard → use databricks-aibi-dashboards.'
 compatibility: Requires databricks CLI (>= v0.294.0)
 metadata:
-  version: "0.1.7"
+  version: "0.1.8"
   cli_command_groups: "apps"
   project_files: "app.yaml, app.yml, */app.yaml, */app.yml"
 parent: databricks-core

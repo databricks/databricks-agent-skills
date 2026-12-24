@@ -3,7 +3,7 @@ name: databricks-aibi-dashboards
 description: "Create Databricks AI/BI dashboards. Must use when creating, updating, or deploying Lakeview dashboards as Databricks Dashboard have a unique json structure. CRITICAL: You MUST test ALL SQL queries via CLI BEFORE deploying. Follow guidelines strictly."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.2.3"
+  version: "0.2.6"
   cli_command_groups: "lakeview"
 parent: databricks-core
 ---
@@ -33,9 +33,9 @@ A dashboard should be showing something relevant for a human, typically some KPI
 | `pivot` | cross-tab (dimensions on rows and columns) with conditional cell styling; cohort retention | 3 | 2 |
 | `histogram` | frequency distribution of a numeric column | 3 | 2 |
 | `heatmap` | "X by Y" matrix, color = aggregate | 3 | 2 |
-| `box` | distribution (median, quartiles, outliers) across categories | 1 | 2 |
-| `funnel` | stage-by-stage conversion | 1 | 2 |
-| `waterfall` | positive/negative deltas to a total (P&L bridge, MoM walk) | 1 | 2 |
+| `box` | distribution (median, quartiles, outliers) across categories | 3 | 2 |
+| `funnel` | stage-by-stage conversion | 3 | 2 |
+| `waterfall` | positive/negative deltas to a total (P&L bridge, MoM walk) | 3 | 2 |
 | `sankey` | flow between two or more stages | 1 | 2 |
 | `forecast-line` | history continued by a forecast band (`AI_FORECAST` SQL) | 1 | 2 |
 | `gantt` | schedules and events with a start and end | 1 | 2 |
@@ -189,7 +189,7 @@ Every dashboard's `serialized_dashboard` content must follow this exact structur
 
 ### Theme & Color (always set this)
 
-Set top-level `uiSettings.theme` on every dashboard (light/dark canvas, widget, font, selection colors; `visualizationColors`; `widgetHeaderAlignment`): the highest-impact polish. Two gotchas: counters take **no** per-widget color (`value.color` renders "unsupported widget definition"; the theme `fontColor` colors their number), and semantic colors go in `color.scale.mappings` as a bare hex string (`{"hex": ...}` and `themeColorType` are silently dropped on charts). Full block, theme keys, palette rules, and starter palettes: [7-dashboard-design.md § Theme & Color](references/7-dashboard-design.md#theme--color).
+Set top-level `uiSettings.theme` on every dashboard (light/dark canvas, widget, font, selection colors; `visualizationColors`; `widgetHeaderAlignment`): the highest-impact polish. Two gotchas: a counter's number takes no `value.color` (it renders "unsupported widget definition"; the theme `fontColor` colors every counter's number, and `value.style.foreground` colors one counter's), and semantic colors go in `color.scale.mappings` as a bare hex string (`{"hex": ...}` and `themeColorType` are silently dropped on charts). Full block, theme keys, palette rules, and starter palettes: [7-dashboard-design.md § Theme & Color](references/7-dashboard-design.md#theme--color).
 
 ### Linking a Genie Space (Optional)
 
@@ -254,6 +254,8 @@ Allowed expressions in widget queries (you CANNOT use CAST or other SQL in expre
 ```
 
 If you need conditional logic or multi-field formulas, compute a derived column in the dataset SQL first.
+
+A fixed `DATE_TRUNC` shows one level. When viewers should switch a chart's time level, or the user names a level to open at, use a widget date variable instead: [1-widget-specifications.md § Date drill-down](references/1-widget-specifications.md#date-drill-down-viewers-switch-the-time-level).
 
 Some widgets support additional expressions: Gantt can use `FIRST(...)` for status fields, and geometry map bindings require `ST_ASGEOJSON(...)`. See the corresponding widget reference for these shapes.
 

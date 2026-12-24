@@ -2,7 +2,7 @@
 name: databricks-dabs
 description: 'Create, configure, validate, deploy, run, and manage Declarative Automation Bundles (DABs, formerly Databricks Asset Bundles). Use when working with Databricks resources via DABs including dashboards, jobs, pipelines, alerts, volumes, and apps. Use whenever you read or edit a databricks.yml or a job, pipeline, or app it defines (job parameters and dynamic value references such as `{{job.start_time}}`, run_as, libraries and private wheels, lifecycle settings), or fix bundle validate or deploy errors (for example resource name conflicts between users in a shared workspace).'
 metadata:
-  version: "0.0.3"
+  version: "0.0.4"
   cli_command_groups: "bundle"
   project_files: "databricks.yml, databricks.yaml, bundle.yml, bundle.yaml, resources/*.yml, resources/*.yaml"
 ---
@@ -53,6 +53,7 @@ Load this skill for any request involving:
 - **Remove a set field from a deployed resource.** The direct deployment engine (the only engine since CLI 1.20.0) resets a field that you delete from the config to the resource's default on the next deploy, for example no `timeout_seconds` or one concurrent run. The Terraform engine left the deployed value as it was. A value that is "already set in the workspace" stays only while the config sets it. Before you delete a set field, tell the user that the next deploy resets it, and keep it unless they want the default.
 - **Use a package from a private index.** Follow [Private Wheels](references/private-wheels.md): download the wheel with the token in `PIP_INDEX_URL`, then reference it from the job.
 - **Run a JAR on serverless.** Read [JAR Job on Serverless](references/bundle-structure.md#jar-job-on-serverless) first: for a local JAR, `java_dependencies` must name the uploaded copy (`${workspace.artifact_path}/.internal/<jar>`) with an `artifacts` entry for the JAR, never a local path.
+- **Run an init script on a job cluster.** On standard access mode (`data_security_mode: USER_ISOLATION`), workspace files are not supported as init scripts, and DBFS init scripts are end-of-life. Set `init_scripts: [{volumes: {destination: /Volumes/<catalog>/<schema>/<volume>/<path>/<script>.sh}}]` on the cluster (DBR 13.3 LTS or later). `bundle deploy` does not copy the script to a volume, so tell the user to upload it (`databricks fs cp ./<script>.sh dbfs:/Volumes/<catalog>/<schema>/<volume>/<path>/`). Also tell them that a user with `MANAGE ALLOWLIST` must add the path to the Unity Catalog allowlist, or the cluster cannot run it.
 
 ## Required App Completion Contract
 

@@ -1,22 +1,9 @@
 ---
 name: databricks-dbsql
-description: >-
-  Databricks SQL (DBSQL) advanced features and SQL warehouse capabilities.
-  This skill MUST be invoked when the user mentions: "DBSQL", "Databricks SQL",
-  "SQL warehouse", "SQL scripting", "stored procedure", "CALL procedure",
-  "materialized view", "CREATE MATERIALIZED VIEW", "pipe syntax", "|>",
-  "geospatial", "H3", "ST_", "spatial SQL", "collation", "COLLATE",
-  "http_request", "remote_query", "read_files", "Lakehouse Federation",
-  "recursive CTE", "WITH RECURSIVE", "multi-statement transaction",
-  "temp table", "temporary view", "pipe operator".
-  SHOULD also invoke when the user asks about SQL best practices, data modeling
-  patterns, or advanced SQL features on Databricks.
-  For AI Functions in SQL or PySpark (ai_query, ai_classify, ai_extract,
-  ai_gen, ai_forecast, ai_mask, ai_parse_document and the other ai_*
-  functions), use databricks-ai-functions instead.
+description: "Databricks SQL (DBSQL) advanced features and SQL warehouses. This skill MUST be invoked when the user mentions DBSQL, a SQL warehouse, SQL scripting, stored procedures (CALL), materialized views (CREATE MATERIALIZED VIEW), the pipe operator (|>), geospatial SQL (H3, ST_), collation (COLLATE), http_request, remote_query, read_files, Lakehouse Federation, recursive CTEs (WITH RECURSIVE), multi-statement transactions, or temp tables and temporary views; also for SQL best practices and data modeling on Databricks. For ai_query, ai_classify, ai_extract and the other ai_* functions, use databricks-ai-functions."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.1.1"
+  version: "0.1.3"
   project_files: "*.sql, */*.sql"
 parent: databricks-core
 ---

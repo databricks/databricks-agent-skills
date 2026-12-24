@@ -24,9 +24,9 @@ Core widget types for AI/BI dashboards. For advanced visualizations (area, scatt
 | `histogram` (with `bin(col, binWidth=N)`) | **3** | [2-advanced-widget-specifications.md#histogram](2-advanced-widget-specifications.md#histogram) |
 | `sankey` | **1** | [2-advanced-widget-specifications.md#sankey](2-advanced-widget-specifications.md#sankey) |
 | `heatmap` | **3** | [2-advanced-widget-specifications.md#heatmap](2-advanced-widget-specifications.md#heatmap) |
-| `funnel` | **1** | [2-advanced-widget-specifications.md#funnel](2-advanced-widget-specifications.md#funnel) |
-| `box` | **1** | [2-advanced-widget-specifications.md#box](2-advanced-widget-specifications.md#box) |
-| `waterfall` | **1** | [2-advanced-widget-specifications.md#waterfall](2-advanced-widget-specifications.md#waterfall) |
+| `funnel` | **3** | [2-advanced-widget-specifications.md#funnel](2-advanced-widget-specifications.md#funnel) |
+| `box` | **3** | [2-advanced-widget-specifications.md#box](2-advanced-widget-specifications.md#box) |
+| `waterfall` | **3** | [2-advanced-widget-specifications.md#waterfall](2-advanced-widget-specifications.md#waterfall) |
 | `gantt` (task schedules and ranges) | **1** | [2-advanced-widget-specifications.md#gantt](2-advanced-widget-specifications.md#gantt) |
 | `path-map` (routes and ordered tracks) | **1** | [2-advanced-widget-specifications.md#path-map](2-advanced-widget-specifications.md#path-map) |
 | `filter-single-select`, `filter-multi-select`, `filter-date-range-picker` | **2** | [3-filters.md#filter-widget-structure](3-filters.md#filter-widget-structure) |
@@ -97,7 +97,8 @@ Core widget types for AI/BI dashboards. For advanced visualizations (area, scatt
 - `version`: **2** (NOT 3!)
 - `widgetType`: "counter"
 - Percent values must be 0-1 in the data (not 0-100)
-- **No `color` on the `value` encoding.** A counter takes no per-widget color — `"value": {..., "color": {...}}` (any form: `{"hex": ...}`, `themeColorType`, or a scale) renders the widget as "unsupported widget definition". The counter number's color is set globally by the dashboard theme (`uiSettings.theme.fontColor`); see SKILL.md "Theme & Color".
+- **No `color` on the `value` encoding.** `"value": {..., "color": {...}}` (any form: `{"hex": ...}`, `themeColorType`, or a scale) renders the widget as "unsupported widget definition".
+- **Counter text style: `encodings.value.style`.** `foreground` is the number's color (a hex string), and `fontWeight` (100–900), `fontStyle` (`normal` or `italic`), and `fontSize` (pixels) work the same way. Set it whenever a counter is asked for a specific color or emphasis: `"value": {"fieldName": "total_sales", "displayName": "Total Sales", "style": {"foreground": "#C41E3A"}}`. With no style, the number takes the theme's `fontColor` (`uiSettings.theme.fontColor`), which colors every counter.
 
 **Two strongly-recommended defaults:**
 
@@ -369,6 +370,28 @@ Other display types: `"image"` (renders base64 strings as images), `"html"` (san
 "y": {"fieldName": "sum(revenue)", "scale": {"type": "quantitative"}},
 "color": {"fieldName": "region", "scale": {"type": "categorical"}}
 ```
+
+### Date drill-down (viewers switch the time level)
+
+A fixed `DATE_TRUNC` field shows one level. When viewers should switch a chart between levels (year, month, day, ...) from the chart itself, or the user names a level to open at ("start at daily", "default to monthly"), give the widget a **date variable**. A `variables` list sits next to `queries` and `spec`; the query field that reads it has `variable` and no `expression`, and the x encoding names that field:
+
+```json
+"queries": [{"name": "main_query", "query": {"datasetName": "sales", "disaggregated": false, "fields": [
+  {"name": "$order_date_levels", "variable": "order_date_levels", "fieldName": "$order_date_levels"},
+  {"name": "sum(amount)", "expression": "SUM(`amount`)"}
+]}}],
+"spec": {"version": 3, "widgetType": "line", "encodings": {
+  "x": {"fieldName": "$order_date_levels", "displayName": "Order date", "scale": {"type": "temporal"}},
+  "y": {"fieldName": "sum(amount)", "displayName": "Sales", "scale": {"type": "quantitative"}}}},
+"variables": [{"name": "order_date_levels", "multiLevelDate": {"field": "order_date", "levels": [
+  {"level": "yearly"}, {"level": "monthly"}, {"level": "weekly"}, {"level": "daily", "default": true}]}}]
+```
+
+- **Levels:** `yearly`, `monthly`, `weekly`, `daily`, `hourly`, `minutely`, `secondly` (not `quarterly`, not `year`/`month`/`day`), coarsest first, no repeats. Offer `hourly` and finer only for a timestamp column.
+- **Default:** `"default": true` on exactly one level, the one the user asked to open at. There is no `defaultLevel` property.
+- **`field`:** the bare name of the dataset's date or timestamp column, unbucketed in the dataset SQL (no `DATE_TRUNC`, no expression).
+- **Names:** the variable name uses letters, digits, `_`, `.` and `-`; the query field's `name` and `fieldName` and the x encoding's `fieldName` are `$` + that name.
+- `variables` belongs on the widget, not at the top of the dashboard file.
 
 ### Bar Chart Modes
 

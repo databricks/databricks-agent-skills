@@ -3,7 +3,7 @@ name: databricks-lakebase
 description: "Databricks Lakebase Postgres: projects, scaling, connectivity, Lakebase synced tables, and Data API. Use when asked about Lakebase databases, OLTP storage, or connecting apps to Postgres on Databricks."
 compatibility: Requires databricks CLI (>= v0.294.0)
 metadata:
-  version: "0.2.0"
+  version: "0.2.3"
   cli_command_groups: "postgres, database, psql"
 parent: databricks-core
 ---
@@ -302,6 +302,8 @@ databricks postgres create-role -h
 databricks postgres create-endpoint projects/<PROJECT_ID>/branches/<BRANCH_ID> <ENDPOINT_ID> \
   --json '{"spec": {"type": "ENDPOINT_TYPE_READ_ONLY"}}' --profile <PROFILE>
 ```
+
+**Password roles** (for tools that can't refresh OAuth tokens): password login is off by default for new projects, and a password role can't log in until the project turns it on: `databricks postgres update-project projects/<PROJECT_ID> spec.enable_pg_native_login --json '{"spec": {"enable_pg_native_login": true}}'`. Then create the role; see [connectivity.md](references/connectivity.md#authentication-methods).
 
 **Run SQL against Lakebase** (GRANT, CREATE INDEX, etc.):
 ```bash

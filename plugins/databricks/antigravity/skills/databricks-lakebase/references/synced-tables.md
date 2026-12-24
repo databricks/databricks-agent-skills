@@ -84,13 +84,29 @@ Long-running operation; CLI waits by default. Use `--no-wait` to return immediat
 databricks postgres get-synced-table "synced_tables/<UC_CATALOG>.<SCHEMA>.<TABLE>" --profile <PROFILE>
 ```
 
+**Wait for the initial copy before you report success.** The create (and its default wait) finishes once the synced table exists. The initial copy runs after it and can still fail. Poll `get-synced-table` until `status.detailed_state` is done or failed:
+
+- **Done:** `SYNCED_TABLE_ONLINE`, `SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE`, or `SYNCED_TABLE_ONLINE_CONTINUOUS_UPDATE` (a healthy continuous sync stays in it). Other `SYNCED_TABLE_ONLINE_*` states, such as `_UPDATING_PIPELINE_RESOURCES` or `_TRIGGERED_UPDATE`, mean that the copy still runs.
+- **Failed:** `SYNCED_TABLE_OFFLINE_FAILED`, `SYNCED_TABLE_ONLINE_PIPELINE_FAILED`, or `SYNCED_TABLE_OFFLINE`. Report `status.message`, and do not call the table synced.
+
+Do not test for the `SYNCED_TABLE_ONLINE` prefix alone: `SYNCED_TABLE_ONLINE_PIPELINE_FAILED` has it too.
+
 **Delete:**
 
 ```bash
 databricks postgres delete-synced-table "synced_tables/<UC_CATALOG>.<SCHEMA>.<TABLE>" --profile <PROFILE>
 ```
 
-Deletes the sync pipeline and the UC table entry. The Postgres table remains and must be dropped manually if no longer needed (`DROP TABLE <schema>.<table>`).
+Deletes the UC table entry **and drops the Postgres table**, with all its rows. The pipeline is deleted when no other synced table uses it. Tell the user that the Postgres table and its rows will be dropped, and get their explicit confirmation before you run the delete. When the user asked for a script that they run themselves, write it: say this in your reply, and put a confirmation prompt before the delete in the script.
+
+To keep the rows (for example, an app goes on reading the table), copy them to a regular table first, then delete, then give the copy the old name if the app needs it:
+
+```sql
+CREATE TABLE <schema>.<table>_copy AS TABLE <schema>.<table>;   -- before delete-synced-table
+ALTER TABLE <schema>.<table>_copy RENAME TO <table>;             -- after it
+```
+
+Do not drop, rename or alter the Postgres table before the delete: the sync owns it, and a `DROP TABLE` leaves the synced table and its pipeline behind.
 
 > **DABs:** The bundle schema includes `synced_database_tables`, but it maps to a deprecated Terraform resource (`databricks_database_synced_database_table`) that fails on current Lakebase. **Do not use `synced_database_tables` in DABs.** For DABs, use the `postgres_synced_tables` resource (Beta, CLI v1.0.0 or later; see [bundle resources](https://docs.databricks.com/dev-tools/bundles/resources#postgres_synced_tables)), or use the CLI commands above.
 
@@ -134,7 +150,7 @@ ORDER BY trip_count DESC
 LIMIT 10;
 ```
 
-**5. Clean up:**
+**5. Clean up** (this also drops the Postgres table `<SCHEMA>.nyc_trips`):
 
 ```bash
 databricks postgres delete-synced-table "synced_tables/<UC_CATALOG>.<SCHEMA>.nyc_trips" --profile <PROFILE>

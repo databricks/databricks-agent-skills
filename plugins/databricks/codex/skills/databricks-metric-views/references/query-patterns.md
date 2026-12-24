@@ -101,6 +101,22 @@ GROUP BY ALL
 ORDER BY ALL
 ```
 
+## Ranking and top N
+
+Query a rank measure like any other measure, and filter on it in an outer query, since a measure can't go in `WHERE` ([Rule 3](#rule-3-never-put-a-measure-in-where-or-group-by)):
+
+```sql
+SELECT * FROM (
+  SELECT `Customer Name`, MEASURE(`Total Sales`) AS total_sales, MEASURE(`Sales Rank`) AS sales_rank
+  FROM catalog.schema.sales_metrics
+  WHERE `Order Date` >= DATE'2024-01-01'
+  GROUP BY ALL
+) WHERE sales_rank <= 10
+ORDER BY sales_rank
+```
+
+``HAVING MEASURE(`Sales Rank`) <= 10`` works too, for a filter on the rank alone. For one member's rank, don't filter that member in `WHERE`: the query then has one group, so its rank is always 1. Rank all members in the inner query, and filter the member in the outer one. Without a rank measure, a window over `MEASURE()` in the query also works: ``ROW_NUMBER() OVER (ORDER BY MEASURE(`Total Sales`) DESC)``.
+
 ## Casting measure results
 
 Wrap `MEASURE()` in a cast when you need a specific type (e.g. `::BIGINT` to drop fractional cents):

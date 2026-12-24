@@ -1,9 +1,9 @@
 ---
 name: databricks-app-design
 parent: databricks-apps
-description: 'Design the UX of custom-code Databricks Apps (AppKit/React) data screens — KPI/overview pages, reports, charts, tables, and Genie/chat data assistants — mapped to concrete AppKit components. Use when BUILDING, changing, planning or reviewing a page of an AppKit/React app that displays data or answers data questions: a new page with charts, tables or KPI cards, a fix to its loading, empty or error states or misleading numbers, or a review of what could mislead its readers. Covers genre, layout, charts, KPIs, semantic color, required states (loading/empty/error), IBCS notation, and AI-result trust (show generated SQL/sources). A plain "create a dashboard" request means a managed AI/BI (Lakeview) dashboard → use databricks-aibi-dashboards, NOT this skill. Also NOT for non-data frontend (forms, settings, auth, marketing) or scaffolding, build step, deploy (→ databricks-apps). Complements databricks-apps; use it alongside whenever a custom app has a chart, table, KPI, report, or Genie/chat/AI surface.'
+description: 'Design the UX of data screens in custom-code Databricks Apps (AppKit/React): KPI pages, reports, charts, tables and Genie/chat data assistants. Use when building, planning, changing or reviewing such a page: layout, semantic color, loading/empty/error states, IBCS notation, misleading numbers, trust in AI results. Use it alongside databricks-apps for any chart, table, KPI, report or Genie/chat surface. A plain "create a dashboard" request is an AI/BI dashboard → use databricks-aibi-dashboards. Not for non-data frontend (forms, settings, auth), scaffolding or deploy (→ databricks-apps).'
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
 ---
 
 # Data App Design

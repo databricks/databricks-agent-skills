@@ -1,19 +1,10 @@
 ---
 name: databricks-genie-agents-geospatial
 parent: databricks-genie-agents
-description: >-
-  Geospatial add-on for building Databricks Genie Agents (Genie Spaces) over spatial data:
-  tables with GEOMETRY / WKT / WKB / lat-lon / H3 columns, admin boundaries, POIs, buildings,
-  roads, raster grids, or questions like "near", "within N m", "in this district", "inside this
-  building", "per region", "hotspots". Checks the tables are geo-ready (and reports the data
-  prep fixes when they are not), chooses ST or H3 per question shape, then designs geo column
-  descriptions, example SQL and a short geo instruction block that prune files correctly, and
-  hands them to databricks-genie-agents to create or update the Agent. Do NOT use for
-  non-spatial Genie Agents, or for benchmarking, diagnosis, optimisation, migration or CI/CD —
-  use databricks-genie-agents for those.
+description: "Geospatial add-on for building Databricks Genie Agents (Genie Spaces) over spatial data: GEOMETRY, WKT, WKB, lat/lon or H3 columns, boundaries, POIs or roads, or questions like near, within N m, per region or hotspots. Checks geo-readiness, picks ST or H3, and writes geo column descriptions, example SQL and instructions for databricks-genie-agents. Not for non-spatial Genie Agents, or for benchmarking, diagnosis, optimisation, migration or CI/CD: use databricks-genie-agents."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.3.3"
+  version: "0.3.4"
 ---
 
 # Databricks Genie Agents — Geospatial

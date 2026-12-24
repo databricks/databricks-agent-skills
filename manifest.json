@@ -4,9 +4,9 @@
   "skills": {
     "databricks-ai-functions": {
       "description": "Use Databricks built-in AI Functions (ai_classify, ai_decide, ai_extract, ai_summarize, ai_mask, ai_translate, ai_fix_grammar, ai_gen, ai_analyze_sentiment, ai_similarity, ai_parse_document, ai_pre...",
-      "digest": "sha256:eb65ebe367c6237916b6ea6843474c20aa960d6268751d217515ceda27e6c1a2",
+      "digest": "sha256:57f25ad97ea1d3db0eb643eedcefc2c18f3329459d69f2f688e4a920b6993f84",
       "file_digests": {
-        "SKILL.md": "sha256:755b3cf53bc855f73dea73c25de5b13e94ed738dd2253119a33b7f753f8c2478",
+        "SKILL.md": "sha256:04ddec26a65dc36a83478dc89138bb1883e171e0aa0746186f800f2b824218c4",
         "agents/openai.yaml": "sha256:9bad8d3971dec8c4b2471411bfa15696e264e90793dac1d6fbb9efebbedc59fa",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -24,7 +24,7 @@
         "references/3-ai-forecast.md"
       ],
       "repo_dir": "skills",
-      "version": "0.3.2"
+      "version": "0.3.3"
     },
     "databricks-ai-runtime": {
       "commands": [
@@ -54,19 +54,19 @@
         "lakeview"
       ],
       "description": "Create Databricks AI/BI dashboards. Must use when creating, updating, or deploying Lakeview dashboards as Databricks Dashboard have a unique json structure. CRITICAL: You MUST test ALL SQL queries...",
-      "digest": "sha256:ba2ebf4a7c4d4ea82c8cb04f03bca7538180d4a3a3ad5351936eafbc2bc56909",
+      "digest": "sha256:252769868390fec1748d66707ff51ba83e22cbeca7e258023dfb21713e1054eb",
       "file_digests": {
-        "SKILL.md": "sha256:93610b70f234db4c301ed652e4f5e708f69318ac8283f736b3eda4ef18ba3fe0",
+        "SKILL.md": "sha256:89dc2a679230e64417f79d6ae7ba12ec0361c35e40d0107d69616fc02f6fe066",
         "agents/openai.yaml": "sha256:4d69741bcf1ca059e1625ed0e99f4380474e416d84f6eb787d4fbe1d7fbdfed6",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
-        "references/1-widget-specifications.md": "sha256:588cf4f1e9337949049aad835c0d7c8f91b68dd9cc6422ba8beeb1907ddf8e5b",
-        "references/2-advanced-widget-specifications.md": "sha256:1dff9236b077f91fcf14395cb62612297777eca010f06b52c115b88413a36704",
+        "references/1-widget-specifications.md": "sha256:c2c69285feca39fd46c32d4bcbb8e20bb33dd19b5edc7a08cd24f1810ede01fa",
+        "references/2-advanced-widget-specifications.md": "sha256:e34979a30cb74165b9bdaac22b948b53f9c145bdf1ea1d05b5ccd12d9ba7cee1",
         "references/3-filters.md": "sha256:8de055aefd9fb3439677f05840c3cc15b9e366c0ce091f8083dc9bb51211c91f",
-        "references/4-examples.md": "sha256:3cea45baf02b1dfe19da5e79f2f2c53d3caea72a80de0702550dba3480054043",
-        "references/5-troubleshooting.md": "sha256:7125d906838a8cf81812cd2d19480e4e11affc6ca7b5ae86c4018ec1a2877007",
+        "references/4-examples.md": "sha256:6f2c86f334fbdae44b33a839e59a6fd53e4d66a0c54637b0004a2636ee73f3a2",
+        "references/5-troubleshooting.md": "sha256:c2a68cd901709a16329c99f552af5bf4c48fd2385b25b6aec675bdd450edee20",
         "references/6-custom-visualizations.md": "sha256:20cdaded6a86820ab2e1f8b04f8af73acd802943d6a49d07401e7ba2ba912e92",
-        "references/7-dashboard-design.md": "sha256:a699f8aa79d5661894fc0fa22aa83e528ce28636195a11f060cb4827eed719dc",
+        "references/7-dashboard-design.md": "sha256:6d4bbb6777d7c7b99cd9741742154ebb31e1780a0181906ec57284bbe47c4a8f",
         "references/8-dataset-measures.md": "sha256:ff36b4eea937a4c396232f4c14674735b79525ccc40b5ae78f64fa9f79a62e60"
       },
       "files": [
@@ -84,13 +84,13 @@
         "references/8-dataset-measures.md"
       ],
       "repo_dir": "skills",
-      "version": "0.2.3"
+      "version": "0.2.6"
     },
     "databricks-app-design": {
-      "description": "Design the UX of custom-code Databricks Apps (AppKit/React) data screens \u2014 KPI/overview pages, reports, charts, tables, and Genie/chat data assistants \u2014 mapped to concrete AppKit components.",
-      "digest": "sha256:5f592040bb8bf99ee90181e0a31ea21658a031da141732ec46713694523e1e62",
+      "description": "Design the UX of data screens in custom-code Databricks Apps (AppKit/React): KPI pages, reports, charts, tables and Genie/chat data assistants.",
+      "digest": "sha256:b4d48f4c3684c62ef94d893b89051f1fa605cee15205347b26a4aae387995dd7",
       "file_digests": {
-        "SKILL.md": "sha256:7857bbe9cef63a87cb99fb65ef74670c4493365c41847566d53568a7bf654103",
+        "SKILL.md": "sha256:4d69d015ecc364ccbd29c5679914d9d9694c0a943641904cf4de5dd3d9d27018",
         "agents/openai.yaml": "sha256:44bad3bd763070293d471b2329ac3159f42bf26a569274eeebb4fbd9dd187565",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -110,16 +110,16 @@
         "references/ibcs-notation.md"
       ],
       "repo_dir": "skills",
-      "version": "0.1.1"
+      "version": "0.1.2"
     },
     "databricks-apps": {
       "commands": [
         "apps"
       ],
-      "description": "Build and change apps on the Databricks Apps platform (AppKit).",
-      "digest": "sha256:74d81111cf2c8e2d7a3e467d9d5b0a699be64e37032cbdc0859e32454cfa3ccc",
+      "description": "Build and change apps on the Databricks Apps platform (AppKit): data apps, analytics tools, custom interactive visualizations, and changes to an existing AppKit app (package.json uses @databricks/a...",
+      "digest": "sha256:4dcde28bfdffd52aef179c2c9e5483b3648733907dad29dd0f322ae97f5fd1bc",
       "file_digests": {
-        "SKILL.md": "sha256:a257e8d55d1c9b1d1a6567088a513be7edb353c855e795e8b1111d06f6479882",
+        "SKILL.md": "sha256:af0f31fdcd17c708a499fe4c4f14b9e24451f88864c30bf4a493159329ef3505",
         "agents/openai.yaml": "sha256:010472ad6bbdadb45e22283d4a0f39048e8d88a2a2011361f2e9ef3da444f278",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -179,7 +179,7 @@
         "*/app.yml"
       ],
       "repo_dir": "skills",
-      "version": "0.1.7"
+      "version": "0.1.8"
     },
     "databricks-apps-python": {
       "description": "Python backend for Databricks Apps \u2014 FastAPI (default), Flask, Dash, Streamlit, Gradio, Reflex. **Default for a new Databricks App is `databricks-apps` (AppKit \u2014 Node/TypeScript/React) \u2014 reach for...",
@@ -252,9 +252,9 @@
         "bundle"
       ],
       "description": "Create, configure, validate, deploy, run, and manage Declarative Automation Bundles (DABs, formerly Databricks Asset Bundles).",
-      "digest": "sha256:a2cac8744296e9c154abdf0c205daaa7b71e349fd673b61fa52ad6977ddc1cd7",
+      "digest": "sha256:77db15f08a91cd70998f81d01a259fccaa6900b349455c5c35e39bfd96b7f936",
       "file_digests": {
-        "SKILL.md": "sha256:cf667ea358a0aea0a07d3d33a446bb7a0ad2e57d1271175002232c8c9c0ca6f9",
+        "SKILL.md": "sha256:7de9a0636d8969bd4a85e7683e33539e677d9b0ff85235c9a60ee8b023849e5f",
         "agents/openai.yaml": "sha256:52f6b4aa18c3b2b0e51ee0f2bc5c5013926d88b72774059969cc4d2db749aef9",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -286,16 +286,16 @@
         "resources/*.yaml"
       ],
       "repo_dir": "skills",
-      "version": "0.0.3"
+      "version": "0.0.4"
     },
     "databricks-data-discovery": {
       "commands": [
         "genie ask"
       ],
       "description": "Discover, explore, and query Databricks data via Genie \u2014 the CLI equivalent of the Genie One MCP. MUST be invoked whenever the user asks to find or locate data ('what tables are in X', 'where does...",
-      "digest": "sha256:15b285c3a07a44e0831b1b4c9902e3cba2ddddc1815c6552447f9b719889f4fb",
+      "digest": "sha256:bb8a07d2f1e6cd02b56ae39a94119a0dccf7cf532aced00ec889601cc89b731f",
       "file_digests": {
-        "SKILL.md": "sha256:f39cb2a761ef0120dda933207b7b36d328fe6f093d3dd96d151ce56f4b7b93bf",
+        "SKILL.md": "sha256:0779ffd64224f882e613485934fa17a9a66daa72f2f1814b2593b608afd0d7e3",
         "agents/openai.yaml": "sha256:683f7c832d0616eae91d6edb90e6c65ae1a10dd089c276905d9d892d3bef7846",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c"
@@ -307,13 +307,13 @@
         "assets/databricks.svg"
       ],
       "repo_dir": "skills",
-      "version": "0.1.2"
+      "version": "0.1.3"
     },
     "databricks-dbsql": {
-      "description": "Databricks SQL (DBSQL) advanced features and SQL warehouse capabilities. This skill MUST be invoked when the user mentions: \"DBSQL\", \"Databricks SQL\", \"SQL warehouse\", \"SQL scripting\", \"stored proc...",
-      "digest": "sha256:61dd09cc4ffb00230f4996b55650764bcca46aaf0440f86b890c8863abba5d65",
+      "description": "Databricks SQL (DBSQL) advanced features and SQL warehouses. This skill MUST be invoked when the user mentions DBSQL, a SQL warehouse, SQL scripting, stored procedures (CALL), materialized views (C...",
+      "digest": "sha256:b3c5f17ec85ea2229d45ea8f7df9ccd8431df48b34db7ac55851a74598d4358f",
       "file_digests": {
-        "SKILL.md": "sha256:3226151592b39705e38e3c6315dd3c7076656e8d347e1aa2f41da4b5ab5c8ce4",
+        "SKILL.md": "sha256:d1714909b1e9b9c5c65c00009263f6d87768a25ada8bcdaf31803e853acf1f8e",
         "agents/openai.yaml": "sha256:5a3ea80e8f020d1223ffc3eae2a9d46678650405344ca82e18cd6a708d3a5c37",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -341,7 +341,7 @@
         "*/*.sql"
       ],
       "repo_dir": "skills",
-      "version": "0.1.1"
+      "version": "0.1.3"
     },
     "databricks-docs": {
       "description": "Databricks documentation reference via llms.txt index.",
@@ -426,10 +426,10 @@
       "version": "0.2.2"
     },
     "databricks-genie-agents-geospatial": {
-      "description": "Geospatial add-on for building Databricks Genie Agents (Genie Spaces) over spatial data: tables with GEOMETRY / WKT / WKB / lat-lon / H3 columns, admin boundaries, POIs, buildings, roads, raster gr...",
-      "digest": "sha256:98dbcc6dc31b65d383718186dd25dbded008eb46035bfab9beb01281daec3b36",
+      "description": "Geospatial add-on for building Databricks Genie Agents (Genie Spaces) over spatial data: GEOMETRY, WKT, WKB, lat/lon or H3 columns, boundaries, POIs or roads, or questions like near, within N m, pe...",
+      "digest": "sha256:d0bdd2d8bef2685a3e455bae4ef91cb7977b0b7b3bf17a256cb11bf43c022299",
       "file_digests": {
-        "SKILL.md": "sha256:afa9605554fd455fbfbe9cb7189ce8ef0527b8aae4ae69f152c3f9342613092f",
+        "SKILL.md": "sha256:124722e167af082d8fba2f1fb13b237ceb48c59b9e53699321c075b25499bbf0",
         "agents/openai.yaml": "sha256:e676eb6f5b07a2efd11a995ecb7ab6da8596430370b4a86dd7b03fe672defa46",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -459,7 +459,7 @@
         "references/spatial-sql/pruning.md"
       ],
       "repo_dir": "skills",
-      "version": "0.3.3"
+      "version": "0.3.4"
     },
     "databricks-genie-migrate": {
       "commands": [
@@ -606,19 +606,19 @@
         "psql"
       ],
       "description": "Databricks Lakebase Postgres: projects, scaling, connectivity, Lakebase synced tables, and Data API.",
-      "digest": "sha256:9f9e6fbfe90f51587584df641d33a6d749b1b946d9f89c499bdb1364c2921dee",
+      "digest": "sha256:522237bd8c026205b5f061f401ca33932608b1fae25acec53e13e11b9205917d",
       "file_digests": {
-        "SKILL.md": "sha256:ceab1312ccbad527e73caeee6b820a3f3bc6229896a72ab2fbdb5bb71df512a6",
+        "SKILL.md": "sha256:c8a042cc35c4982b18b837fba7dae5cae3a15e9e31004b4b0a46f3537075d524",
         "agents/openai.yaml": "sha256:bbcd829b808e293729ca3e99216f2c8d24ee558b18435359a9cd8fbbfded1084",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
         "references/computes-and-scaling.md": "sha256:6fe0ca90dc9c4b54b2eec7384c697656b6563d6d65cb683b40dc6261530ba7a4",
-        "references/connectivity.md": "sha256:1e6fac4f47357d976320ab3e27b31610c3c4a368e27ffb91c2348f5c969f92bd",
+        "references/connectivity.md": "sha256:1ba34950742986c88060ec9b3c105f392adf1b5050e729a9b4d6ee8c13658737",
         "references/lakehouse-sync.md": "sha256:f6e8402e8b60103c7517566eb99798a62eab3b51d19152ab0570ecd340d7999c",
         "references/medallion-from-cdc.md": "sha256:935935a746bfe4f82d6deb03ce14259c16d78b8e0716cc84612761e8fd5bbf0b",
         "references/off-platform.md": "sha256:1b91a3d9612be27fe2de061e8b9bce66ee461a6a997e003bdad42aeb0ffaa0af",
         "references/pgvector.md": "sha256:5ce315f883e166f3a59739afd979a912b911918796db92ca00489b72fe83ae7b",
-        "references/synced-tables.md": "sha256:0c44221aeb44607cfbb9925d61a243e17153855e3671d9102e563e4ca5145e11"
+        "references/synced-tables.md": "sha256:0a35d4cf84593c805f95bdada0e2e9b69a2a03d7715292ae68e0e3186fa049b8"
       },
       "files": [
         "SKILL.md",
@@ -634,7 +634,7 @@
         "references/synced-tables.md"
       ],
       "repo_dir": "skills",
-      "version": "0.2.0"
+      "version": "0.2.3"
     },
     "databricks-lakeflow-connect": {
       "description": "Lakeflow Connect managed ingestion into Unity Catalog from databases (SQL Server, PostgreSQL, MySQL, Oracle) by CDC or query-based.",
@@ -692,9 +692,9 @@
     },
     "databricks-lakeflow-extract": {
       "description": "Create, deploy, and update document-processing workflow folders from existing Unity Catalog volume files or Delta tables using native AI Function tasks or a notebook-task alternative, and a bundled ground-truth evaluation notebook. Source ingestion and connector setup are outside scope.",
-      "digest": "sha256:40ad147e006be704875c71d75f6412d2f9d6eeff0d066e8a400dc8aaf0dad00b",
+      "digest": "sha256:7e7f9f9d307672114462ccfd7dd882a8479025a2ae4f885b08495c2c7de19dca",
       "file_digests": {
-        "SKILL.md": "sha256:1a624f16992762c17a553e8153372f1dc6a75486063130b597c065487c8a0a56",
+        "SKILL.md": "sha256:e588d85a61227e221250793312786c70d409d20f7f17a6be089f9c7932f55294",
         "agents/openai.yaml": "sha256:9df902ecf592bdf1d41d47ac1d8744932f89c9cfebf1b4b2419c064c922b3a83",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -704,16 +704,16 @@
         "assets/workflow/AGENTS.md": "sha256:0ac6de5b75319ca59c5f4989ddc23f2012eb3e6ea21bb2ee9bfcaef8839d1d28",
         "assets/workflow/README.md": "sha256:9485115f070d648c2522b72cb4106126c0c5ea7146703ee8566cb394c42f52a9",
         "assets/workflow/SPEC.md": "sha256:d25f06025913f40e3744bcb708fbb004f5016d37cd6f187da3e7c672ea7468aa",
-        "assets/workflow/databricks.yml": "sha256:3f92f1d8154f9ed533fc6007bd8cd9774642264f4648a79a6f8430519eba2feb",
-        "assets/workflow/udp_workflow.schema.json": "sha256:eb8f8c9985225d5514ad00450921871cbd008b45462c9446ca6c76dd463b22a3",
-        "assets/workflow/udp_workflow.yaml": "sha256:0c724eeccf0ff50dbcf379a32e9bb324ac20e4129379b4b9bcda2568dd8014b1",
-        "references/deploy-and-open.md": "sha256:8d3ec7b572725887b2e4cfec0043555d7cfcfebfdeb47d0ad7e2f5c88f6914a7",
+        "assets/workflow/databricks.yml": "sha256:a1be0cfabc520584ab6ec1d37d674f4924f631328f7caa63e45f5c13445848b2",
+        "assets/workflow/lakeflow_extract.schema.json": "sha256:103039ea8c509375e8ab2492e732c3a654ce77e3dbc87f538adb60f974ac1cf8",
+        "assets/workflow/lakeflow_extract.yml": "sha256:129d14c9a043e7a64dd649e089f73143c5b6b07c0086955c0ec27992759e7dbf",
+        "references/deploy-and-open.md": "sha256:370abf51207823f1dc28bb59e6c1fb6f1326bf39de3829e60ff716c90d49bdd5",
         "references/document-processing.md": "sha256:e1436457c509e99789a7593da2f6cbbd9ab04d30d0a73957bd1a71dd8c4df716",
         "references/evaluate-quality.md": "sha256:76db29490077c68399182887c561e79d559f6829ec029e56eb764a6033e405ea",
         "references/feature_previews.md": "sha256:e30348e2df138c3844b77dc46cdae13b3a1e7525f40bbaad675ad67e4085814a",
-        "references/notebook-fallback.md": "sha256:0a04775c566cf532dc4d6fa13dff49a2ca3a7d8e9f7d5967f9ea10e496a29c89",
+        "references/notebook-fallback.md": "sha256:b3afb4e0682e454fe5d6e34851fbe8ff639739da5e179526b064225ced543793",
         "references/sync-edits.md": "sha256:5e085e0e1a0aa66085180633abd20bf7fbffd40c95570f4f88f0f5414972c170",
-        "references/workflow-folder.md": "sha256:77ba7d100f16e29e0ec1944608d0db61b705eb3ebe96cd10444b142858439924",
+        "references/workflow-folder.md": "sha256:4652441efb826e80034cf514b983621befb9d5103b3df476162f9a7fa31d117f",
         "scripts/evaluate_ground_truth.py": "sha256:13d975985a217a8cee8b98a266a57758550c7f0c1be58fb3ce7e2865aecbf822"
       },
       "files": [
@@ -728,8 +728,8 @@
         "assets/workflow/README.md",
         "assets/workflow/SPEC.md",
         "assets/workflow/databricks.yml",
-        "assets/workflow/udp_workflow.schema.json",
-        "assets/workflow/udp_workflow.yaml",
+        "assets/workflow/lakeflow_extract.schema.json",
+        "assets/workflow/lakeflow_extract.yml",
         "references/deploy-and-open.md",
         "references/document-processing.md",
         "references/evaluate-quality.md",
@@ -740,7 +740,7 @@
         "scripts/evaluate_ground_truth.py"
       ],
       "repo_dir": "experimental",
-      "version": "0.0.2"
+      "version": "0.0.3"
     },
     "databricks-lakehouse-mcp": {
       "description": "Discover, connect to, or recover the hosted Databricks Lakehouse MCP (system.ai.lakehouse), which provides tools for inspecting, editing, running, and reading results from Databricks notebooks. Use when the user asks to set up or troubleshoot the Lakehouse MCP, or needs it for notebook work in a Databricks workspace.",
@@ -762,17 +762,17 @@
     },
     "databricks-metric-views": {
       "description": "Unity Catalog metric views: define, create, query, and manage governed business metrics in YAML.",
-      "digest": "sha256:b7197435407527428e410079d8726ee6b44c6f8c4daffcd0546b771f89090b02",
+      "digest": "sha256:7c13591bbd946d94b4414e173c681378511137a23cf2d52fbce3d022510e6b83",
       "file_digests": {
-        "SKILL.md": "sha256:bd3411a9dbf38c343fa7d56c68c04bd9108250707df6ff8c8342abbba050cb71",
+        "SKILL.md": "sha256:c8621396ffd66351fafb3d42a71efdcc857ff14e0fc18cbb4aaafa0da10dd4eb",
         "agents/openai.yaml": "sha256:b762309449b059086498cbbd01102c1ef1c5703181e5c2effc84328692a2018a",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
-        "references/create-patterns.md": "sha256:b17959765d0c415fcfb302a8f746b55f0215d680ab252cbaf431b16a3342ec95",
-        "references/governed-functions.md": "sha256:84afb15e394cdac8171defe9c2c50e978bf5aa8fbe913b6b3b9089cbbaa7e108",
+        "references/create-patterns.md": "sha256:25e3571f1a766bf03f97967694d927be96267f54eaa57b6f26f76f0a51ff06f4",
+        "references/governed-functions.md": "sha256:d0d6d1928c1fb2d8439fd21449b79164e5178059e22649e5488305ddc9746b2f",
         "references/metric-view-advisor.md": "sha256:207067fe9f15d88d12018ed7d9ec74e25a1889433fc76f5cafcf027d390d8fc1",
         "references/overlap-check.md": "sha256:9b40153b4842676579b123e0580666e7780bf16372b5831c3873570e6c529935",
-        "references/query-patterns.md": "sha256:4ab23280f33543701c4ed12fb82034c0c6e426d6b62edaf6f455f3f57813b222"
+        "references/query-patterns.md": "sha256:d07b4b037bb4e846247d50dda4dc899dfcbb488a529e0165a4968793258743f1"
       },
       "files": [
         "SKILL.md",
@@ -786,13 +786,13 @@
         "references/query-patterns.md"
       ],
       "repo_dir": "skills",
-      "version": "0.1.2"
+      "version": "0.1.3"
     },
     "databricks-ml-training": {
-      "description": "Train ML models on Databricks, and build real-time ML end to end. Use for: real-time / online predictions served from an endpoint (Feature Views -> online feature store -> Model Serving with automa...",
-      "digest": "sha256:08b630fb69378e30b83319ee70cc5c828287d64f91d67e1248a30b81b3e3fff0",
+      "description": "Train ML models on Databricks and build real-time ML end to end: classification, regression and deep learning (XGBoost, scikit-learn, LightGBM, PyTorch) with Optuna or a grid search, @prod/@challen...",
+      "digest": "sha256:29867254e05da071a71081f906bd7259866bfeb02494cfa1b77f6af03f1314ac",
       "file_digests": {
-        "SKILL.md": "sha256:c7b6e63b5cc33bda828da0e728da61cd4f336921c7edbafd1b1e68f4c2c45942",
+        "SKILL.md": "sha256:94d585dd7556ce7e7009de324011c70c86efd0e8438cf6c479e5cddd1b753b81",
         "agents/openai.yaml": "sha256:1e6d10f993f9125d20316c5cc22c433322f58f0d72efe8c80dad1fd4116dff63",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -816,7 +816,7 @@
         "references/realtime-serving.md"
       ],
       "repo_dir": "skills",
-      "version": "0.4.0"
+      "version": "0.4.2"
     },
     "databricks-mlflow-evaluation": {
       "description": "MLflow GenAI evaluation and agent improvement on Databricks.",
@@ -934,10 +934,10 @@
       "commands": [
         "serving-endpoints"
       ],
-      "description": "Databricks Model Serving endpoint lifecycle and ops.",
-      "digest": "sha256:b84b6af13d5e02fc38c0e6aba151f7466e2764543160a1a13284c479cd4d5e5d",
+      "description": "Databricks Model Serving endpoint ops: endpoint CRUD (CLI or MLflow Deployments client), A/B, canary and zero-downtime version swaps, OpenAPI schemas, diagnosing latency from logs and metrics, insp...",
+      "digest": "sha256:c7f57c08e36b6e05fa4a7dee54bdf4159f13e161cc7e7907607ef836a4dd4a49",
       "file_digests": {
-        "SKILL.md": "sha256:e2590c23ef0922eb0b6bf733d4e42a7e73ac542c0cd92c069486a1d119cdbbc0",
+        "SKILL.md": "sha256:da9124324d36680f632208fd1ce45ee36157031dfcc0b977cbed0dee3d94073d",
         "agents/openai.yaml": "sha256:92c474e4459ea3f73de028f63597507479f3356953303bf3a3c605d804c0c627",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -951,19 +951,19 @@
         "references/off-platform-streaming.md"
       ],
       "repo_dir": "skills",
-      "version": "0.6.1"
+      "version": "0.6.5"
     },
     "databricks-pipelines": {
-      "description": "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, and pipeline settings. Also covers continuous mode through Jo...",
-      "digest": "sha256:2edeb110e573f7eedf601a57873de4fd475f8a2681aaa4efc2fc3f9f5f830a69",
+      "description": "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, pipeline settings, continuous mode through Jobs schedules, ru...",
+      "digest": "sha256:dc0474433f4397addbaf989593f9087f0edf472a8efe59bd4d95f895ee0cca81",
       "file_digests": {
-        "SKILL.md": "sha256:0f077004e36623a5ee5c5b751d4ea43db2aae18ae4a6f4e5e8d7f5274f352b9d",
+        "SKILL.md": "sha256:addff752d92bf76a178a4129106b13ce5ae9789dc35d3a399f88ccb3ee2da98b",
         "agents/openai.yaml": "sha256:92845e3f025be5b77b93904fa2b84e1a47636ab92c07e67c29760088b97cdb2a",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
         "references/auto-cdc-backfill.md": "sha256:0c1a9ebb78f3be19439f0d33a853e50416fbd271acba7f9c64af87adc833246c",
         "references/auto-cdc-from-snapshot-python.md": "sha256:2849485b8d1abaf8d017894420cb68f5e1ef5082560d2e42300e282d9da7d912",
-        "references/auto-cdc-from-snapshot.md": "sha256:9214c4ee85c56b47c7248eeb41e429e0318706073ded6abf9673cafee9eedd56",
+        "references/auto-cdc-from-snapshot.md": "sha256:7f5a2d3eab78379f2ae834b3d1c85c06ede7eab565e762f06f89e073d79b6639",
         "references/auto-cdc-python.md": "sha256:143032e92487cd8583302e39f311107ab3adb07be85c28c2b51fbe3fb386b063",
         "references/auto-cdc-sql.md": "sha256:7ba04ed825cf811bd683e4af9fd9c86c1a908ced7054d5487c17d42ee824ef59",
         "references/auto-loader-options-avro.md": "sha256:cff11400f99cb41baf62cdaa8e411db1f9acc4e61515e3280c5408661a0177f1",
@@ -999,8 +999,8 @@
         "references/file-ingestion-and-processing/sources.md": "sha256:6676f2db95c885ac14817e6f8d0d11af4a4d8937e02f607c74df4524e434c063",
         "references/flow-reset-refresh.md": "sha256:a8710a3568310684ab4227709c2a128b34c0df7e3620d0c128e0b123b917bca3",
         "references/foreach-batch-sink-python.md": "sha256:37e162fbcdae8fe85fed074e30bc9ea96fef498cdce41f79a25be55f2a9533f9",
-        "references/identity-columns-python.md": "sha256:197bec7f9939c775ef8b6b4376255680169ce84a450e8fd272dedec0232a5364",
-        "references/identity-columns-sql.md": "sha256:89ca50fb45ace2b874b380702f0380dfb4d7a9f0c4282b37920a614de8eb2ec8",
+        "references/identity-columns-python.md": "sha256:a059ad267f4fcb5bd14915aec18b01ac71837406261e1ce24fc27d019320f987",
+        "references/identity-columns-sql.md": "sha256:b00a116a713054a4e49c79febde8e61a28086680b4ae71c7435641ee43d80f8f",
         "references/kafka-auth-python.md": "sha256:c924a00cd9624931b7666dc8251af9ed90077bc63be13da7156d548480657883",
         "references/kafka-auth-sql.md": "sha256:946afec31f29e0632d21bae1de0f1fb57c985510721d4acd97a3eb6235b15089",
         "references/kafka-deserialization-python.md": "sha256:0bf5812b3fca842d20959bf572cc0db8246c6793205760f3a6fc21c97d4845cb",
@@ -1009,7 +1009,7 @@
         "references/kinesis-streaming-python.md": "sha256:78567ad9b0fa0db253d0dc808fdb449bcaeb3767e2c3618da3df2874a1149c4a",
         "references/kinesis-streaming-sql.md": "sha256:717b851c9eee904c7e2f1169903a66e0abac5f81f896d595bd3452ea8413d26d",
         "references/materialized-view-python.md": "sha256:b17e2d637ec715241bcd79a983a1af4136872b382eea39ff30efac632651960d",
-        "references/materialized-view-sql.md": "sha256:de202eaca10915ce2d80a4c6ec2449a152ed587ae8bd58e447f383001c028efa",
+        "references/materialized-view-sql.md": "sha256:f344a72bfbb7c9270cf18c4278ea8239e829e18fc64909bf7a88d200f234edba",
         "references/migrate-to-sdp.md": "sha256:8adf2483d4dd0323aa0b8e7bf21cbee50de81ee3b8678c41996e31ac2d33d250",
         "references/migrate-to-sdp/00-index.md": "sha256:d11f0d1b5a129aef543ac1f842620945c15abce180536a2b8a54bc0251bb79ee",
         "references/migrate-to-sdp/generate-phase.md": "sha256:76940ee9f6413f3c53cdffbcefcf77dab038261979060cb1e3d73592c1a4725a",
@@ -1056,6 +1056,7 @@
         "references/setup-pipeline.md": "sha256:935d46dfa649fdc855b060d580088916a071f22bc611ec2bc6fbc3acce7a8f69",
         "references/sink-python.md": "sha256:6037b9f379f903bcc6ee55910f1518d6b062a67891a74f71695011791710594d",
         "references/sql-basics.md": "sha256:2d4918a7efc2afa30b11324da274c57b6a92fa596723bbd46fdcbc2869b51813",
+        "references/standalone-mv-st.md": "sha256:060baf7d1dfb966c6639110505cfa6e2e9bc393cb246598eaeb46296f9edf697",
         "references/streaming-table-python.md": "sha256:0e36ff62c3c7490f002b36afea03fd73b32f323cf5e087438d10d84a1ade081c",
         "references/streaming-table-schema-evolution.md": "sha256:b8b0c2c2ad3567fe3797713ffb4a56cc03af8692d0247fa10ea619d1af315371",
         "references/streaming-table-sql.md": "sha256:d0aabbb365969cd71eb29bc1c289b36c6b0f3aa63618d52ceee7f5129547e2d6",
@@ -1170,6 +1171,7 @@
         "references/setup-pipeline.md",
         "references/sink-python.md",
         "references/sql-basics.md",
+        "references/standalone-mv-st.md",
         "references/streaming-table-python.md",
         "references/streaming-table-schema-evolution.md",
         "references/streaming-table-sql.md",
@@ -1238,10 +1240,10 @@
       "version": "0.1.1"
     },
     "databricks-serverless": {
-      "description": "Serverless compute for saved Databricks jobs, Lakeflow pipelines and Declarative Automation Bundles (DABs), with STANDARD or PERFORMANCE_OPTIMIZED and classic only where serverless cannot run the w...",
-      "digest": "sha256:8bc7be64975e691bcb8b00e7fb6ad99732e6846e5ecdd7db83d3bd4f9a28e4bb",
+      "description": "Serverless compute for saved Databricks jobs, Lakeflow pipelines and Declarative Automation Bundles (DABs): STANDARD or PERFORMANCE_OPTIMIZED, and classic only where needed.",
+      "digest": "sha256:d8957a1614c25b3637a085253bd0ddb0865c807e6354c9240f10b4ac19a02500",
       "file_digests": {
-        "SKILL.md": "sha256:3478cf2c66a24b18412c24678a2f6902d57da2c6033e4ece0c21599ad4249a82",
+        "SKILL.md": "sha256:f1fd2d865cf239c6366b426d5247e79bc18a2055abc6a79b9260077c3bcbec66",
         "agents/openai.yaml": "sha256:3fe102d273f56f0c04ae09d51a701fee8348690488bec9232b912bdfcdd1002b",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c"
@@ -1253,7 +1255,7 @@
         "assets/databricks.svg"
       ],
       "repo_dir": "skills",
-      "version": "0.3.3"
+      "version": "0.3.4"
     },
     "databricks-serverless-migration": {
       "commands": [
@@ -1476,21 +1478,21 @@
         "ai-gateway",
         "account budgets"
       ],
-      "description": "Use when querying or calling pay-per-token foundation models, or when creating, updating, listing, or querying Unity Gateway (also called Unity AI Gateway) services, including model provider servic...",
-      "digest": "sha256:e6f16336296560768b9e2e2144fbb14810c734badb1fe1a2e4897e76ea37abac",
+      "description": "Use when querying or calling pay-per-token foundation models, or when managing or querying Unity Gateway (Unity AI Gateway) services: model provider, MCP and system.ai services, and three-part name...",
+      "digest": "sha256:ae81f5789654c06fdad292d7e1576cf31c609dc1be6f1210865bde13bdec3346",
       "file_digests": {
-        "SKILL.md": "sha256:3fcf88f7e041822c7e8fc9cf1b31f012fc8d1564ad287d7e159c69fc9be8471e",
+        "SKILL.md": "sha256:50a915de7520304ccb5f16377c4a43a4cf4c9335ec0a164dd28e5a31e6914587",
         "agents/openai.yaml": "sha256:1742a6b9024ab3274e4fec364b0b51ec35cbb18857c5df2b6b9ab64271e5dc59",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
         "references/account-access.md": "sha256:6311324e71db1b0eb1352951fe855c556770266199172399d70a8a42d21fe220",
-        "references/budgets.md": "sha256:b2b1534ba315b89a1defbd2e34dadf8fd54501dedde164d92fe4128d9aef2c71",
+        "references/budgets.md": "sha256:68f992a4326985ac0f9bf5a697bfaf2effd286bb86a986a3df7720a3503461cf",
         "references/mcp-services.md": "sha256:a0761826cfe5f61883249ccebcb73f21f08aef4a0f6b7a371187c9c0fbb3ff09",
         "references/model-provider-services.md": "sha256:95512004abeb213f15b5747adedf0af474cdfe2f81bffa890ed42db0ee37381d",
         "references/model-services.md": "sha256:761231f97106e1ad3a3c0bfd6136bc301af30ab0deb312ab8caa882c512b32f9",
         "references/model-serving-migration.md": "sha256:bd75ff3133ae3430fe52ddb7bd085e04d115c4c323b7a0c859466b676d8d72cf",
         "references/permissions.md": "sha256:b0d77aeed3373137871cd0b51868305f9eccd080a2404596f7308ca4e61cf7ef",
-        "references/querying.md": "sha256:f614455cad7c1e75f9d18cf87459003c1761f681a9af5486a5e2c384f61d4cf5"
+        "references/querying.md": "sha256:85dbae21f4621b66ba0398b51c06af7abb5185fca83cca1a709733637fe0cbe9"
       },
       "files": [
         "SKILL.md",
@@ -1507,7 +1509,7 @@
         "references/querying.md"
       ],
       "repo_dir": "skills",
-      "version": "0.1.0"
+      "version": "0.1.7"
     },
     "databricks-unstructured-pdf-generation": {
       "description": "Build RAG / unstructured-document evaluation datasets and demo documents (e.g. for a Genie Agent with an attached volume) on Databricks: generate synthetic PDFs locally, upload to Unity Catalog vol...",
@@ -1534,10 +1536,10 @@
         "vector-search-endpoints",
         "vector-search-indexes"
       ],
-      "description": "Databricks AI Search (formerly Vector Search) endpoints and indexes for RAG and semantic search.",
-      "digest": "sha256:214ead435756e7e2b33f1eb843fdda674a6c21f972c7c6a31dc874f17996884a",
+      "description": "Databricks AI Search (formerly Vector Search) endpoints and indexes for RAG and semantic search: Standard or Storage-Optimized endpoints, Delta Sync or Direct Access indexes (AISearchClient), ANN,...",
+      "digest": "sha256:88577b3b6818ba103567fad03b034a68c75380e88ca2fe0ba6ac318b158ff977",
       "file_digests": {
-        "SKILL.md": "sha256:28422718aae8f7dd1cd2429cb68d1fe21b532bb01d1397a65f1e6847fd28a1b3",
+        "SKILL.md": "sha256:bcb9f5026bc55f26129914c220bacc1e231bd8d9f9f022e902f265c9f6d6fbd9",
         "agents/openai.yaml": "sha256:1fcd11bbb232aaf6ea7c82b8847a341bb7edf90f83f0ed3a80593fdd989df90f",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
@@ -1557,7 +1559,7 @@
         "references/troubleshooting-and-operations.md"
       ],
       "repo_dir": "skills",
-      "version": "0.2.1"
+      "version": "0.2.3"
     },
     "databricks-zerobus-ingest": {
       "description": "Push records from apps, services, devices, or scripts directly into Unity Catalog Delta tables with Zerobus Ingest: SDKs (Python, TypeScript, Go, Java, Rust, C++, .NET), REST, OTLP, MQTT, Arrow Fli...",
