@@ -173,7 +173,7 @@ the published workflow **folder**:
 ```
 
 For example, `<workspace-origin>` is `https://company-workspace.cloud.databricks.com`,
-without a path or query. Use the folder ID, not the ID of `udp_workflow.yaml`,
+without a path or query. Use the folder ID, not the ID of `lakeflow_extract.yml`,
 the bundle, or the Job. Obtain it with the read-only `workspace get-status`
 command above; providing the link does not require opening a browser.
 

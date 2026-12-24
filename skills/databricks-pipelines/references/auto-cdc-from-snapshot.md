@@ -145,6 +145,7 @@ Take business time from the data or the snapshot (an as-of column or the snapsho
 ## Constraints and errors
 
 - Snapshot CDC supports SCD Type 1 and SCD Type 2. It does not support `STORED AS BITEMPORAL`.
+- The target cannot have an identity column (`GENERATED ... AS IDENTITY`).
 - For snapshot SCD Type 2, `__START_AT` and `__END_AT` use the version output type. Without `WITH VERSION`, the implicit version type is `TIMESTAMP`.
 - Each snapshot must contain at most one row for each `KEYS` value.
 - Duplicate rows for one key in a snapshot: `APPLY_CHANGES_FROM_SNAPSHOT_ERROR.DUPLICATE_KEY_VIOLATION`.

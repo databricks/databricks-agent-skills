@@ -17,8 +17,8 @@ Reuse an existing workflow directory only when the user selected it.
 ```text
 document_processing/
 ├── databricks.yml
-├── udp_workflow.yaml
-├── udp_workflow.schema.json
+├── lakeflow_extract.yml
+├── lakeflow_extract.schema.json
 ├── README.md
 ├── SPEC.md
 ├── AGENTS.md
@@ -28,8 +28,8 @@ document_processing/
 | Output file | Role | Starting asset |
 | --- | --- | --- |
 | databricks.yml | Bundle, Job tasks, dependencies, inputs, and deployment target | [Volume-to-extraction bundle](../assets/workflow/databricks.yml) |
-| udp_workflow.yaml | Workflow title and description; identifies the workspace folder as a workflow | [Manifest](../assets/workflow/udp_workflow.yaml) |
-| udp_workflow.schema.json | Format of the workflow manifest | [Manifest schema](../assets/workflow/udp_workflow.schema.json) |
+| lakeflow_extract.yml | Workflow title and description; identifies the workspace folder as a workflow | [Manifest](../assets/workflow/lakeflow_extract.yml) |
+| lakeflow_extract.schema.json | Format of the workflow manifest | [Manifest schema](../assets/workflow/lakeflow_extract.schema.json) |
 | README.md | Summary, source, output tables, and links for users | [README template](../assets/workflow/README.md) |
 | SPEC.md | Current business requirements and processing design | [SPEC template](../assets/workflow/SPEC.md) |
 | AGENTS.md | Resource locations, decisions over time, and verification evidence for later agents | [Agent notes template](../assets/workflow/AGENTS.md) |
@@ -42,7 +42,7 @@ needs a source file; a native workflow made entirely of AI Function tasks needs 
 
 ## Manifest
 
-Keep `udp_workflow.yaml` directly in the workflow folder. Give it
+Keep `lakeflow_extract.yml` directly in the workflow folder. Give it
 `schema_version: 1`, a title, and a useful description. Copy the supplied JSON
 Schema unchanged alongside it and validate the manifest against that schema.
 Preserve a manifest with an unrecognized schema version and ask how to proceed.
@@ -58,6 +58,12 @@ Additional manifest fields describe specific workflow features:
 
 The manifest describes the workflow. Resource definitions, table destinations,
 and task configuration belong in the bundle.
+
+A folder made by an earlier skill version has `udp_workflow.yaml` and
+`udp_workflow.schema.json`, which Databricks no longer reads. When reopening
+one, rename them to `lakeflow_extract.yml` and `lakeflow_extract.schema.json`,
+change the manifest's `$schema` comment and the bundle's `sync.include` to the
+new names, and redeploy. Do not create a second manifest next to the old one.
 
 ## Current design and history
 

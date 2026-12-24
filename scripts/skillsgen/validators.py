@@ -11,6 +11,7 @@ from skillsgen.discovery import (
     EXPERIMENTAL_REPO_DIR,
     STABLE_REPO_DIR,
     iter_all_skill_dirs,
+    iter_skill_dirs,
     read_cli_command_groups,
     read_project_files,
 )
@@ -295,6 +296,87 @@ def check_skill_frontmatter(repo_root: Path) -> list[str]:
                 "enforce (the skill is dropped at load time). Shorten it."
             )
     return errors
+
+
+# Codex-based agents (Codex CLI, Genie Code) list every installed skill in the
+# prompt, one row per skill, and give the list a share of the model's context
+# window (`SKILL_METADATA_CONTEXT_WINDOW_PERCENT` in Codex: 2%). A 272k-token
+# window, the smallest one in common use, gives 5,440 tokens. Over that budget
+# the agent cuts each description to an equal share of what is left, so the end
+# of a long description is lost, which is often its "Not for X, use Y" advice.
+SKILL_CATALOG_CONTEXT_WINDOW_TOKENS = 272_000
+SKILL_CATALOG_CONTEXT_WINDOW_PERCENT = 2
+SKILL_CATALOG_TOKEN_BUDGET = (
+    SKILL_CATALOG_CONTEXT_WINDOW_TOKENS * SKILL_CATALOG_CONTEXT_WINDOW_PERCENT // 100
+)
+# Tokens of the budget that these skills do not get: the agent's own built-in
+# skills (about 110 tokens), the skill roots table (about 50 tokens), and about
+# 40 tokens for estimate error, because the description parser below only
+# approximates YAML.
+SKILL_CATALOG_RESERVED_TOKENS = 200
+SKILL_CATALOG_TOKEN_LIMIT = SKILL_CATALOG_TOKEN_BUDGET - SKILL_CATALOG_RESERVED_TOKENS
+
+
+def _skill_catalog_rows(repo_root: Path) -> list[tuple[str, str, int]]:
+    """Return (name, description, estimated tokens) for each stable skill's row.
+
+    The row has the form that the agent writes for a bundled skill, and the
+    cost is the agent's own estimate: ceil(bytes / 4), with the newline.
+    Experimental skills are not bundled, so they are not counted.
+    """
+    rows = []
+    for skill_dir in iter_skill_dirs(repo_root):
+        frontmatter = _read_frontmatter(skill_dir / "SKILL.md") or ""
+        description = _description_from_frontmatter(frontmatter)
+        name = skill_dir.name
+        row = f"- {name}: {description} (file: r1/{name}/SKILL.md)\n"
+        rows.append((name, description, (len(row.encode()) + 3) // 4))
+    return rows
+
+
+def skill_catalog_row_tokens(repo_root: Path) -> dict[str, int]:
+    """Return the estimated catalog cost, in tokens, of each stable skill."""
+    return {name: tokens for name, _, tokens in _skill_catalog_rows(repo_root)}
+
+
+def skill_catalog_budget_warnings(repo_root: Path) -> list[str]:
+    """Warn when Codex-based agents would cut the stable skills' descriptions.
+
+    This is a warning, not an error: the budget is a limit of those agents, and
+    a hard gate here would block every team's next stable skill. Returns a list
+    of warning strings (empty means the catalog fits).
+    """
+    rows = _skill_catalog_rows(repo_root)
+    total = sum(tokens for _, _, tokens in rows)
+    if total <= SKILL_CATALOG_TOKEN_LIMIT:
+        return []
+    # The agent gives each description an equal share of the bytes that the rows
+    # without descriptions leave, and a shorter description keeps its unused part.
+    description_bytes = {name: len(description.encode()) for name, description, _ in rows}
+    remaining = SKILL_CATALOG_TOKEN_LIMIT * 4 - sum(
+        tokens * 4 - description_bytes[name] for name, _, tokens in rows
+    )
+    share = 0
+    for index, size in enumerate(sorted(description_bytes.values())):
+        share = max(remaining, 0) // (len(rows) - index)
+        if size > share:
+            break
+        remaining -= size
+    cut = sorted(
+        (row for row in rows if description_bytes[row[0]] > share),
+        key=lambda row: (-row[2], row[0]),
+    )
+    named = ", ".join(f"{name} ({len(description)} characters)" for name, description, _ in cut)
+    window = f"{SKILL_CATALOG_CONTEXT_WINDOW_TOKENS // 1000}k"
+    return [
+        f"The stable skill descriptions cost about {total} tokens in the skill "
+        f"list of a Codex-based agent, over the {SKILL_CATALOG_TOKEN_LIMIT}-token "
+        f"limit ({SKILL_CATALOG_TOKEN_BUDGET} tokens, "
+        f"{SKILL_CATALOG_CONTEXT_WINDOW_PERCENT}% of a {window}-token context "
+        f"window, less {SKILL_CATALOG_RESERVED_TOKENS} for the agent's own rows). "
+        f"The agent cuts these descriptions to about {share} characters, and the "
+        f"routing advice at their end is lost: {named}."
+    ]
 
 
 def check_skill_cli_command_groups(repo_root: Path) -> list[str]:

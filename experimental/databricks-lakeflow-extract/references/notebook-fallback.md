@@ -32,7 +32,7 @@ the same steps as the native route.
   - The notebook is your code to maintain; native tasks are managed.
 - **Not promised:** the Lakeflow Extract workflow page does not render notebook
   chains, so this route never gets the workflow-page or Genie Code handoff, and
-  the folder carries no `udp_workflow.yaml` manifest. Report it as a standard
+  the folder carries no `lakeflow_extract.yml` manifest. Report it as a standard
   Job with output tables. Never tell the user it will appear in that UI.
 
 ## Files
@@ -47,7 +47,7 @@ not the native bundle. Copy these assets:
 | src/extraction_schema.json | [Schema file](../assets/notebook-workflow/src/extraction_schema.json) |
 | README.md, SPEC.md, AGENTS.md | Same templates as [Workflow folder](workflow-folder.md) |
 
-Skip `udp_workflow.yaml` and `udp_workflow.schema.json`. Keep the
+Skip `lakeflow_extract.yml` and `lakeflow_extract.schema.json`. Keep the
 `experimental.deployment_history` block only when the Deployment history
 preview is verified enabled, as described in
 [Deploy the workflow](deploy-and-open.md). The bundle has no

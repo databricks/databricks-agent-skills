@@ -40,6 +40,9 @@ from skillsgen.validators import (
     check_rendered_skill_links,
     check_skill_file_references,
     check_skill_frontmatter,
+    skill_catalog_budget_warnings,
+    skill_catalog_row_tokens,
+    SKILL_CATALOG_TOKEN_LIMIT,
     check_skill_project_files,
 )
 from skillsgen.render_links import render_skill_links
@@ -182,6 +185,14 @@ def main() -> None:
                 for err in frontmatter_errors:
                     print(f"  - {err}", file=sys.stderr)
                 ok = False
+
+            catalog_tokens = sum(skill_catalog_row_tokens(repo_root).values())
+            print(
+                f"Skill catalog: about {catalog_tokens} of "
+                f"{SKILL_CATALOG_TOKEN_LIMIT} tokens for Codex-based agents."
+            )
+            for warning in skill_catalog_budget_warnings(repo_root):
+                print(f"WARNING: {warning}", file=sys.stderr)
 
             cli_command_errors = check_skill_cli_command_groups(repo_root)
             if cli_command_errors:

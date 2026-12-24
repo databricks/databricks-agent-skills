@@ -3,7 +3,7 @@ name: databricks-lakeflow-extract
 description: "Create, deploy, and update document-processing workflow folders from existing Unity Catalog volume files or Delta tables using native AI Function tasks or a notebook-task alternative, and a bundled ground-truth evaluation notebook. Source ingestion and connector setup are outside scope."
 compatibility: "Requires a current Databricks CLI plus suitable compute and access. The Lakeflow AI Function Task, File type, and Deployment history workspace previews are optional: they select native tasks, allow FILE inputs, and record deployments, and the workflow adapts when they are off."
 metadata:
-  version: "0.0.2"
+  version: "0.0.3"
 parent: databricks-core
 ---
 

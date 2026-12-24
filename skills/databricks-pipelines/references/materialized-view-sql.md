@@ -73,32 +73,7 @@ For a **pipeline-defined** MV that **isn't** refreshing incrementally (unexpecte
 
 ## Standalone materialized views
 
-Applies to materialized views created and refreshed outside a Lakeflow Spark Declarative Pipeline, through a SQL warehouse or a supported notebook on serverless general compute. Manual refresh uses `REFRESH MATERIALIZED VIEW view_name`.
-
-**Warehouse requirement:** a **Pro or Serverless SQL warehouse**. Classic (Standard) warehouses are not supported; do not suggest one for MV creation or refresh.
-
-**Choosing a Refresh Strategy:**
-
-When a user wants to schedule refreshes, recommend in this order:
-
-1. `TRIGGER ON UPDATE` (recommended default) — refreshes when upstream data changes; lowest latency and no refreshes of unchanged data. Throttle with `AT MOST EVERY` (minimum 1 minute). At most 10 upstream sources per view; global limit of 1000 streaming tables and materialized views in this mode.
-2. `SCHEDULE EVERY` — fixed interval of HOUR/HOURS (1-72), DAY/DAYS (1-31) or WEEK/WEEKS (1-8). It does NOT support minutes: for a sub-hour interval such as "every 30 minutes" use `SCHEDULE CRON '0 0/30 * * * ? *'`, or `TRIGGER ON UPDATE AT MOST EVERY INTERVAL 30 minutes` when upstream-change-driven refresh is acceptable.
-3. `SCHEDULE CRON` — Quartz cron expression. Always include `AT TIME ZONE`.
-
-**Standalone scheduling rules:**
-
-- Scheduling goes in the `SCHEDULE` clause or `ALTER MATERIALIZED VIEW ... ADD SCHEDULE`, never in `TBLPROPERTIES`.
-- Do NOT suggest a SQL endpoint, external scheduler, or Oracle-style / other non-Databricks MV syntax.
-
-### Optimizing an existing standalone materialized view
-
-When helping optimize an existing standalone MV using a specific execution, adapt this approach to the user's request, the active agent's instructions, and the available tools:
-
-- Inspect the existing definition and metadata, for example by reading the table with its full table properties; if the output was compacted, fetch the omitted content.
-- Base recommendations on the original execution's Query Profile and Query Insights. When supplied, use the profile lookup key for the profile and the original statement ID and query start time for insights.
-- Consider preparing a complete `CREATE OR REPLACE MATERIALIZED VIEW` draft for review that preserves the existing name, columns, comments, properties, schedule, clustering, and other clauses unless a change is part of the requested work. A draft is usually sufficient; follow the active workflow's execution and validation instructions and the user's authorization for anything further.
-
-If metadata is incomplete, explain what is missing rather than inventing DDL.
+Outside a pipeline (a SQL warehouse or a notebook on serverless general compute), read `standalone-mv-st.md` before writing or refreshing one: compute requirement, refresh strategy, scheduling rules and optimizing an existing standalone materialized view.
 
 ## Materialized views in Lakeflow Spark Declarative Pipelines
 

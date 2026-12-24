@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Unstructured data processing workflow",
-  "description": "Metadata for an unstructured data processing workflow folder. The presence of udp_workflow.yaml marks the folder as a workflow.",
+  "description": "Metadata for an unstructured data processing workflow folder. The presence of lakeflow_extract.yml marks the folder as a workflow.",
   "type": "object",
   "required": ["schema_version", "title"],
   "properties": {

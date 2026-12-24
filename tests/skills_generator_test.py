@@ -543,6 +543,55 @@ class SkillFrontmatterTest(unittest.TestCase):
             self.assertEqual(skills.check_skill_frontmatter(root), [])
 
 
+class SkillCatalogBudgetTest(unittest.TestCase):
+    def _make_skill(self, root: Path, parent: str, name: str, description: str) -> None:
+        skill_dir = root / parent / name
+        skill_dir.mkdir(parents=True)
+        (skill_dir / "SKILL.md").write_text(
+            f"---\nname: {name}\ndescription: {description}\n---\n"
+        )
+
+    def test_row_cost_matches_codex_estimate(self):
+        # Codex writes "- databricks-a: Do a → b. (file: r1/databricks-a/SKILL.md)"
+        # and charges ceil(bytes / 4) with the newline: 61 bytes ("→" is 3), 16 tokens.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(root, "skills", "databricks-a", "Do a → b.")
+            self.assertEqual(skills.skill_catalog_row_tokens(root), {"databricks-a": 16})
+
+    def test_under_budget_gives_no_warning(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for i in range(30):
+                self._make_skill(root, "skills", f"databricks-s{i:02d}", "x" * 500)
+            self.assertEqual(skills.skill_catalog_budget_warnings(root), [])
+
+    def test_over_budget_names_only_the_descriptions_the_agent_cuts(self):
+        # Over the budget, each description gets an equal share; shorter ones stay whole.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            for i in range(30):
+                self._make_skill(root, "skills", f"databricks-long{i:02d}", "x" * 700)
+            for i in range(5):
+                self._make_skill(root, "skills", f"databricks-short{i}", "y" * 100)
+            warnings = skills.skill_catalog_budget_warnings(root)
+            self.assertEqual(len(warnings), 1, warnings)
+            self.assertIn(str(skills.SKILL_CATALOG_TOKEN_LIMIT), warnings[0])
+            self.assertIn("databricks-long00 (700 characters)", warnings[0])
+            self.assertIn("databricks-long29 (700 characters)", warnings[0])
+            self.assertNotIn("databricks-short", warnings[0])
+
+    def test_experimental_skills_are_not_counted(self):
+        # The agent bundles only the stable skills.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self._make_skill(root, "skills", "databricks-a", "Short.")
+            for i in range(30):
+                self._make_skill(root, "experimental", f"databricks-e{i:02d}", "x" * 900)
+            self.assertEqual(list(skills.skill_catalog_row_tokens(root)), ["databricks-a"])
+            self.assertEqual(skills.skill_catalog_budget_warnings(root), [])
+
+
 class SkillFileReferenceTest(unittest.TestCase):
     def _make_skill(self, root: Path, body: str, reference: str = "") -> None:
         skill_dir = root / "skills" / "databricks-demo"
