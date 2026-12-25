@@ -232,7 +232,7 @@ def downstream():
     return spark.readStream.option("skipChangeCommits", "true").table("upstream_with_deletes")
 ```
 
-Use `skipChangeCommits` when reading from a streaming table that has updates/deletes (e.g., GDPR compliance, Auto CDC targets). Without this flag, change commits cause errors.
+Use `skipChangeCommits` when the downstream may drop upstream updates/deletes (e.g., GDPR deletes); without it, they cause errors. Read Auto CDC targets with `readChangeFeed`.
 
 **WARNING: Do NOT use `spark.readStream` to read from a materialized view.** Materialized views always produce overwrite commits on every refresh, making them invalid streaming sources. `skipChangeCommits` will not help — the downstream must be converted to a materialized view (`spark.read.table(...)`) instead. Attempting this causes the error `DELTA_SOURCE_TABLE_IGNORE_CHANGES`.
 
@@ -335,7 +335,6 @@ def silver_orders_with_payments():
 
 - **Use event timestamps** for business logic, not processing time (`_ingested_at`)
 - **Add watermarks** to all stateful operations (windowed aggregations, stream-to-stream joins, `dropDuplicatesWithinWatermark`) to bound state and enable cleanup
-- **Window size guidelines:** Real-time monitoring: 1-5 min, operational dashboards: 15-60 min, analytical reports: 1-24 hr
 
 ---
 
@@ -348,4 +347,4 @@ def silver_orders_with_payments():
 - For one-time flows (`once=True`): Use `spark.read` to return a batch DataFrame
 - Generated columns, constraints, and masks require schema definition
 - Row filters force full refresh of downstream materialized views
-- Use `skipChangeCommits` when reading from STs that have updates/deletes
+- Use `skipChangeCommits` for STs whose updates/deletes may be dropped

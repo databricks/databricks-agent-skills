@@ -285,7 +285,7 @@ CREATE OR REFRESH STREAMING TABLE downstream
 AS SELECT * FROM STREAM read_stream("upstream_with_deletes", skipChangeCommits => true)
 ```
 
-Use `skipChangeCommits` when reading from a streaming table that has updates/deletes (e.g., GDPR compliance, Auto CDC targets). Without this flag, change commits cause errors.
+Use `skipChangeCommits` when the downstream may drop upstream updates/deletes (e.g., GDPR deletes); without it, they cause errors. Read Auto CDC targets with `readChangeFeed`.
 
 **WARNING: Do NOT use `FROM STREAM` to read from a materialized view.** Materialized views always produce overwrite commits on every refresh, making them invalid streaming sources. `SKIPCHANGECOMMITS` will not help — the downstream must be converted to a materialized view (`CREATE MATERIALIZED VIEW` without `STREAM`) instead. Attempting this causes the error `DELTA_SOURCE_TABLE_IGNORE_CHANGES`.
 
@@ -372,7 +372,6 @@ INNER JOIN STREAM(bronze_payments) WATERMARK payment_timestamp DELAY OF INTERVAL
 
 - **Use event timestamps** for business logic, not processing time (`_ingested_at`)
 - **Add watermarks** to stateful operations (windowed aggregations, deduplication, stream-to-stream joins): `FROM STREAM(t) WATERMARK <ts_col> DELAY OF INTERVAL <n> <unit>`, where the delay is how late events may arrive; later events may be dropped. This bounds state and enables cleanup
-- **Window size guidelines:** Real-time monitoring: 1-5 min, operational dashboards: 15-60 min, analytical reports: 1-24 hr
 
 ---
 
@@ -388,4 +387,4 @@ INNER JOIN STREAM(bronze_payments) WATERMARK payment_timestamp DELAY OF INTERVAL
 - Table renaming and ownership changes prohibited
 - `CLUSTER BY` is recommended over `PARTITIONED BY` for most use cases
 - For batch processing, use materialized views instead (see the `materializedView` API guide)
-- Use `skipChangeCommits` when reading from STs that have updates/deletes
+- Use `skipChangeCommits` for STs whose updates/deletes may be dropped
