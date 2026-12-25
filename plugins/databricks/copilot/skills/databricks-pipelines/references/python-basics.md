@@ -61,7 +61,7 @@ The `LIVE.` prefix is deprecated and should never be used. The pipeline automati
 
 #### skipChangeCommits
 
-When a downstream streaming table reads from an upstream streaming table that has updates or deletes (e.g., GDPR compliance, Auto CDC targets), use `skipChangeCommits` to ignore those change commits:
+When a downstream streaming table may drop an upstream's updates or deletes (e.g., GDPR deletes), use `skipChangeCommits` to ignore them (from an Auto CDC target, read `readChangeFeed`):
 
 ```python
 @dp.table()
