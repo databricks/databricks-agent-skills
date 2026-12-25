@@ -53,7 +53,7 @@
 
 #### skipChangeCommits
 
-When a downstream streaming table reads from an upstream streaming table that has updates or deletes, use `skipChangeCommits` to ignore change commits:
+When a downstream streaming table may drop an upstream's updates or deletes, use `skipChangeCommits` (from an Auto CDC target, read `readChangeFeed`):
 
 ```sql
 CREATE OR REFRESH STREAMING TABLE downstream
