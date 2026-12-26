@@ -32,7 +32,7 @@ databricks bundle generate dashboard <dashboard-id>
 databricks bundle generate app <app-name>
 ```
 
-This writes a resource file under `resources/` plus any referenced source assets.
+This writes a resource file under `resources/` plus any referenced source assets. Deploying it without a bind creates a second resource. To move the existing resource into the bundle instead, keeping its ID, read `references/migrate-existing-resource/index.md` first.
 
 ## Validation
 
