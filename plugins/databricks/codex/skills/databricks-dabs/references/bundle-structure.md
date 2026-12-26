@@ -306,6 +306,8 @@ databricks bundle generate dashboard <dashboard-id>
 databricks bundle generate app <app-name>
 ```
 
+Deploying generated YAML without a bind creates a second resource. To move the existing resource into the bundle instead, keeping its ID, read `references/migrate-existing-resource/index.md` first.
+
 ## Other Resources
 
 DABs supports schemas, models, experiments, clusters, warehouses, etc. Use `databricks bundle schema` to inspect schemas.

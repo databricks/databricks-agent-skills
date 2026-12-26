@@ -252,15 +252,19 @@
         "bundle"
       ],
       "description": "Create, configure, validate, deploy, run, and manage Declarative Automation Bundles (DABs, formerly Databricks Asset Bundles).",
-      "digest": "sha256:77db15f08a91cd70998f81d01a259fccaa6900b349455c5c35e39bfd96b7f936",
+      "digest": "sha256:a267fe6f8f510f08393a007e6d58b8b88eef0e5ac92088f3bc88786b99d238d8",
       "file_digests": {
-        "SKILL.md": "sha256:7de9a0636d8969bd4a85e7683e33539e677d9b0ff85235c9a60ee8b023849e5f",
+        "SKILL.md": "sha256:8a40aa204fb8e045bbe7857d0073eef51cc213c4670ce1c9e4d4092c0992e484",
         "agents/openai.yaml": "sha256:52f6b4aa18c3b2b0e51ee0f2bc5c5013926d88b72774059969cc4d2db749aef9",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
         "references/alerts.md": "sha256:3f56a627099be135e15606fe9bb5d84b8fa935195b9a4f99b53dd8a132ab616e",
-        "references/bundle-structure.md": "sha256:fba5b3bd9d245ce2fc7bd8c2d5dd9f1b1b81a99aa6b624f76723cc3d8dc7b81d",
-        "references/deploy-and-run.md": "sha256:46fe59e7477f46742577649ebaa6e31ebe120bd277031400bc0fc65c2e43b821",
+        "references/bundle-structure.md": "sha256:aa539337ed337d7d0183f1128319e5635a9ddee3fc21905aac1c23280eb1d97f",
+        "references/deploy-and-run.md": "sha256:181e0b6aeea3e350f38d477b7464faec760a59bb536b1528a534a478c4383859",
+        "references/migrate-existing-resource/core.md": "sha256:5e077cb697fe6f26bc6074751062a7d0c22839e54df2ad18a46ab0afb0d489e5",
+        "references/migrate-existing-resource/host.md": "sha256:251babf05b55758f6e193fecbef343e08068be2b0c42db8bb711a27996eb32f5",
+        "references/migrate-existing-resource/index.md": "sha256:a232958147f57a2340d84501a5c0a766fb26f1170734fce26578fe343e8857b7",
+        "references/migrate-existing-resource/job.md": "sha256:6dbf3f5b168b1cd2af52260b9bf864bc64a347fb379923dc31adf0ac8104cffe",
         "references/private-wheels.md": "sha256:7e7c208a08d941ede26f523b6cb1086ae2e0e4961d23e64e91470435bafa6e0e",
         "references/resource-permissions.md": "sha256:8bd92af4b51a21822b417782817bd5e196b9916473d1c206c99fa7f18008c601",
         "references/sdp-pipelines.md": "sha256:b2d46d64f30ff445cd647c2761d536dc46b5a42fae40462994a8909717c29814"
@@ -273,6 +277,10 @@
         "references/alerts.md",
         "references/bundle-structure.md",
         "references/deploy-and-run.md",
+        "references/migrate-existing-resource/core.md",
+        "references/migrate-existing-resource/host.md",
+        "references/migrate-existing-resource/index.md",
+        "references/migrate-existing-resource/job.md",
         "references/private-wheels.md",
         "references/resource-permissions.md",
         "references/sdp-pipelines.md"
@@ -286,7 +294,7 @@
         "resources/*.yaml"
       ],
       "repo_dir": "skills",
-      "version": "0.0.4"
+      "version": "0.0.5"
     },
     "databricks-data-discovery": {
       "commands": [

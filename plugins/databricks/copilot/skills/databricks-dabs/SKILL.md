@@ -2,7 +2,7 @@
 name: databricks-dabs
 description: 'Create, configure, validate, deploy, run, and manage Declarative Automation Bundles (DABs, formerly Databricks Asset Bundles). Use when working with Databricks resources via DABs including dashboards, jobs, pipelines, alerts, volumes, and apps. Use whenever you read or edit a databricks.yml or a job, pipeline, or app it defines (job parameters and dynamic value references such as `{{job.start_time}}`, run_as, libraries and private wheels, lifecycle settings), or fix bundle validate or deploy errors (for example resource name conflicts between users in a shared workspace).'
 metadata:
-  version: "0.0.4"
+  version: "0.0.5"
   cli_command_groups: "bundle"
   project_files: "databricks.yml, databricks.yaml, bundle.yml, bundle.yaml, resources/*.yml, resources/*.yaml"
 ---
@@ -19,6 +19,7 @@ The following reference files provide detailed guidance for specific bundle task
 - **[SDP Pipelines](references/sdp-pipelines.md)** - Spark Declarative Pipeline configurations for DABs
 - **[SQL Alerts](references/alerts.md)** - SQL Alert schemas and configuration (critical - API differs from other resources)
 - **[Deploy and Run](references/deploy-and-run.md)** - Validation, deployment, running resources, monitoring logs, and troubleshooting common issues
+- **[Move an Existing Resource into a Bundle](references/migrate-existing-resource/index.md)** - Move an existing workspace resource into a bundle, an existing one or a new one, and a target. The index names the supported types and the files to read for each.
 - **[Resource Permissions](references/resource-permissions.md)** - Permission levels and access control for bundle resources, per-resource-type levels, grants vs permissions
 - **[Private Wheels](references/private-wheels.md)** - Download a package from a private index, keep its token off the command line, and reference its wheel from the job
 
