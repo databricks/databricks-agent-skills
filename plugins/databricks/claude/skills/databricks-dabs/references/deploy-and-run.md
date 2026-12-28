@@ -26,10 +26,10 @@ Pass a template name or a Git URL pointing at a template directory to skip the i
 If a workspace already has the resource, generate its bundle YAML instead of writing it by hand:
 
 ```bash
-databricks bundle generate job <job-id>
-databricks bundle generate pipeline <pipeline-id>
-databricks bundle generate dashboard <dashboard-id>
-databricks bundle generate app <app-name>
+databricks bundle generate job --existing-job-id <job-id>
+databricks bundle generate pipeline --existing-pipeline-id <pipeline-id>
+databricks bundle generate dashboard --existing-id <dashboard-id>
+databricks bundle generate app --existing-app-name <app-name>
 ```
 
 This writes a resource file under `resources/` plus any referenced source assets. Deploying it without a bind creates a second resource. To move the existing resource into the bundle instead, keeping its ID, read `references/migrate-existing-resource/index.md` first.

@@ -252,19 +252,19 @@
         "bundle"
       ],
       "description": "Create, configure, validate, deploy, run, and manage Declarative Automation Bundles (DABs, formerly Databricks Asset Bundles).",
-      "digest": "sha256:a267fe6f8f510f08393a007e6d58b8b88eef0e5ac92088f3bc88786b99d238d8",
+      "digest": "sha256:ae360b5c99505801384c93b01637b85902aa2a50c9f39663b3ff324670c4ad1b",
       "file_digests": {
-        "SKILL.md": "sha256:8a40aa204fb8e045bbe7857d0073eef51cc213c4670ce1c9e4d4092c0992e484",
+        "SKILL.md": "sha256:45b9fbeaa5a017f33fe25cb0ae9c6bde6f1e797b8ff542f41e621c19f0021b6a",
         "agents/openai.yaml": "sha256:52f6b4aa18c3b2b0e51ee0f2bc5c5013926d88b72774059969cc4d2db749aef9",
         "assets/databricks.png": "sha256:06873c31ebda49d6ec5a730749c3dd1d0a140495f235cb1c0256cb2a3d1de850",
         "assets/databricks.svg": "sha256:00e528e4d5e665dbb5784e3d028b74ecf74405e5ff5a9c75a4d8661f05bda91c",
         "references/alerts.md": "sha256:3f56a627099be135e15606fe9bb5d84b8fa935195b9a4f99b53dd8a132ab616e",
-        "references/bundle-structure.md": "sha256:aa539337ed337d7d0183f1128319e5635a9ddee3fc21905aac1c23280eb1d97f",
-        "references/deploy-and-run.md": "sha256:181e0b6aeea3e350f38d477b7464faec760a59bb536b1528a534a478c4383859",
-        "references/migrate-existing-resource/core.md": "sha256:5e077cb697fe6f26bc6074751062a7d0c22839e54df2ad18a46ab0afb0d489e5",
-        "references/migrate-existing-resource/host.md": "sha256:251babf05b55758f6e193fecbef343e08068be2b0c42db8bb711a27996eb32f5",
+        "references/bundle-structure.md": "sha256:4695b55db9546cc2214e0b29747f0fb2aeafaab2d668b330b105418d0b7784c2",
+        "references/deploy-and-run.md": "sha256:a38b1936226bfcbc35d77e65e391581ccc148f84f63e0dd3c466405d8067255a",
+        "references/migrate-existing-resource/core.md": "sha256:9e846f60795e0de01d7a5e88476faf8ef316e3b0d8fab0d8cce85beacf150ff8",
+        "references/migrate-existing-resource/host.md": "sha256:07ce48fc1e2757c4a2f8b1f70e999a20e525dd49858f27f3e8fa46850b86dc13",
         "references/migrate-existing-resource/index.md": "sha256:a232958147f57a2340d84501a5c0a766fb26f1170734fce26578fe343e8857b7",
-        "references/migrate-existing-resource/job.md": "sha256:6dbf3f5b168b1cd2af52260b9bf864bc64a347fb379923dc31adf0ac8104cffe",
+        "references/migrate-existing-resource/job.md": "sha256:4466e5f08454d88a87b82b87588cde9d14d2b823243f179066a9a4e3e82ffbed",
         "references/private-wheels.md": "sha256:7e7c208a08d941ede26f523b6cb1086ae2e0e4961d23e64e91470435bafa6e0e",
         "references/resource-permissions.md": "sha256:8bd92af4b51a21822b417782817bd5e196b9916473d1c206c99fa7f18008c601",
         "references/sdp-pipelines.md": "sha256:b2d46d64f30ff445cd647c2761d536dc46b5a42fae40462994a8909717c29814"
@@ -294,7 +294,7 @@
         "resources/*.yaml"
       ],
       "repo_dir": "skills",
-      "version": "0.0.5"
+      "version": "0.0.6"
     },
     "databricks-data-discovery": {
       "commands": [
@@ -963,7 +963,7 @@
     },
     "databricks-pipelines": {
       "description": "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, pipeline settings, continuous mode through Jobs schedules, ru...",
-      "digest": "sha256:79fe38bc63696ea83399345179e830294f4f1380aca605d577b4c5c66519bdd7",
+      "digest": "sha256:3dc5b10f86aca857b563f191906679af4a89f581c3ab5c54a6e0e51e31820fc7",
       "file_digests": {
         "SKILL.md": "sha256:addff752d92bf76a178a4129106b13ce5ae9789dc35d3a399f88ccb3ee2da98b",
         "agents/openai.yaml": "sha256:92845e3f025be5b77b93904fa2b84e1a47636ab92c07e67c29760088b97cdb2a",
@@ -1007,7 +1007,7 @@
         "references/file-ingestion-and-processing/sources.md": "sha256:6676f2db95c885ac14817e6f8d0d11af4a4d8937e02f607c74df4524e434c063",
         "references/flow-reset-refresh.md": "sha256:a8710a3568310684ab4227709c2a128b34c0df7e3620d0c128e0b123b917bca3",
         "references/foreach-batch-sink-python.md": "sha256:37e162fbcdae8fe85fed074e30bc9ea96fef498cdce41f79a25be55f2a9533f9",
-        "references/identity-columns-python.md": "sha256:a059ad267f4fcb5bd14915aec18b01ac71837406261e1ce24fc27d019320f987",
+        "references/identity-columns-python.md": "sha256:fc4c8e1c9526555f055fddedc52b960105afe09e7d94b104576200f23a49ebb2",
         "references/identity-columns-sql.md": "sha256:b00a116a713054a4e49c79febde8e61a28086680b4ae71c7435641ee43d80f8f",
         "references/kafka-auth-python.md": "sha256:c924a00cd9624931b7666dc8251af9ed90077bc63be13da7156d548480657883",
         "references/kafka-auth-sql.md": "sha256:946afec31f29e0632d21bae1de0f1fb57c985510721d4acd97a3eb6235b15089",
@@ -1016,7 +1016,7 @@
         "references/kafka-streaming-sql.md": "sha256:edff28f9b0dbc1f7ea27acc54a84e0e21099920591acba04e075664fb4c844c5",
         "references/kinesis-streaming-python.md": "sha256:78567ad9b0fa0db253d0dc808fdb449bcaeb3767e2c3618da3df2874a1149c4a",
         "references/kinesis-streaming-sql.md": "sha256:717b851c9eee904c7e2f1169903a66e0abac5f81f896d595bd3452ea8413d26d",
-        "references/materialized-view-python.md": "sha256:b17e2d637ec715241bcd79a983a1af4136872b382eea39ff30efac632651960d",
+        "references/materialized-view-python.md": "sha256:2e4896b44f313f258e9e71831efdc30654f5d28f592fdacb7d37d6774899eb71",
         "references/materialized-view-sql.md": "sha256:f344a72bfbb7c9270cf18c4278ea8239e829e18fc64909bf7a88d200f234edba",
         "references/migrate-to-sdp.md": "sha256:8adf2483d4dd0323aa0b8e7bf21cbee50de81ee3b8678c41996e31ac2d33d250",
         "references/migrate-to-sdp/00-index.md": "sha256:d11f0d1b5a129aef543ac1f842620945c15abce180536a2b8a54bc0251bb79ee",
