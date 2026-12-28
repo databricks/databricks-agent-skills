@@ -124,7 +124,7 @@ The `GENERATED` keyword appears in three different column features. Do not confl
 | Feature | Syntax (inside `schema=`) | Purpose |
 |---|---|---|
 | **Identity column** | `id BIGINT GENERATED ALWAYS AS IDENTITY` | Auto-incrementing surrogate key — this guide |
-| **Generated column** | `day STRING GENERATED ALWAYS AS (dayofweek(order_datetime))` | Value computed from other columns — see [Delta generated columns](https://docs.databricks.com/aws/en/tables/features/generated-columns) |
+| **Generated column** | `day INT GENERATED ALWAYS AS (dayofweek(order_datetime))` | Value computed from other columns — see [Delta generated columns](https://docs.databricks.com/aws/en/tables/features/generated-columns) |
 | **Default column** | `created_at TIMESTAMP DEFAULT current_timestamp()` | Static default when value is not supplied — see `streaming-table-python.md` |
 
 **KEY RULES:**
