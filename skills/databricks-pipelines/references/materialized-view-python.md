@@ -58,7 +58,7 @@ Parameters:
 - `cluster_by_auto` (bool): Enable automatic liquid clustering
 - `cluster_by` (list): Columns to use as clustering keys for liquid clustering
 - `schema` (str or StructType): Schema definition (SQL DDL string or StructType)
-  - Supports generated columns: `"order_datetime STRING, order_day STRING GENERATED ALWAYS AS (dayofweek(order_datetime))"`
+  - Supports generated columns: `"order_datetime TIMESTAMP, order_day INT GENERATED ALWAYS AS (dayofweek(order_datetime))"`
   - Supports constraints: Primary keys, foreign keys (informational, **not enforced** by Databricks)
   - Supports column masks: `"ssn STRING MASK catalog.schema.ssn_mask_fn USING COLUMNS (region)"`
 - `row_filter` (str): (Public Preview) A row filter clause that filters rows when fetched from the table.
@@ -145,8 +145,8 @@ def silver_batch():
 ```python
 @dp.materialized_view(
     schema="""
-        order_datetime STRING,
-        order_day_of_week STRING GENERATED ALWAYS AS (dayofweek(order_datetime)),
+        order_datetime TIMESTAMP,
+        order_day_of_week INT GENERATED ALWAYS AS (dayofweek(order_datetime)),
         customer_id BIGINT,
         amount DECIMAL(10,2)
     """,

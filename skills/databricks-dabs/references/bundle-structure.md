@@ -300,10 +300,10 @@ env:
 ## Generate Configuration for Existing Resources
 
 ```bash
-databricks bundle generate job <job-id>
-databricks bundle generate pipeline <pipeline-id>
-databricks bundle generate dashboard <dashboard-id>
-databricks bundle generate app <app-name>
+databricks bundle generate job --existing-job-id <job-id>
+databricks bundle generate pipeline --existing-pipeline-id <pipeline-id>
+databricks bundle generate dashboard --existing-id <dashboard-id>
+databricks bundle generate app --existing-app-name <app-name>
 ```
 
 Deploying generated YAML without a bind creates a second resource. To move the existing resource into the bundle instead, keeping its ID, read `references/migrate-existing-resource/index.md` first.
