@@ -7,6 +7,8 @@ description: Comprehensive Kafka streaming patterns including Kafka-to-Delta ing
 
 Comprehensive guide to Kafka streaming with Spark Structured Streaming: ingestion to Delta, Kafka-to-Kafka pipelines, and Real-Time Mode for sub-second latency.
 
+For a **new** Kafka stream, build a Spark Declarative Pipelines (SDP) pipeline instead, with its compute chosen by the `databricks-serverless` skill, unless one of the exceptions in [SKILL.md](../SKILL.md) ("Choose SDP or Structured Streaming first") applies. See [databricks-pipelines/references/kafka-streaming-python.md](../../databricks-pipelines/references/kafka-streaming-python.md) (skill `databricks-pipelines`, file `references/kafka-streaming-python.md`) or [databricks-pipelines/references/kafka-streaming-sql.md](../../databricks-pipelines/references/kafka-streaming-sql.md) (skill `databricks-pipelines`, file `references/kafka-streaming-sql.md`). Use the patterns below for existing Structured Streaming jobs and for those exceptions.
+
 ## Quick Start
 
 ### Kafka to Delta
