@@ -3,7 +3,7 @@ name: databricks-vector-search
 description: "Databricks AI Search (formerly Vector Search) endpoints and indexes for RAG and semantic search: Standard or Storage-Optimized endpoints, Delta Sync or Direct Access indexes (AISearchClient), ANN, hybrid or full-text queries with filters, index sync, monitoring and migration, quality evaluation, QPS, 429s and load tests, and an index as an agent retriever tool. Not for MLflow evaluation of RAG apps (databricks-mlflow-evaluation), no-code document Q&A (databricks-genie-agents), serving endpoints (databricks-model-serving), or agent authoring (databricks-ml-training)."
 compatibility: Requires databricks-ai-search >= 0.79 (Python); >= 0.80 for start_endpoint/stop_endpoint; 0.82+ for the databricks-ai-search CLI
 metadata:
-  version: "0.2.3"
+  version: "0.2.4"
   cli_command_groups: "vector-search-endpoints, vector-search-indexes"
 parent: databricks-core
 ---

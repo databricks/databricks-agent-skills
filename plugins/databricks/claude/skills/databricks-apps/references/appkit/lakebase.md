@@ -358,7 +358,7 @@ Synced tables (created via `databricks postgres create-synced-table`) appear as 
 
 | | CRUD tables | Lakebase synced tables |
 |--|-------------|---------------|
-| Created by | App SP (via `CREATE TABLE`) | Sync pipeline (DLT) |
+| Created by | App SP (via `CREATE TABLE`) | Lakeflow pipeline |
 | Owned by | SP role | System role (`databricks_writer_*`) |
 | Operations | Read + Write | **Read-only** (writes corrupt sync) |
 | Schema init | App must `CREATE SCHEMA/TABLE` | Already exists after sync |

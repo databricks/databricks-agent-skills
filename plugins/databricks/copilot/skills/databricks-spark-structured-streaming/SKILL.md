@@ -3,13 +3,26 @@ name: databricks-spark-structured-streaming
 description: "Comprehensive guide to Spark Structured Streaming for production workloads. Use when building streaming pipelines, working with Kafka ingestion, implementing Real-Time Mode (RTM), configuring triggers (processingTime, availableNow), handling stateful operations with watermarks, writing custom stateful logic with transformWithState (timers, TTL, per-key state; preferred over applyInPandasWithState and flatMapGroupsWithState for new code), optimizing checkpoints, performing stream-stream or stream-static joins, writing to multiple sinks, or tuning streaming cost and performance."
 compatibility: Requires databricks CLI (>= v1.0.0)
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
 parent: databricks-core
 ---
 
 # Spark Structured Streaming
 
 Production-ready streaming pipelines with Spark Structured Streaming. This skill provides navigation to detailed patterns and best practices.
+
+## Choose SDP or Structured Streaming first
+
+For a **new** stream that runs always-on or on a schedule (Kafka, Kinesis, Event Hubs, Auto Loader, or a Delta table into Delta), build a Spark Declarative Pipelines (SDP) pipeline with the `databricks-pipelines` skill. Choose its compute, and the performance mode of the job that runs it, with the `databricks-serverless` skill: serverless unless that skill lists a reason the pipeline cannot run there. SDP manages checkpoints, retries, compute, and schema evolution, which this skill's checklist otherwise asks you to handle by hand. For always-on processing, run the pipeline continuously as [databricks-pipelines/references/continuous-pipeline.md](../databricks-pipelines/references/continuous-pipeline.md) (skill `databricks-pipelines`, file `references/continuous-pipeline.md`) describes, and ask the user before creating the always-on schedule.
+
+Use standalone Structured Streaming, and the rest of this skill, when any of these holds:
+
+- The user already runs the stream as a Structured Streaming job or notebook and asks to change, debug, or tune it, not to migrate it.
+- The sink or per-batch logic is something an SDP sink or ForEachBatch sink cannot do (see [databricks-pipelines/references/sink-python.md](../databricks-pipelines/references/sink-python.md) (skill `databricks-pipelines`, file `references/sink-python.md`) and [databricks-pipelines/references/foreach-batch-sink-python.md](../databricks-pipelines/references/foreach-batch-sink-python.md) (skill `databricks-pipelines`, file `references/foreach-batch-sink-python.md`)).
+- The workload needs Real-Time Mode with an operator or setup that SDP real-time mode does not support (see [databricks-pipelines/references/real-time-mode-sdp.md](../databricks-pipelines/references/real-time-mode-sdp.md) (skill `databricks-pipelines`, file `references/real-time-mode-sdp.md`)).
+- The user explicitly asks for Structured Streaming code (`readStream` / `writeStream` in a job or notebook) rather than a pipeline.
+
+When you choose Structured Streaming for a new stream, tell the user in one sentence that SDP is the default for new streams and why this one does not use it.
 
 ## Quick Start
 

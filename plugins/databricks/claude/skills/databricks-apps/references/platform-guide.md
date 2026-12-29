@@ -8,7 +8,7 @@ For non-AppKit framework-specific setup (port config, app.yaml, Streamlit gotcha
 
 **The #1 cause of runtime crashes after deployment.**
 
-When your app uses a Databricks resource (SQL warehouse, model serving endpoint, vector search index, volume, secret scope), the app's **service principal** must have explicit permissions on that resource.
+When your app uses a Databricks resource (SQL warehouse, model serving endpoint, AI Search index, volume, secret scope), the app's **service principal** must have explicit permissions on that resource.
 
 ### How Permissions Work
 
@@ -37,7 +37,7 @@ resources:
 | SQL Warehouse | CAN_USE | Minimum for query execution |
 | Model Serving Endpoint | CAN_QUERY | For inference calls on custom and external endpoints (and built-in foundation-model endpoints until the workspace moves to UC model services) |
 | UC Model Service | EXECUTE | Declare as a `uc_securable` resource (`securable_type: MODEL_SERVICE`); grants the app SP `EXECUTE`, plus `USE CATALOG` / `USE SCHEMA` on the parents when needed. The `serving_endpoint`/`CAN_QUERY` resource remains for custom, external, and MPS-backed serving endpoints |
-| Vector Search Index (UC) | SELECT | UC securable of type TABLE |
+| AI Search Index (UC) | SELECT | UC securable of type TABLE |
 | Volume (UC) | READ_VOLUME | Via UC securable |
 | Secret Scope | READ | Deploying user needs MANAGE on the scope |
 | Job | CAN_MANAGE_RUN | |
@@ -56,7 +56,7 @@ Always declare resources in `databricks.yml` with the correct `permission` field
 |---------------|-------------|----------|
 | SQL Warehouse | `sql-warehouse` | Query compute |
 | Model Serving Endpoint | `serving-endpoint` | Model inference |
-| Vector Search Index | `vector-search-index` | Semantic search |
+| AI Search Index | `vector-search-index` | Semantic search |
 | Lakebase Database | `database` | OLTP storage |
 | Secret | `secret` | Sensitive values |
 | UC Table | `table` | Structured data |
@@ -108,7 +108,7 @@ API scopes:
 | `model-serving` | Model serving endpoints |
 | `postgres` | Lakebase (always bound to the SP, not OBO; see below) |
 | `sql` | Query SQL warehouses (`sql:restricted-query` for read-only) |
-| `vector-search` | Vector search indexes |
+| `vector-search` | AI Search indexes |
 
 SDK scopes accept a `:read` modifier to restrict access to GET endpoints (e.g. `catalog.tables:read`): `catalog.catalogs`, `catalog.connections`, `catalog.schemas`, `catalog.tables`, `workspace.workspace`.
 

@@ -3,7 +3,7 @@ name: databricks-serverless
 description: "Serverless compute for saved Databricks jobs, Lakeflow pipelines and Declarative Automation Bundles (DABs): STANDARD or PERFORMANCE_OPTIMIZED, and classic only where needed. Use when creating, deploying, scheduling or editing a job or pipeline, or choosing its compute. Invoke BEFORE writing a job spec. To run code once (a jobs submit run, Databricks Connect, an interactive cluster), use databricks-execution-compute. To move an existing classic job, pipeline or notebook to serverless (job clusters, init scripts, cluster libraries, unsupported APIs), use databricks-serverless-migration."
 compatibility: Requires databricks CLI (>= v0.292.0)
 metadata:
-  version: "0.3.4"
+  version: "0.3.5"
 parent: databricks-core
 ---
 
@@ -30,6 +30,11 @@ Use classic compute only for:
 - a stated hard requirement for an instance type or Databricks Runtime version;
 - an explicit user request;
 - existing code over the budget in section 5;
+- pipeline tables in the Hive metastore rather than Unity Catalog: serverless pipelines publish only to
+  Unity Catalog;
+- private networking to a source that serverless does not support;
+- source authentication that needs a cluster, such as a GCP Managed Kafka service credential (see
+  [databricks-pipelines/references/kafka-auth-python.md](../databricks-pipelines/references/kafka-auth-python.md) (skill `databricks-pipelines`, file `references/kafka-auth-python.md`));
 - a workspace without serverless: if creating or running the job fails because serverless is not
   available there, put the whole job on classic and say so.
 
@@ -63,9 +68,13 @@ on-demand classic in most cases), or habit.
   ```
 - **SQL tasks:** a serverless SQL warehouse. **Pipelines:** `serverless: true`, no `clusters` block.
 - **Streaming:** `.trigger(availableNow=True)`, the trigger serverless supports (no `processingTime`
-  or `continuous` triggers). For always-on processing, run that stream in a continuous job
-  (`continuous: {pause_status: UNPAUSED}`), which starts the next run as soon as one finishes, or use
-  a continuous pipeline.
+  or `continuous` triggers). For always-on processing, build a new stream as a continuous pipeline
+  with the `databricks-pipelines` skill, unless a case in "Choose SDP or Structured Streaming first"
+  of [databricks-spark-structured-streaming/SKILL.md](../databricks-spark-structured-streaming/SKILL.md) (skill `databricks-spark-structured-streaming`)
+  keeps it in Structured Streaming. Run a stream that stays Structured Streaming code, such as an
+  existing one, in a continuous job (`continuous: {pause_status: UNPAUSED}`), which starts the next
+  run as soon as one finishes. Unless the user asked for always-on running, ask the user before
+  creating either always-on schedule.
 - **Tag every job you create** for resource tracking, as other Databricks skills do: job-level
   `tags: {"aidevkit_project": "ai-dev-kit"}`. Keep tags the user already has.
 

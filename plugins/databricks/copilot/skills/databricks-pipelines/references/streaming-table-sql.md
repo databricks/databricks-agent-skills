@@ -258,12 +258,12 @@ CREATE STREAMING TABLE transactions (
 
 -- Continuous streaming flow for new data
 CREATE FLOW live_stream
-AS INSERT INTO transactions
+AS INSERT INTO transactions BY NAME
 SELECT * FROM STREAM(source.transactions);
 
 -- One-time backfill flow for historical data (uses batch read without STREAM)
 CREATE FLOW historical_backfill
-AS INSERT INTO ONCE transactions
+AS INSERT INTO ONCE transactions BY NAME
 SELECT * FROM archive.historical_transactions;
 ```
 

@@ -1,19 +1,39 @@
 # Generating & Editing Images
 
-Generate images from text, or edit a reference image, using Foundation Models on Databricks AI Gateway from a Node.js/AppKit app.
+Use these examples in a Node.js/AppKit app that lets end users generate or edit images through Databricks AI Gateway. The coding agent must not generate or edit images, including for tests.
 
 There are **two distinct APIs**. Each returns images in the same shape for generation and editing:
 
 | Provider | Endpoint | Mechanism | Image location in response |
 |----------|----------|-----------|----------------------------|
-| **OpenAI** | `POST /serving-endpoints/responses` | Responses API with the built-in `image_generation` **tool** | `output[].image_generation_call.result` (base64) |
+| **OpenAI** | `POST /ai-gateway/openai/v1/responses` | Responses API with the built-in `image_generation` **tool** | `output[].image_generation_call.result` (base64) |
 | **Gemini** | `POST /serving-endpoints/<endpoint>/invocations` | Chat completions; the model emits an image inline | `choices[0].message.content[].image_url.url` (data URL) |
 
-Both are workspace-global `system.ai.*` pay-per-token endpoints. They do **not** need to be attached to the app as a resource, and OBO is not required. Calls run as the app's execution identity: the app service principal when deployed, your own credentials in local dev. Section 5 shows how to call them from an AppKit app.
+Calls run as the app service principal when deployed and use your own credentials in local development. Pay-per-token calls incur charges.
 
 ## 1. Discover image-capable endpoints
 
-Model names change often. Check what's live before hard-coding anything:
+Before configuring a workspace, have the user choose the model and verify support for generation and editing. Use only the name they confirm. For examples, keep the model configurable without selecting one.
+
+For a known list of workspace candidates, use `AskUserQuestion` (or the client's equivalent if unavailable). For fewer than four candidates, offer each as an option. For 4–30, show the full comma-separated list before asking. If the client has no choice tool, ask in chat. If the list is unknown, ask for the approved full service name.
+
+The [GPT-5 retirement notice](https://docs.databricks.com/release-notes/product/2026/december#gpt-5-is-retired) recommends GPT-6.1 Sol as a replacement. Treat it as a candidate only. Never hardcode a model name or use a fallback in either request. Each workspace can have a different approved model.
+
+For OpenAI, follow [Unity Catalog model services](model-serving.md#unity-catalog-model-services) to attach the selected service as an app resource named `model` with `EXECUTE`. Set `IMAGE_MODEL_ENDPOINT` to the selected service’s full name in each deployment. Both request bodies below and the server helper in section 5 use that setting.
+
+```yaml
+# app.yaml
+env:
+  - name: IMAGE_MODEL_ENDPOINT
+    valueFrom: model
+```
+
+```dotenv
+# .env for local development. Replace the placeholder with the user-confirmed full name.
+IMAGE_MODEL_ENDPOINT=<catalog>.<schema>.<model>
+```
+
+When **Enforce Unity Gateway** is on, use the model service route. Direct calls to built-in pay-per-token endpoints can return HTTP 403. The following command lists legacy endpoint candidates only for workspaces that still allow them. Show candidates to the user before configuring any endpoint.
 
 ```bash
 databricks serving-endpoints list --profile <PROFILE> \
@@ -24,30 +44,33 @@ databricks serving-endpoints list --profile <PROFILE> \
   | sort
 ```
 
-- **OpenAI**: use a GPT model endpoint such as `databricks-gpt-5`. The model calls the Responses `image_generation` tool itself, so there is no separate "image endpoint". The same endpoint both generates and edits.
+- **OpenAI**: confirm with the user that the model supports the Responses API and the `image_generation` tool for the intended operations.
 - **Gemini**: use an endpoint whose name ends in `-image`, e.g. `databricks-gemini-3-pro-image` (highest fidelity) or `databricks-gemini-3-1-flash-image` (faster). These have `task: llm/v1/chat`, and they both generate and edit. Non-`-image` Gemini chat models do not return images.
 
 ## 2. Generate from a text prompt
 
 **OpenAI — Responses API.** Unlike chat completions, the request uses `input` (a string or structured input) instead of `messages`, and `image_generation` is passed as a **tool**. Tool-level options tune the image:
 
-```jsonc
-{
-  "model": "databricks-gpt-5",
-  "input": "A serene mountain lake at sunrise, mist over the water",
-  "tools": [
+```ts
+const imageModelEndpoint = process.env.IMAGE_MODEL_ENDPOINT?.trim();
+if (!imageModelEndpoint) throw new Error("Set IMAGE_MODEL_ENDPOINT before generating images");
+
+const generateRequest = {
+  model: imageModelEndpoint,
+  input: "A serene mountain lake at sunrise, mist over the water",
+  tools: [
     {
-      "type": "image_generation",
-      "size": "1024x1024",        // or 1536x1024, 1024x1536 — omit for auto
-      "quality": "low",            // low | medium | high — omit for auto
-      "output_format": "jpeg",     // png (default) | jpeg | webp — see below
-      "background": "opaque"       // transparent (png/webp only) | opaque — omit for auto
+      type: "image_generation",
+      size: "1024x1024",        // or 1536x1024, 1024x1536 — omit for auto
+      quality: "low",            // low | medium | high — omit for auto
+      output_format: "jpeg",     // png (default) | jpeg | webp — see below
+      background: "opaque"       // transparent (png/webp only) | opaque — omit for auto
     }
   ]
-}
+};
 ```
 
-⚠️ **Set `output_format` to `jpeg` or `webp`.** The default PNG at `medium`/`high` quality makes the response larger than the 4,000,000-byte serving limit, and the call fails with `400 MAX_READ_SIZE_EXCEEDED`. Measured on GPT-5, JPEG and WebP results are about 0.4–0.55 MB at any quality. Only `quality: "low"` PNGs fit.
+Set `output_format` to `jpeg` or `webp` and check the encoded response size. A large PNG can exceed the 4,000,000-byte serving limit and trigger `400 MAX_READ_SIZE_EXCEEDED`.
 
 ⚠️ Don't confuse the tool's `background` field with the **top-level** Responses `background` parameter. On pay-per-token endpoints, top-level `background`, `store`, and `previous_response_id` return `400`.
 
@@ -61,17 +84,17 @@ databricks serving-endpoints list --profile <PROFILE> \
 
 To edit, send the reference image **alongside** the prompt as a structured content part. A base64 **data URL** works directly, so there's no upload step. The response shape is the same as for generation, so extract the result as in section 4. The prompt becomes the edit instruction ("add a hat", "make it winter", "remove the background").
 
-**OpenAI**: `input` becomes a structured message with an `input_image` part. Keep the `image_generation` tool and its options:
+**OpenAI**: Reuse the configured `imageModelEndpoint` from section 2. Add the reference as an `input_image` part alongside the edit instruction and keep the `image_generation` tool.
 
-```jsonc
-{
-  "model": "databricks-gpt-5",
-  "input": [{ "role": "user", "content": [
-    { "type": "input_text",  "text": "Add a bright red party hat." },
-    { "type": "input_image", "image_url": "data:image/jpeg;base64,…" }
+```ts
+const editRequest = {
+  model: imageModelEndpoint,
+  input: [{ role: "user", content: [
+    { type: "input_text",  text: "Add a bright red party hat." },
+    { type: "input_image", image_url: "data:image/jpeg;base64,…" }
   ]}],
-  "tools": [{ "type": "image_generation" }]
-}
+  tools: [{ type: "image_generation" }]
+};
 ```
 
 **Gemini**: the message `content` becomes an array with an `image_url` part:
@@ -83,7 +106,7 @@ To edit, send the reference image **alongside** the prompt as a structured conte
 ]}]}
 ```
 
-- **No separate edit endpoint**: GPT-5 (via the tool) and the Gemini `-image` models both edit natively.
+- **No separate edit endpoint**: OpenAI models with image editing support (via the tool) and the Gemini `-image` models both edit natively.
 - **Multiple references**: add more `input_image` / `image_url` parts to combine images or transfer style between them.
 - **Iterative editing**: pass the previous result back in as the next reference image. Stored responses (`previous_response_id`) aren't supported, so resend the image every time.
 - **Downscale references client-side** before sending (e.g. draw onto a canvas with a max edge of ~1536px and export JPEG). Raw photos are several megabytes, and base64 adds about 33%.
@@ -125,7 +148,7 @@ Pick the path by UI:
 | Container (classic) app | OK up to 300s, then `504` | OK up to 300s, then the stream is cut |
 | Spaces app (behind the Apps gateway) | **`502` HTML page at 60s** | OK up to 300s, then the stream is cut |
 
-GPT-5 image calls take 25–110s, sometimes longer, so a plain JSON route fails on Spaces apps, and on any app the gateway fronts later. Send headers immediately and keep bytes flowing, and the same code works on both app types. Hard cap: **5 minutes**.
+Image generation can exceed the gateway idle timeout. Send headers immediately and keep bytes flowing. The hard cap is **5 minutes**.
 
 ### Shared server helper
 
@@ -159,6 +182,8 @@ const ImageGenerationResponse = z.object({
 
 /** Generates an image, or edits one when given a reference, and returns it as a data URL. */
 export async function generateImage(prompt: string, referenceDataUrl?: string): Promise<string> {
+  const imageModelEndpoint = process.env.IMAGE_MODEL_ENDPOINT?.trim();
+  if (!imageModelEndpoint) throw new Error("Set IMAGE_MODEL_ENDPOINT before generating images");
   const input = referenceDataUrl
     ? [{ role: 'user', content: [
         { type: 'input_text', text: prompt },
@@ -166,8 +191,8 @@ export async function generateImage(prompt: string, referenceDataUrl?: string): 
       ] }]
     : prompt;
   const body = ImageGenerationResponse.parse(
-    await callServing('/serving-endpoints/responses', {
-      model: 'databricks-gpt-5',
+    await callServing('/ai-gateway/openai/v1/responses', {
+      model: imageModelEndpoint,
       input,
       tools: [{ type: 'image_generation', output_format: 'jpeg' }], // PNG can exceed the 4 MB response limit
     }),
@@ -385,14 +410,14 @@ Agent-path specifics:
 
 ## 6. Operational notes
 
-- **Latency**: Gemini image models take about 5–30s. OpenAI GPT-5 varies widely: about 25–110s even on `quality: "low"`, longer on `high` or with large references. Budget minutes, not seconds, and stay under the 5-minute proxy cap (section 5). In the agent path, the chat LLM's own turns add a few seconds. Downscale references before upload, and generate one image per tool call.
-- **Access**: the app service principal can query `system.ai.*` pay-per-token endpoints by default. A `403` after deploy means either the endpoint isn't a system Foundation Model endpoint or the SP was denied access. Fix the grant; don't fall back to a hard-coded token.
+- **Latency** depends on the model, quality and reference size. Measure it with your endpoint and stay under the 5-minute proxy cap (section 5). Downscale references before upload and generate one image per tool call.
+- **Access**: for HTTP 403, check the workspace gateway policy and the app service principal’s model service grants. See [Unity Catalog model services](model-serving.md#unity-catalog-model-services).
 - **Gemini image models** run on a global endpoint, so **cross-geography routing** must be enabled in the workspace. They are pay-per-token only (no provisioned throughput, `ai_query`, or AI Playground), and output image tokens are billed separately from text tokens.
 - **Payload size**: base64 PNGs are large (a 1024×1024 image is about 1.5–2 MB). Don't log them, and in the agent path pass `imageId`s instead.
 
 ## References
 
-- [Query with the OpenAI Responses API](https://docs.databricks.com/aws/en/machine-learning/model-serving/query-openai-responses): `/serving-endpoints/responses`, supported models and tools (`image_generation`), unsupported parameters
+- [Query with the OpenAI Responses API](https://docs.databricks.com/machine-learning/model-serving/query-openai-responses) covers the gateway route, supported tools and request parameters.
 - [Foundation Model REST API reference](https://docs.databricks.com/aws/en/machine-learning/foundation-model-apis/api-reference): chat completions and Responses request/response schemas
 - [Supported Foundation Models](https://docs.databricks.com/aws/en/machine-learning/foundation-model-apis/supported-models): Gemini `-image` endpoints and their limitations
 - [Agents](agents.md): `agents()` plugin setup, code agents, `useAgentChat` (path 5b)
