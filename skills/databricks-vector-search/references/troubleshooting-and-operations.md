@@ -51,7 +51,7 @@ Use `databricks vector-search-indexes get-index INDEX_NAME` (CLI) or `client.get
 | `status.message` | Status details or error information |
 | `status.index_url` | Index API URL for queries. High-QPS traffic must use it, with service principal OAuth |
 | `status.indexed_row_count` | Number of rows currently indexed |
-| `delta_sync_index_spec.pipeline_id` | DLT pipeline ID (Delta Sync indexes only) — useful for debugging sync issues |
+| `delta_sync_index_spec.pipeline_id` | Lakeflow pipeline ID (Delta Sync indexes only) for debugging sync issues |
 | `index_type` | `DELTA_SYNC` or `DIRECT_ACCESS` |
 
 ### Example
@@ -73,7 +73,7 @@ print(status.get("message"))
 
 ## Pipeline Type Trade-offs
 
-Delta Sync indexes use a DLT pipeline to sync data from the source Delta table. The pipeline type determines sync behavior:
+Delta Sync indexes use a Lakeflow pipeline to sync data from the source Delta table. The pipeline type determines sync behavior:
 
 | Pipeline Type | Behavior | Cost | Best for |
 |---------------|----------|------|----------|
