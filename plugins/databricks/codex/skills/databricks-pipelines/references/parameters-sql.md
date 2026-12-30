@@ -27,7 +27,7 @@ SELECT 1 AS value;
 
 ## Declaring defaults on the pipeline
 
-Parameter defaults live on the pipeline itself, in a top-level `parameters` field — distinct from the `configuration` map. Set them by updating the pipeline settings:
+In the pipeline settings, set parameter defaults in the top-level `parameters` field, not in the `configuration` map:
 
 ```yaml
 parameters:

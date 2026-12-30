@@ -18,3 +18,7 @@ Task definition:
 ```
 
 Omit `base_parameters` entirely when the notebook takes no parameters.
+
+A task parameter that uses `{{tasks.<task_key>.values.<key>}}` is capped at 10,000 characters. Read larger values with `dbutils.jobs.taskValues.get`.
+
+Task values can be up to 8 MB on Databricks Runtime 19 and above, or serverless environment version 6 and above. For older versions, task values are limited to 48 KB. Check the runtime of the task that sets the value and the task that reads it, and tell the user only if a value is over its limit. If you can't see the version, tell the user which versions support the value.

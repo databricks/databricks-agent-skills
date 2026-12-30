@@ -3,7 +3,7 @@ name: "databricks-pipelines"
 description: "Spark Declarative Pipelines (formerly DLT) in Python or SQL: streaming tables, materialized views, expectations, Auto CDC, Auto Loader, pipeline settings, continuous mode through Jobs schedules, run-as, parameters, rewind, sinks, ForEachBatch, append flows, cluster keys, streaming state, dedup and windowed aggregations, and migration from legacy DLT. Also file ingestion from volumes, cloud storage, SFTP, Google Drive, SharePoint or OneDrive; document parsing; run history and health; debugging failed, slow or flaky updates; dbt or Informatica migration; authoring, deploying, verifying and publishing community connectors; Python unit tests and notebook refactoring."
 compatibility: "Requires databricks CLI (>= v1.0.0)"
 metadata:
-  version: "0.4.9"
+  version: "0.4.10"
 parent: "databricks-core"
 ---
 
@@ -12,6 +12,14 @@ parent: "databricks-core"
 Core syntax and rules for writing Spark Declarative Pipelines datasets.
 
 For run history, recent runs, health, or a description of a deployed pipeline, show [Run history](references/pipeline-history.md). For failures, show it before [diagnosis](references/pipeline-debugging.md). Skip it for graph-only, authoring, execution, or single-update status requests.
+
+**Previewing proposed output** — When the user wants to see what a dataset would look like before a run or after an edit, including SQL or Python pasted in chat, use the [projected preview](references/table-preview.md#projected-preview) on every turn. Follow the reference example and pass all inputs as JSON on stdin using a quoted heredoc.
+
+```sh
+python3 "<skill-directory>/references/table-preview.py" --projected --output markdown
+```
+
+It formats examples without executing pipeline code or querying data. Return its Markdown verbatim, keeping the `##` heading outside the fenced table. For published rows, follow the existing data preview below.
 
 ## Decision Tree
 
@@ -136,7 +144,7 @@ Pipelines publish to the default catalog/schema in their settings.
 
 ## Preview a pipeline input or output
 
-**For a table preview, run the renderer below, including on follow-up turns.** Resolve the input or output table or view from the pipeline context. Use `uv run python` in a managed uv environment, otherwise `python3`.
+**For published data, run the renderer below, including on follow-up turns.** Resolve the input or output table or view from the pipeline context. Use `uv run python` in a managed uv environment, otherwise `python3`.
 
 ```sh
 <python> <skill-directory>/references/table-preview.py <catalog.schema.table> --profile <profile>

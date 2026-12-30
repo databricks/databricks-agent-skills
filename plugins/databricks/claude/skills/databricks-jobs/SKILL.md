@@ -154,10 +154,6 @@ After saving, read the job back with `jobs/get`. Verify the requested triggers a
 
 Before writing or explaining a date relative to each run, such as yesterday or the previous hour, read `DATE_ARITHMETIC.md`.
 
-## Task values
-
-Before passing a result from one task to a later task, or answering how large a task value or a parameter reference to it can be, read `task-values.md`.
-
 ## SQL condition configuration
 
 A **SQL condition** is a gate evaluated **after** a trigger or schedule fires and **before** a run is created: the run proceeds only if the condition is satisfied; otherwise no run starts. Use this section when the user asks to **add, change, or remove** a SQL condition on a job's schedule or trigger.
