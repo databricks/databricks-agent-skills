@@ -1,4 +1,4 @@
-Temporary Views in Spark Declarative Pipelines create temporary logical datasets without persisting data to storage. Use views for intermediate transformations that drive downstream workloads but don't need materialization.
+Temporary views in Spark Declarative Pipelines define logical datasets without persisting data. Use them for intermediate transformations that feed downstream workloads without needing materialization.
 
 **API Reference:**
 
@@ -17,7 +17,7 @@ def my_view():
 Parameters:
 
 - `name` (str): View name (defaults to function name)
-- `comment` (str): Description for the view
+- `comment` (str): View description
 
 **Common Patterns:**
 
@@ -60,11 +60,11 @@ def filtered_stream():
 
 **When to use a Private Table instead:**
 
-Temporary views are the default for intermediate logic. Consider a **private streaming table** (`@dp.table(private=True)`) or **private materialized view** (`@dp.materialized_view(private=True)`) only when the intermediate computation is expensive and materializing it once would save significant reprocessing across downstream consumers or pipeline refreshes. Private tables are materialized and persist for the pipeline's lifetime, but are not published to the catalog — they remain pipeline-scoped like temporary views.
+Use temporary views by default for intermediate logic. Consider a **private streaming table** (`@dp.table(private=True)`) or **private materialized view** (`@dp.materialized_view(private=True)`) only if materializing an expensive intermediate result once would save substantial reprocessing across downstream consumers or pipeline refreshes. Private tables persist materialized data for the pipeline's lifetime. They remain pipeline-scoped like temporary views and are never published to the catalog.
 
 **KEY RULES:**
 
-- Views can return either batch (`spark.read`) or streaming (`spark.readStream`) DataFrames
-- Views are not materialized - they're computed on demand when referenced
+- Views can return batch (`spark.read`) or streaming (`spark.readStream`) DataFrames
+- Views compute on demand when referenced and are never materialized
 - Reference views using `spark.read.table("view_name")` or `spark.readStream.table("view_name")`
-- Views prevent code duplication when multiple downstream tables need the same transformation
+- Views let downstream tables share transformations without duplicating code

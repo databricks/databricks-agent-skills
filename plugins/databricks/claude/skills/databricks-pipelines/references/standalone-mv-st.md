@@ -39,3 +39,7 @@ Keep the language of the user's cell. In a SQL cell, write plain SQL. In a Pytho
 - Base recommendations on the Query Profile and Query Insights (profile lookup key, statement ID, query start time).
 - Draft a complete `CREATE OR REPLACE MATERIALIZED VIEW` that preserves name, columns, comments, schedule, and clustering unless the change is explicitly requested.
 - If the metadata is incomplete, say what is missing rather than inventing DDL.
+
+## Column comments on an existing standalone MV
+
+Set a column comment in place, without a refresh: `ALTER MATERIALIZED VIEW <name> ALTER COLUMN <col> COMMENT '<text>'` or `COMMENT ON COLUMN <name>.<col> IS '<text>'`. Don't recreate the view with a column list for this, and don't use `ALTER TABLE` or `ALTER VIEW`. In a pipeline, the comment goes in the definition's column list instead.

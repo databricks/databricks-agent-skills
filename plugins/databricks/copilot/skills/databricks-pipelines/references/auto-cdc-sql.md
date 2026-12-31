@@ -311,14 +311,6 @@ JOIN dim_customers d
 
 Read [bitemporal](bitemporal.md) for the queries: current state, what was believed at system time `S` about business time `B`, business-time history, everything believed at `S`, superseded beliefs, and joins on both axes.
 
-### SCD Best Practices
-
-1. **Clean data first** — apply validation and type casting before AUTO CDC
-2. **Choose wisely** — use Type 2 only when history is needed (higher storage)
-3. **Use TRACK HISTORY ON** — limit version triggers to important columns
-4. **Include delete handling** — add `APPLY AS DELETE WHEN` for logical deletes
-5. **Meaningful SEQUENCE BY** — use timestamp that reflects true chronological order
-
 ---
 
 **KEY RULES:**

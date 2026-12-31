@@ -1,11 +1,11 @@
 Streaming Tables in SQL Declarative Pipelines enable incremental processing of continuously arriving data.
 
-**NOTE:** This guide focuses on streaming tables in SQL. For details on materialized views (batch processing), use the API guide for `materializedView` instead.
+**NOTE:** This guide focuses on streaming tables in SQL. For materialized views, see [materialized-view-sql](materialized-view-sql.md).
 
 **API Reference:**
 
 **CREATE STREAMING TABLE**
-Creates a streaming table that processes data incrementally using `STREAM()` for streaming reads. For materialized views using batch reads (without `STREAM()`), see the `materializedView` API guide.
+Creates a streaming table that processes data incrementally using `STREAM()` for streaming reads. For materialized views (batch reads without `STREAM()`), see [materialized-view-sql](materialized-view-sql.md).
 
 ```sql
 CREATE OR REFRESH [PRIVATE] STREAMING TABLE
@@ -23,7 +23,7 @@ table_specification
       { NOT NULL | COMMENT column_comment | column_constraint | MASK clause } [ ... ]
 
 table_clauses
-  { USING DELTA
+  { USING { DELTA | ICEBERG } |
     PARTITIONED BY (col [, ...]) |
     CLUSTER BY clause |
     LOCATION path |
@@ -48,7 +48,7 @@ table_clauses
     - Look up exact documentation when using
     - Note: Constraints are informational metadata for documentation and query optimization hints; data validation must be performed independently
 - `table_clauses`: Optional clauses for table configuration:
-  - `USING DELTA`: Optional format specification (only DELTA supported, can be omitted)
+  - `USING { DELTA | ICEBERG }`: Optional, default DELTA. `ICEBERG` (Beta) takes `CLUSTER BY`, not `PARTITIONED BY`
   - `PARTITIONED BY (col [, ...])`: Columns for traditional partitioning, mutually exclusive with CLUSTER BY
   - `CLUSTER BY (col [, ...])`: Explicit columns for liquid clustering (optimized query performance, recommended over partitioning)
   - `CLUSTER BY AUTO`: Databricks automatically selects the liquid-clustering columns; `AUTO` has no parentheses
@@ -382,9 +382,8 @@ INNER JOIN STREAM(bronze_payments) WATERMARK payment_timestamp DELAY OF INTERVAL
 - Most `ALTER TABLE` commands are not supported - use `CREATE OR REFRESH` or `ALTER STREAMING TABLE` instead. The exception is column-level schema evolution (add/drop/rename a column, widen a type), which uses `ALTER TABLE` - see [streaming-table-schema-evolution](streaming-table-schema-evolution.md)
 - Supports generated columns: `<col_name> <type> GENERATED ALWAYS AS (<expression>)` — see [Delta generated columns](https://docs.databricks.com/aws/en/tables/features/generated-columns) for syntax.
 - Supports default columns: `<col_name> <type> DEFAULT <default_expression>` (applied on INSERT/UPDATE/MERGE when the column is not supplied) — see the [CREATE TABLE reference](https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-using) for DEFAULT syntax.
-- Row filters force full refresh of downstream materialized views
 - Only table owners can refresh streaming tables
 - Table renaming and ownership changes prohibited
 - `CLUSTER BY` is recommended over `PARTITIONED BY` for most use cases
-- For batch processing, use materialized views instead (see the `materializedView` API guide)
+- For batch processing, use materialized views instead (see [materialized-view-sql](materialized-view-sql.md))
 - Use `skipChangeCommits` for STs whose updates/deletes may be dropped

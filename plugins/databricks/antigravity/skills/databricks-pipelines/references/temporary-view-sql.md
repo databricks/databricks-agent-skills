@@ -1,4 +1,4 @@
-Temporary Views in Spark Declarative Pipelines create temporary logical datasets without persisting data to storage. Use views for intermediate transformations that drive downstream workloads but don't need materialization.
+Temporary views in Spark Declarative Pipelines define logical datasets without persisting data. Use them for intermediate transformations that feed downstream workloads without needing materialization.
 
 **API Reference:**
 
@@ -19,12 +19,12 @@ AS query
 Parameters:
 
 - `view_name` (identifier): Name of the temporary view
-- `col_name` (identifier): Optional column name specifications
-- `col_comment` (string): Optional description for individual columns
+- `col_name` (identifier): Optional column names
+- `col_comment` (string): Optional per-column description
 - `CONSTRAINT` clauses: Optional data quality expectations on the view's rows; see [expectations-sql](expectations-sql.md)
-- `view_comment` (string): Optional description for the view
+- `view_comment` (string): Optional view description
 - `TBLPROPERTIES` (key-value pairs): Optional table properties
-- `query` (SELECT statement): Query that defines the view's data
+- `query` (SELECT statement): Defines the view's data
 
 **Common Patterns:**
 
@@ -63,13 +63,13 @@ WHERE event_type = 'critical';
 
 **When to use a Private Table instead:**
 
-Temporary views are the default for intermediate logic. Consider a **private streaming table** (`CREATE OR REFRESH PRIVATE STREAMING TABLE`) or **private materialized view** (`CREATE OR REFRESH PRIVATE MATERIALIZED VIEW`) only when the intermediate computation is expensive and materializing it once would save significant reprocessing across downstream consumers or pipeline refreshes. Private tables are materialized and persist for the pipeline's lifetime, but are not published to the catalog — they remain pipeline-scoped like temporary views.
+Use temporary views by default for intermediate logic. Consider a **private streaming table** (`CREATE OR REFRESH PRIVATE STREAMING TABLE`) or **private materialized view** (`CREATE OR REFRESH PRIVATE MATERIALIZED VIEW`) only if materializing an expensive intermediate result once would save substantial reprocessing across downstream consumers or pipeline refreshes. Private tables persist materialized data for the pipeline's lifetime. They remain pipeline-scoped like temporary views and are never published to the catalog.
 
 **KEY RULES:**
 
-- Views are not materialized - they're computed on demand when referenced
-- Views exist only during the pipeline execution lifetime and are private to the pipeline
-- Reference views in downstream tables using `FROM view_name` or `FROM STREAM(view_name)` for streaming
-- Views prevent code duplication when multiple downstream tables need the same transformation
-- Temporary views work with both batch and streaming data sources (using `STREAM()` function)
+- Views compute on demand when referenced and are never materialized
+- Views are pipeline-private and exist only during pipeline execution
+- In downstream tables, reference views with `FROM view_name` or `FROM STREAM(view_name)` for streaming
+- Views let downstream tables share transformations without duplicating code
+- Temporary views support batch and streaming sources (use `STREAM()` for streaming)
 - Views can share names with catalog objects; within the pipeline, references resolve to the temporary view
