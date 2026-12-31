@@ -3,7 +3,7 @@ name: databricks-ai-runtime
 description: "Databricks AI Runtime, the `databricks air` CLI commands for submitting and managing GPU training workloads on Databricks serverless compute. Use for: writing and submitting `databricks air` workload YAML, choosing an accelerator type and Python environment, reading Unity Catalog tables as training data with UCDataset, passing hyperparameters and secrets, configuring retries, checking run status, listing/cancelling runs, streaming a run's logs and watching its progress, debugging failed runs, GPU pools, multi-container workloads, custom Docker image setup, and converting a workload to a Databricks Asset Bundle."
 compatibility: Requires Databricks CLI 1.18.0 or newer for the air command. Flattened code_source, multi-container workloads, and workspace-validated dry runs require CLI 1.20.0 or newer; older CLIs can use the nested snapshot format documented below. Listing the accelerator types available in your workspace requires CLI 1.23.0 or newer. See the [AI Runtime CLI setup guide](https://docs.databricks.com/aws/en/machine-learning/ai-runtime/connecting/cli).
 metadata:
-  version: "0.3.1"
+  version: "0.3.2"
   cli_command_groups: "air"
 ---
 
@@ -17,8 +17,9 @@ This skill covers the three everyday flows: **starting a run**, **checking on a 
 
 The CLI's built-in help is the source of truth for field names, accelerator
 types, defaults, and constraints. Prefer it at runtime over anything memorized.
-Look up a config field by passing its path to `-h` on the `run` command (the
-path is a separate argument):
+Before setting or changing a field, pass its listed path to `databricks air run -h`
+and read its defaults and constraints. Keep the existing valid YAML layout.
+For `--override <path>=<value>`, use the dotted path from the workload YAML root, including any map keys.
 
 ```bash
 databricks air run -h config                              # list the YAML fields
@@ -40,11 +41,7 @@ databricks air --help
 databricks auth profiles --skip-validate    # available Databricks config profiles
 ```
 
-The examples use flattened `code_source` fields, available in
-[Databricks CLI 1.20.0 and newer](https://github.com/databricks/cli/releases/tag/v1.20.0).
-On an older CLI, use the equivalent nested snapshot format shown under
-[Workload YAML](#workload-yaml). CLI 1.20.0 and newer accept both formats.
-Do not mix nested and flattened fields in the same configuration.
+For new workloads on [CLI 1.20.0 and newer](https://github.com/databricks/cli/releases/tag/v1.20.0), use direct `code_source` fields with optional `type: snapshot`. Older CLIs require the nested [snapshot format](#workload-yaml).
 
 Pass `-p <profile>` on every command. Add `-o json` for scripted/programmatic
 calls so you get a structured envelope instead of human text:
@@ -66,15 +63,7 @@ structured error, its `kind` tells you what to do:
 
 ## Running AIR commands from an agent
 
-Run each `databricks air` command as its own shell call. Don't chain it with
-other commands through `&&`, `;`, or `|` (for example
-`python -m py_compile train.py && databricks air run ...`). Permission rules
-such as Claude Code's approve a chained command only when every part matches
-an allow-rule, so a chained `air` command prompts the user on every call. Run
-the check first, and run the `air` command in a separate call only if the check
-succeeded. Start the call with `databricks air` itself: put the profile in
-`-p <profile>` rather than an environment-variable prefix, and use paths
-instead of a `cd ... &&` prefix.
+Run each `databricks air` command in its own shell call. Run prerequisite checks such as `python -m py_compile train.py` separately and continue only if they pass. Chaining commands with `&&`, `;`, or `|` can trigger repeated prompts because every command must match an allow-rule in tools such as Claude Code. Start the call with `databricks air`, select the profile with `-p <profile>`, and pass file paths directly.
 
 To stop prompts for read-only commands, the user can allow them once, for
 example in Claude Code's `.claude/settings.json`. These rules cover `get`, `list`, `logs`, and `pools list` / `pools get` only, so `run` and `cancel` still prompt:
@@ -91,8 +80,8 @@ example in Claude Code's `.claude/settings.json`. These rules cover `get`, `list
 
 | Command | What it does |
 |---|---|
-| `databricks air run` | Submit a workload from a YAML file; get the user's approval first, as in step 5 of [Starting a run](#starting-a-run). Use `--watch` for foreground streaming, `--dry-run` to validate without submitting, and `--override <field>=<value>` (repeatable) to change a field without editing the YAML. |
-| `databricks air get <JOB_RUN_ID>` | Show status, config, timing, and the failure reason for one run. |
+| `databricks air run` | Validate and submit a workload from YAML using steps 4–5 of [Starting a run](#starting-a-run). Use `--watch` for foreground streaming, `--dry-run` to validate without submitting, and `--override <field>=<value>` (repeatable) to change a field without editing the YAML. |
+| `databricks air get <JOB_RUN_ID>` | Show status, timing, and failure reason. Text can show config. JSON needs `--include-config` to request it. |
 | `databricks air list` | List your **active** runs. A run that just finished drops out of the default view; add `--all-status` to include finished runs. Also `--all-users`, `--filter KEY=VALUE`, `--limit`. |
 | `databricks air cancel <JOB_RUN_ID> [<JOB_RUN_ID>...]` / `... --all` | Cancel one or more runs, or all of your active runs (`--all` prompts; add `--yes` in scripts). |
 | `databricks air logs <JOB_RUN_ID>` | Print a run's logs. Newer CLIs print the logs available now and exit, and `--follow` streams until the run finishes; older CLIs (no `--follow` in `--help`) stream an active run by default. |
@@ -122,10 +111,7 @@ command: |-
   python train.py
 ```
 
-Before submitting, complete the approval step in step 5 of [Starting a run](#starting-a-run).
-Submit with `databricks air run --file workload.yaml -p <profile>`. Field
-details live in `databricks air run -h config.<field>` (the authoritative
-source).
+Validate and submit using steps 4–5 of [Starting a run](#starting-a-run).
 
 For an older CLI, replace only the `code_source` block above with:
 
@@ -289,11 +275,9 @@ restricted workspaces`, the workspace's serverless network policy blocks
 policy. If the user says the policy changed and the same error comes back,
 resubmit at most once with `max_retries: 0`, then stop.
 
-For files in a UC volume, such as images or audio, use
-`databricks.air.data.UCVolumeDataset` instead. For a complete workload, see
-[Load UC tables into PyTorch with UCDataset](https://docs.databricks.com/aws/en/machine-learning/ai-runtime/develop-workloads/load-uc-tables)
-and the cookbook's
-[click-through-rate recipe](https://github.com/databricks-solutions/ai-runtime-cookbook/tree/main/recommendation-and-ranking/click-through-rate-uc-dataset).
+For a complete table workload, see [Load UC tables into PyTorch with UCDataset](https://docs.databricks.com/aws/en/machine-learning/ai-runtime/develop-workloads/load-uc-tables) and the cookbook's [click-through-rate recipe](https://github.com/databricks-solutions/ai-runtime-cookbook/tree/main/recommendation-and-ranking/click-through-rate-uc-dataset).
+
+For UC Volume files such as images or audio, `databricks.air.data.UCVolumeDataset(path)` yields cached local paths. Decode each file before advancing the iterator, as in the [RGB example](https://docs.databricks.com/aws/en/machine-learning/ai-runtime/develop-workloads/dataloading#load-unstructured-data-with-ucvolumedataset).
 
 ### Logging to MLflow
 
@@ -464,37 +448,24 @@ Your `command:` runs **once per node**, so per-process ranks (`RANK`,
 
 ## Starting a run
 
-Before writing a new training or inference script, find the closest recipe in the
-[AI Runtime Cookbook](https://github.com/databricks-solutions/ai-runtime-cookbook).
-If GitHub isn't reachable or the user asks for a different approach, skip this
-and follow the steps below. Recipes are grouped into domain folders, and Ray
-recipes use a `ray-` prefix. Each is a runnable `workload.yaml` plus source code
-in a folder named `<task>-<model>-<framework>-<hardware>`;
-`getting-started/air-cli/` is the minimal first run. List them all and pick the
-closest match. Adapting a recipe is usually faster and less error-prone than
-starting from scratch: take its setup (such as sharding, precision, process
-group, and launch command), but use the user's value for any setting they
-specified. If no recipe matches the task, start from a similar recipe using the
-same framework (for example FSDP2, DDP, DeepSpeed, or Ray), adapt its setup as
-needed, and write the task-specific parts (such as data processing, model, loss,
-and evaluation) yourself instead of copying the recipe's:
+Before writing training or inference code, list the [AI Runtime Cookbook](https://github.com/databricks-solutions/ai-runtime-cookbook) recipes and choose the closest. Each domain groups runnable `workload.yaml` files and source under `<task>-<model>-<framework>-<hardware>` folders. Ray recipes start with `ray-`, and `getting-started/air-cli/` is the minimal starter.
+
+Adapt relevant setup, such as sharding, precision, process-group initialization, or the launch command, and use the user's settings. If no recipe matches the task, look for one using the same framework or distributed setup, such as FSDP2, DDP, DeepSpeed, or Ray. Write the task-specific parts, such as data processing, model, loss, and evaluation. If GitHub is unavailable or the user prefers another approach, continue with the steps below.
 
 ```bash
 git clone https://github.com/databricks-solutions/ai-runtime-cookbook.git
-git -C ai-runtime-cookbook checkout 38ff2b7a063f61523787c56a143f2a87acc90793
+git -C ai-runtime-cookbook checkout 70fe1937f2bf8cd6ec06093069a7e4d50ee70969
 ls -d ai-runtime-cookbook/*/*/    # all recipe folders
 cd ai-runtime-cookbook/<domain>/<recipe>     # e.g. getting-started/air-cli
-# Review workload.yaml (and the recipe README) for values to configure, then:
-databricks air run --file workload.yaml --dry-run -o json -p <profile>
+# Review workload.yaml and the recipe README, then choose the key in step 4:
+databricks air run --file workload.yaml --dry-run --idempotency-key <key> -o json -p <profile>
 ```
 
-Before submitting, apply the steps below to the recipe's YAML the same way as
-to a new one. Complete the approval step and use the stable `--idempotency-key`
-from step 5:
+Apply the steps below to the recipe. After the approval in step 5, submit with the same key and overrides:
 
 ```bash
 databricks air run --file workload.yaml --watch \
-  --idempotency-key <key> -o json -p <profile>  # key as in step 5
+  --idempotency-key <key> -o json -p <profile>  # key from step 4
 ```
 
 1. **Turn the user's intent into the YAML.** Extract model, dataset path, GPU
@@ -538,20 +509,14 @@ databricks air run --file workload.yaml --watch \
      Databricks Artifact Registry in the same workspace and the submitting
      identity can read it (see [docker-images.md](docker-images.md)).
 
-4. **Dry-run before submitting.** This validates the config without launching:
+4. **Dry-run before submitting.** Choose a stable key of up to 64 bytes. Reuse it for an identical retry and choose a fresh key for a distinct run. If you use `--override <field>=<value>`, pass the same overrides to both commands.
    ```bash
-   databricks air run --file workload.yaml --dry-run -o json -p <profile>
+   databricks air run --file workload.yaml --dry-run \
+     --idempotency-key <key> -o json -p <profile>
    ```
-   On CLI 1.20.0 and newer, the dry run also checks the config against the
-   workspace, so it needs a working profile. A config-validation error is a
-   hard stop: it exits non-zero with an `INVALID_ARGS` structured error on CLI
-   1.28.0 and newer, or plain text on stderr on older CLIs, so show that
-   message to the user and fix the YAML. Other failures are infra/auth and
-   should bubble up.
+   Dry-run validates without launching. CLI 1.20.0 and newer also check against the workspace, so use a working profile. For invalid config, show the error and fix the input before submitting. CLI 1.28.0 and newer return `INVALID_ARGS` in JSON. Older CLIs print plain text to stderr. Both exit non-zero. Surface infrastructure or auth errors.
 
-5. **Submit.** Before the submit, show the GPU type, GPU count, and node count it bills for, and ask the user to approve it. Use a stable `--idempotency-key` so an accidental re-run does not
-   double-submit (compose it from `<user>-<experiment>-<YYYYMMDD>-v<N>` and bump
-   `vN` on each resubmit; avoid dynamic subexpressions like `$(uuidgen)`: they give each call a new key, so a re-run submits a second job):
+5. **Submit.** Show the GPU type, GPU count, and node count from the validated config with overrides applied. Ask the user to approve that compute. After approval, submit with the key and any overrides used in step 4.
    ```bash
    databricks air run --file workload.yaml \
      --idempotency-key <key> -o json -p <profile>
@@ -563,11 +528,13 @@ databricks air run --file workload.yaml --watch \
 ## Checking on a run
 
 ```bash
-databricks air get <JOB_RUN_ID> -o json -p <profile>        # status, config, timing, failure reason
+databricks air get <JOB_RUN_ID> -o json -p <profile>        # status, timing, failure reason
 databricks air list -o json -p <profile>                    # your active runs
 databricks air list --all-status -o json -p <profile>       # include finished runs
 databricks air logs <JOB_RUN_ID> -p <profile>               # view logs for an existing run
 ```
+
+Use `databricks air get -o json` for status. To inspect specific submitted values, check `databricks air get --help` for `--include-config`. If supported, run `databricks air get <JOB_RUN_ID> --include-config -o json -p <profile>` and read the YAML in `.data.config`. If the flag is unavailable, run `databricks air get <JOB_RUN_ID> -p <profile>` and check the Configuration section. Share only requested fields and redact sensitive values.
 
 Read the status from `.data.status` in the `air get -o json` envelope. The
 terminal statuses are `SUCCESS`, `FAILED`, `TIMEDOUT`, `CANCELED`,

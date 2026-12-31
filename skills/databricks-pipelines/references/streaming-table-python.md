@@ -346,5 +346,4 @@ def silver_orders_with_payments():
 - For streaming flows (`once=False`): Use `spark.readStream` to return a streaming DataFrame
 - For one-time flows (`once=True`): Use `spark.read` to return a batch DataFrame
 - Generated columns, constraints, and masks require schema definition
-- Row filters force full refresh of downstream materialized views
 - Use `skipChangeCommits` for STs whose updates/deletes may be dropped

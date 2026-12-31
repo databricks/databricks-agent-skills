@@ -73,7 +73,7 @@ For a **pipeline-defined** MV that **isn't** refreshing incrementally (unexpecte
 
 ## Standalone materialized views
 
-Outside a pipeline (a SQL warehouse or a notebook on serverless general compute), read `standalone-mv-st.md` before writing or refreshing one: compute requirement, refresh strategy, scheduling rules and optimizing an existing standalone materialized view.
+Outside a pipeline (a SQL warehouse or a notebook on serverless general compute), read `standalone-mv-st.md` before writing or refreshing one: compute requirement, refresh strategy, scheduling rules, optimizing an existing standalone materialized view, and setting a column comment on one in place.
 
 ## Materialized views in Lakeflow Spark Declarative Pipelines
 
